@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Badge, Button, Chip, cn, EmptyState, IconButton, RelativeTime, tintFor } from '@aurimasniekis/ts-x-ui'
+import { Badge, Button, Chip, cn, EmptyState, IconButton, NativeSelect, RelativeTime, tintFor } from '@aurimasniekis/ts-x-ui'
 import { useAppMutation } from '@aurimasniekis/ts-x-ui/api'
 import { NavLink } from '@aurimasniekis/ts-x-ui/navigation'
 import { useConfirm } from '@aurimasniekis/ts-x-ui/notifications'
@@ -89,8 +89,7 @@ function Channels() {
           />
         ),
       },
-      { id: 'type', header: 'Kind', from: 'lg', width: '7rem', sortable: true, cell: (c) => (c.type === 'radio' ? 'Radio' : 'Television') },
-      { id: 'region', header: 'Region', hideable: true, from: 'xl', width: '8rem', cell: (c) => regionName(c.region) },
+      { id: 'type', header: 'Kind', from: 'xl', width: '7rem', sortable: true, cell: (c) => (c.type === 'radio' ? 'Radio' : 'Television') },
       {
         id: 'tags',
         header: 'Tags',
@@ -115,7 +114,7 @@ function Channels() {
         value: (c) => String(c.enabled),
         cell: (c) => (c.enabled ? c.available ? <StateBadge state={c.state.status} error={c.state.last_error} /> : <Badge tone="warning">Gone</Badge> : <Badge>Off</Badge>),
       },
-      { id: 'last', header: 'Last answer', from: 'md', align: 'right', width: '9rem', value: (c) => c.state.last_success_at ?? '', cell: (c) => <RelativeTime value={c.state.last_success_at} /> },
+      { id: 'last', header: 'Last answer', from: 'xl', align: 'right', width: '9rem', value: (c) => c.state.last_success_at ?? '', cell: (c) => <RelativeTime value={c.state.last_success_at} /> },
     ],
     [manage, change],
   )
@@ -125,7 +124,7 @@ function Channels() {
         label="Channels"
         mode="client"
         columns={columns}
-        rows={q.data ? all : undefined}
+        rows={q.data ? all.filter((c) => !search.region || c.region === search.region) : undefined}
         rowId={(c) => c.id}
         rowLabel={(c) => c.name}
         error={q.error}
@@ -133,8 +132,8 @@ function Channels() {
         onRetry={() => void q.refetch()}
         search={search.q ?? ''}
         onSearchChange={(v) => ask({ q: v || undefined })}
-        filters={{ type: search.type, enabled: search.enabled, region: search.region, tags: search.tag }}
-        onFiltersChange={(f) => ask({ type: f.type as typeof search.type, enabled: f.enabled as typeof search.enabled, region: (f.region as string) || undefined, tag: (f.tags as string) || undefined })}
+        filters={{ type: search.type, enabled: search.enabled, tags: search.tag }}
+        onFiltersChange={(f) => ask({ type: f.type as typeof search.type, enabled: f.enabled as typeof search.enabled, tag: (f.tags as string) || undefined })}
         selectable={manage}
         defaultSort={{ id: 'enabled', desc: true }}
         rowActions={(c) => [
@@ -168,7 +167,14 @@ function Channels() {
             <DataTable.Search placeholder="Search channels" />
             <DataTable.Filter column="type" label="Kind" options={[{ value: 'radio', label: 'Radio' }, { value: 'television', label: 'Television' }]} />
             <DataTable.Filter column="enabled" label="Collecting" options={[{ value: 'true', label: 'Collected' }, { value: 'false', label: 'Off' }]} />
-            <DataTable.Filter column="region" label="Region" options={distinct(all.map((c) => c.region)).map((r) => ({ value: r, label: regionName(r) }))} />
+            <NativeSelect aria-label="Region" className="w-auto max-w-44" value={search.region ?? ''} onChange={(e) => ask({ region: e.target.value || undefined })}>
+              <option value="">Every region</option>
+              {distinct(all.map((c) => c.region)).map((r) => (
+                <option key={r} value={r}>
+                  {regionName(r)}
+                </option>
+              ))}
+            </NativeSelect>
             <DataTable.Filter column="tags" label="Tag" options={distinct(all.flatMap((c) => c.tags ?? [])).map((t) => ({ value: t, label: t }))} />
           </>
         }

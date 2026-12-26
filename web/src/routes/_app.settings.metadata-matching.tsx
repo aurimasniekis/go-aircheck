@@ -65,7 +65,7 @@ function Progress() {
               <MetricCard label="Tracks known" value={formatCount(d.music.automatic ?? 0)} hint={`of ${formatCount(d.tracks)}`} />
             </div>
             {!!d.waiting?.length && (
-              <Card title="Waiting" className="p-4">
+              <Card title="Waiting">
                 <KVList
                   items={d.waiting.map((w) => ({
                     key: w.kind,

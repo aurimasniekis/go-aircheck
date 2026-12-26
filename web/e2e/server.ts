@@ -94,7 +94,9 @@ export async function startDemo(): Promise<Server> {
     child.once('exit', (code) => reject(new Error(`the demo ended with ${code}:\n${out.slice(-3000)}`)))
     child.stdout.on('data', (b: Buffer) => {
       out += b.toString()
-      if (out.includes('with demo data')) (clearTimeout(t), resolve())
+      if (!out.includes('with demo data')) return
+      clearTimeout(t)
+      resolve()
     })
   })
   return {

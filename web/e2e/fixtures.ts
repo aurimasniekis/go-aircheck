@@ -1,7 +1,7 @@
 import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect, type Page } from '@playwright/test'
-import { ADMIN, startServer, type Server } from './server'
+import { ADMIN, startDemo, startServer, type Server } from './server'
 
 export { ADMIN, expect, startServer }
 
@@ -30,6 +30,18 @@ export const test = base.extend<{ noErrors: void }, { server: Server; serverName
       expect(errors, 'errors in the browser').toEqual([])
     },
     { auto: true },
+  ],
+})
+
+/** demoTest runs against the made-up data of cmd/demo instead of an empty server. */
+export const demoTest = test.extend<object, { server: Server }>({
+  server: [
+    async ({ browserName: _ }, use) => {
+      const s = await startDemo()
+      await use(s)
+      await s.stop()
+    },
+    { scope: 'worker', timeout: 70_000 },
   ],
 })
 

@@ -187,7 +187,10 @@ func (s *Service) identify(ctx context.Context, cfg Values, id int64) error {
 				confidence, evidence = result.best.Confidence, result.best.Evidence
 			}
 			_, err := tx.ExecContext(ctx, `UPDATE listings SET match_status = ?, confidence = ?, evidence = ?, match_provider = '', matched_at = ?, version = version + 1 WHERE id = ?`, result.status, confidence, sqlq.JSON(evidence), s.now().UnixMilli(), id)
-			return err
+			if err != nil {
+				return err
+			}
+			return s.settled(ctx, tx, id)
 		}
 		media, created, err := s.save(ctx, tx, cfg, providerType, details)
 		if err != nil {
@@ -307,6 +310,20 @@ func (s *Service) assign(ctx context.Context, tx *sqlitedb.Tx, l listing, media 
 		}
 	}
 	return s.point(ctx, tx, `listing_id = ?2 AND media_pinned = 0`, media, 0, l.id)
+}
+
+// settled tells those who waited for the metadata of a listing that there is
+// none to wait for.
+func (s *Service) settled(ctx context.Context, tx *sqlitedb.Tx, listing int64) error {
+	if s.OnMedia == nil {
+		return nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM airings WHERE listing_id = ? AND end_at > ?`, listing, s.now().UnixMilli())
+	ids, err := store.Collect(rows, err, func(r *sql.Rows) (id int64, err error) { return id, r.Scan(&id) })
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return s.OnMedia(ctx, tx, ids)
 }
 
 // point sets the film or series of the airings where, which has ?2 and on

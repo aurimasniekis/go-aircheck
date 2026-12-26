@@ -260,6 +260,13 @@ func (s *Service) finish(ctx context.Context, j job, cause error) error {
 			if _, err := tx.ExecContext(ctx, `UPDATE listings SET match_status = 'failed', version = version + 1 WHERE id = ? AND match_status = 'pending'`, j.subject); err != nil {
 				return err
 			}
+			listing, err := strconv.ParseInt(j.subject, 10, 64)
+			if err != nil {
+				return err
+			}
+			if err := s.settled(ctx, tx, listing); err != nil {
+				return err
+			}
 		}
 		return s.st.Announce(ctx, tx, store.Change{Kind: "metadata", Action: "enrichment_failed", ID: j.kind + ":" + j.subject, Event: map[string]any{"kind": j.kind, "id": j.subject, "error": cause.Error()}})
 	})

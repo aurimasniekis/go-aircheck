@@ -94,6 +94,7 @@ function AiringPage() {
               </>
             }
           >
+            <div className="flex flex-col gap-(--space-form)">
             <Card className="flex flex-col gap-4 p-4">
               {on && <OnAir airing={a} now={now} />}
               {over && (
@@ -133,6 +134,7 @@ function AiringPage() {
               </Collapsible>
             )}
             {matching && <MatchDialog listing={a.listing_id} airing={a.id} onClose={() => setMatching(false)} />}
+            </div>
           </DetailLayout>
         )
       }}

@@ -147,10 +147,17 @@ func pastRadio(ctx context.Context, a *app.App, c channels.Channel) error {
 	if err != nil {
 		return err
 	}
-	c.Publish = false // webhooks are not told what is long over
 	now := time.Now()
+	from, to := now.Add(-101*time.Hour), now.Add(-98*time.Hour)
+	if err := a.Store.Tx(ctx, "demo.gap", func(tx *sqlitedb.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO collection_gaps (channel_id, from_at, to_at, reason) VALUES (?, ?, ?, 'provider_outage')`, c.ID, from.UnixMilli(), to.UnixMilli())
+		return err
+	}); err != nil {
+		return err
+	}
+	c.Publish = false // webhooks are not told what is long over
 	for at := now.AddDate(0, 0, -radioDays); at.Before(now); at = at.Add(songLength) {
-		if d := now.Sub(at); d > 98*time.Hour && d < 101*time.Hour {
+		if at.After(from) && at.Before(to) {
 			continue
 		}
 		t, _ := playing(at, loc)

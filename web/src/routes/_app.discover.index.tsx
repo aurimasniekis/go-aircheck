@@ -56,7 +56,7 @@ function Discover() {
           <div className="no-scrollbar max-w-full overflow-x-auto">
             <Segmented label="When" value={search.when ?? 'upcoming'} onValueChange={(v) => ask({ when: v === 'upcoming' ? undefined : v })} options={whens} />
           </div>
-          <Select aria-label="Kind" className="w-36" value={search.kind ?? all} onValueChange={(v) => ask({ kind: v === all ? undefined : (v as 'movie' | 'series') })} options={[{ value: all, label: 'Films and series' }, { value: 'movie', label: 'Films' }, { value: 'series', label: 'Series' }]} />
+          <Select aria-label="Kind" className="w-44" value={search.kind ?? all} onValueChange={(v) => ask({ kind: v === all ? undefined : (v as 'movie' | 'series') })} options={[{ value: all, label: 'Films and series' }, { value: 'movie', label: 'Films' }, { value: 'series', label: 'Series' }]} />
           <Select aria-label="Genre" className="w-40" value={search.genre ?? all} onValueChange={(v) => ask({ genre: v === all ? undefined : v })} options={[{ value: all, label: 'Every genre' }, ...(genres.data?.items ?? []).map((g) => ({ value: g, label: g }))]} />
           <Select aria-label="Rating" className="w-36" value={String(search.rating ?? all)} onValueChange={(v) => ask({ rating: v === all ? undefined : Number(v) })} options={[{ value: all, label: 'Any rating' }, ...[6, 7, 8].map((n) => ({ value: String(n), label: `${n} or better` }))]} />
           <Select aria-label="Order" className="w-40" value={search.sort ?? 'soonest'} onValueChange={(v) => ask({ sort: v === 'soonest' ? undefined : v })} options={sorts} />

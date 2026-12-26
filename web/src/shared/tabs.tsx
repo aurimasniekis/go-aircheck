@@ -1,14 +1,18 @@
 import { tabClass, tabListClass } from '@aurimasniekis/ts-x-ui'
-import { NavLink } from '@aurimasniekis/ts-x-ui/navigation'
+import { Link } from '@tanstack/react-router'
 
-/** LinkTabs are the pages of one section; each has an address of its own. */
+/**
+ * LinkTabs are the pages of one section; each has an address of its own. The
+ * router's own link: with the library's, the first tab stays marked on the
+ * pages below it.
+ */
 export function LinkTabs({ label, tabs }: { label: string; tabs: readonly { to: string; label: string; exact?: boolean }[] }) {
   return (
     <nav aria-label={label} className={tabListClass}>
       {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} exact={t.exact} className={tabClass}>
+        <Link key={t.to} to={t.to} activeOptions={{ exact: t.exact, includeSearch: false }} className={tabClass}>
           {t.label}
-        </NavLink>
+        </Link>
       ))}
     </nav>
   )

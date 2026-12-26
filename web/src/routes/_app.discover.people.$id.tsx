@@ -19,6 +19,7 @@ function PersonPage() {
           header={<Page.Header title={p.name} description={p.titles === 1 ? 'One title that was on' : `${p.titles} titles that were on`} breadcrumbs={[{ label: 'People', to: '/discover/people' }, { label: p.name }]} back={{ to: '/discover/people', label: 'People' }} />}
           aside={<Artwork url={p.image_url} alt={p.image_url && p.name} className="aspect-2/3 w-full max-w-48 rounded-lg" fallback={<UserRound className="size-10" strokeWidth={1.5} />} />}
         >
+          <div className="flex flex-col gap-(--space-form)">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
             {p.parts?.map((part) => (
               <PosterCard key={`${part.media.id} ${part.role} ${part.character}`} media={part.media}>
@@ -26,6 +27,7 @@ function PersonPage() {
                 {part.next_at && <span className="text-meta text-accent-fg">{dayClock(part.next_at, zone)}</span>}
               </PosterCard>
             ))}
+          </div>
           </div>
         </DetailLayout>
       )}

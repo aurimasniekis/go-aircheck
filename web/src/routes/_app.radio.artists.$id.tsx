@@ -29,6 +29,7 @@ function ArtistPage() {
             </>
           }
         >
+          <div className="flex flex-col gap-(--space-form)">
           <Page.Section title="Most played tracks">
             <QueryBoundary query={tracks} title="The tracks could not be loaded">
               {({ items }) => (
@@ -49,6 +50,7 @@ function ArtistPage() {
           <Page.Section title="Every time">
             <Playbacks filter={{ artist_id: id }} />
           </Page.Section>
+          </div>
         </DetailLayout>
       )}
     </QueryBoundary>

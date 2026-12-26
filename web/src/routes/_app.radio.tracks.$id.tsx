@@ -46,11 +46,13 @@ function TrackPage() {
             </>
           }
         >
+          <div className="flex flex-col gap-(--space-form)">
           <Airplay filter={{ track_id: id }} />
           <WhenPlayed filter={{ track_id: id }} />
           <Page.Section title="Every time">
             <Playbacks filter={{ track_id: id, include_segments: true }} track={false} />
           </Page.Section>
+          </div>
         </DetailLayout>
       )}
     </QueryBoundary>

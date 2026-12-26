@@ -55,7 +55,7 @@ function TelevisionStatistics() {
       header={
         <>
           <Page.Header title="Statistics" description="What was scheduled on television, by hours of the schedule." tabs={<StatisticsTabs />} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="mb-(--space-form) flex flex-wrap items-center gap-2">
             <PeriodPicker value={search} onChange={ask} />
             <ChannelFilter type="television" value={channels} onChange={(v) => ask({ channels: joined(v) })} className="min-w-52 flex-1 sm:max-w-xs" />
           </div>
@@ -78,7 +78,7 @@ function TelevisionStatistics() {
       <Card className="p-4 lg:col-span-2">
         <BarChart title="Kinds of programmes" orientation="horizontal" height={280} data={d && (d.categories ?? []).map((c) => ({ key: c.category, label: categoryName(c.category), value: Math.round(c.hours * 10) / 10 }))} format={hoursText} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="Nothing was scheduled in this time." />
       </Card>
-      <Card className="p-4">
+      <Card className="p-4 lg:col-span-2">
         <BarChart title="Films and series by hour" description={`How many start in each hour, in ${zone}`} height={280} labelEvery={6} data={d && (d.hourly ?? []).map((v, h) => ({ key: String(h), label: String(h).padStart(2, '0'), title: `${String(h).padStart(2, '0')}:00`, value: v }))} format={formatCount} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="Nothing was scheduled in this time." />
       </Card>
       <div className="lg:col-span-2">

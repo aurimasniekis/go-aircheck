@@ -105,7 +105,7 @@ func day(c demoChannel, date string, loc *time.Location, moved bool) []map[strin
 			minutes = f.minutes + int(x/16%3)*5
 			entry["title"] = f.title
 			entry["movie_url"] = "https://tv.ee/movies/m-" + strconv.Itoa(f.id)
-			entry["description"] = fmt.Sprintf("%s. %d m. Rež. %s. Vaid. %s.", genreLT[f.genre], f.year, f.director, strings.Join(f.cast, ", "))
+			entry["description"] = fmt.Sprintf("%s filmas. %d m. Rež. %s. Vaid. %s.", genreLT[f.genre], f.year, f.director, strings.Join(f.cast, ", "))
 		case c.lean == "series", x%4 == 1 && c.lean != "news" && c.lean != "sports":
 			f = films[8+x/8%4]
 			minutes = f.minutes
@@ -133,7 +133,7 @@ func day(c demoChannel, date string, loc *time.Location, moved bool) []map[strin
 }
 
 //nolint:gochecknoglobals // read-only table
-var genreLT = map[string]string{"Drama": "Drama", "Thriller": "Trileris", "Fantasy": "Fantastinis filmas", "Science Fiction": "Mokslinės fantastikos filmas", "Adventure": "Nuotykių filmas", "Romance": "Melodrama", "Comedy": "Komedija", "Crime": "Kriminalinė drama"}
+var genreLT = map[string]string{"Drama": "Draminis", "Thriller": "Trilerio", "Fantasy": "Fantastinis", "Science Fiction": "Mokslinės fantastikos", "Adventure": "Nuotykių", "Romance": "Romantinis", "Comedy": "Komedijos", "Crime": "Kriminalinis"}
 
 type song struct{ artist, title string }
 

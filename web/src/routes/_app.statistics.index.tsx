@@ -35,7 +35,7 @@ function RadioStatistics() {
       header={
         <>
           <Page.Header title="Statistics" description="What stations played. Announcements and advertising are not counted." tabs={<StatisticsTabs />} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="mb-(--space-form) flex flex-wrap items-center gap-2">
             <PeriodPicker value={search} onChange={ask} />
             <ChannelFilter type="radio" value={channels} onChange={(v) => ask({ channels: joined(v) })} className="min-w-52 flex-1 sm:max-w-xs" />
           </div>

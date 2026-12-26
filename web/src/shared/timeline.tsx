@@ -86,7 +86,7 @@ export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readon
                     key={a.id}
                     to={`/guide/airing/${a.id}`}
                     title={`${a.title}, ${clock(a.start_at, zone)}–${clock(a.end_at, zone)}`}
-                    className={cn('absolute inset-y-1 flex overflow-hidden rounded-sm border border-l-2 border-subtle px-2 py-1 hover:bg-surface-hover focus-visible:z-10', on ? 'bg-accent-soft' : 'bg-elevated', looks[a.category] ?? 'border-l-strong')}
+                    className={cn('absolute inset-y-1 flex overflow-clip rounded-sm border border-l-2 border-subtle px-2 py-1 hover:bg-surface-hover focus-visible:z-10', on ? 'bg-accent-soft' : 'bg-elevated', looks[a.category] ?? 'border-l-strong')}
                     style={{ left: side + left, width: right - left - 2 }}
                   >
                     {/* The title stays in view while a long programme scrolls out. */}

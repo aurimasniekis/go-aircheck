@@ -61,6 +61,7 @@ function WatchlistPage() {
             </Card>
           }
         >
+          <div className="flex flex-col gap-(--space-form)">
           {w.rule.target === 'television' && (
             <Page.Section title="Coming up">
               <QueryBoundary query={upcoming} title="The matches could not be loaded" isEmpty={(d) => !d.items?.length} empty={<Text tone="muted">Nothing that is scheduled fits.</Text>}>
@@ -79,6 +80,7 @@ function WatchlistPage() {
             </QueryBoundary>
           </Page.Section>
           {editing && <WatchlistDialog watchlist={w} etag={etag} onClose={() => setEditing(false)} />}
+          </div>
         </DetailLayout>
       )}
     </QueryBoundary>

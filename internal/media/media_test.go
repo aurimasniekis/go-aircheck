@@ -345,3 +345,32 @@ func TestMusic(t *testing.T) {
 	}
 	admin.Want(http.StatusNotFound, "GET", "/api/v1/music/track/99", nil, nil)
 }
+
+// A watchlist waits for metadata only while it can still come.
+func TestWaitingEnds(t *testing.T) {
+	for _, down := range []bool{false, true} {
+		s, admin, f := setup(t)
+		s.Watch.SetClock(func() time.Time { return now })
+		admin.Want(http.StatusCreated, "POST", "/api/v1/watchlists", map[string]any{"name": "Good", "enabled": true,
+			"rule": map[string]any{"target": "television", "conditions": []map[string]any{{"field": "rating", "op": "at_least", "values": []string{"7"}}}}}, nil)
+		waiting := func() int {
+			var p struct{ Items []any }
+			admin.Want(http.StatusOK, "GET", "/api/v1/watchlist-matches?state=pending_metadata", nil, &p)
+			return len(p.Items)
+		}
+		f.down.Store(down)
+		a := winter(20)
+		a.Title, a.Name = "Niekam nežinomas", "Niekam nežinomas"
+		schedule(t, s, "one", a)
+		if waiting() != 1 {
+			t.Fatal("it does not wait")
+		}
+		for try := range 20 { // past the last attempt, and before it is on
+			s.Media.SetClock(func() time.Time { return now.Add(time.Duration(try) * 30 * time.Minute) })
+			drain(t, s)
+		}
+		if n := waiting(); n != 0 {
+			t.Errorf("down %v: %d still wait", down, n)
+		}
+	}
+}

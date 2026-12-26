@@ -1,19 +1,8 @@
 import type { Page } from '@playwright/test'
-import { expect, goodPage, picture, signIn, test as base } from './fixtures'
-import { DEMO_ADMIN, startDemo, type Server } from './server'
+import { demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
+import { DEMO_ADMIN } from './server'
 
 // The pages of the product, with the made-up data of cmd/demo.
-const test = base.extend<object, { server: Server }>({
-  server: [
-    async ({ browserName: _ }, use) => {
-      const s = await startDemo()
-      await use(s)
-      await s.stop()
-    },
-    { scope: 'worker', timeout: 70_000 },
-  ],
-})
-
 const get = async (page: Page, path: string) => (await (await page.context().request.get(`/api/v1${path}`)).json()) as { items: { id: string | number }[] }
 
 test.beforeEach(({ page }) => signIn(page, DEMO_ADMIN))

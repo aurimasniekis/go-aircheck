@@ -101,6 +101,7 @@ function MediaPage() {
               </>
             }
           >
+            <div className="flex flex-col gap-(--space-form)">
             <div className="flex flex-col gap-3">
               <Text tone={m.overview ? 'secondary' : 'muted'}>{m.overview || 'No description is known.'}</Text>
               <span className="flex flex-wrap gap-1.5">
@@ -162,6 +163,7 @@ function MediaPage() {
               <Times query={past} none="It was not on while Aircheck was collecting." />
             </Page.Section>
             {editing && <CorrectDialog media={m} etag={etag} onClose={() => setEditing(false)} />}
+            </div>
           </DetailLayout>
         )
       }}

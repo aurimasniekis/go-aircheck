@@ -42,11 +42,13 @@ function ProgramPage() {
             </>
           }
         >
+          <div className="flex flex-col gap-(--space-form)">
           <TopList filter={{ program_id: id }} by="track" title="Most played here" limit={10} />
           <Airplay filter={{ program_id: id }} />
           <Page.Section title="Played here">
             <Playbacks filter={{ program_id: id, include_segments: true }} />
           </Page.Section>
+          </div>
         </DetailLayout>
       )}
     </QueryBoundary>
