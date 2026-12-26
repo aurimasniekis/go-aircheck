@@ -18,10 +18,10 @@ const radio = ['radio'] as const
 
 /** The fields a rule can look at, in the order they are offered. */
 export const fields: Record<Field, FieldInfo> = {
-  title: { label: 'Title', targets: ['television', 'radio'], ops: ['contains', 'is'], input: 'texts', hint: 'Accents and capitals do not matter' },
+  title: { label: 'Title', targets: tv, ops: ['contains', 'is'], input: 'texts', hint: 'Accents and capitals do not matter' },
   category: { label: 'Kind of programme', targets: tv, ops: ['is'], input: 'category' },
   genre: { label: 'Genre', targets: tv, ops: ['is'], input: 'texts', hint: 'Such as Science Fiction' },
-  person: { label: 'Person', targets: tv, ops: ['is', 'contains'], input: 'texts', hint: 'Actor, director or writer' },
+  person: { label: 'Person', targets: tv, ops: ['is'], input: 'texts', hint: 'Actor, director or writer' },
   media: { label: 'Film or series', targets: tv, ops: ['is'], input: 'texts', hint: 'The number in its address under Discover' },
   rating: { label: 'Rating', targets: tv, ops: ['at_least', 'at_most'], input: 'number' },
   year: { label: 'Year', targets: tv, ops: ['is', 'at_least', 'at_most'], input: 'number' },

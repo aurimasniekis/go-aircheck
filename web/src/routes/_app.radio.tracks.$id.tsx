@@ -8,6 +8,7 @@ import { Airplay, WhenPlayed } from '@/shared/airplay'
 import { Cover } from '@/shared/broadcast'
 import { FirstLast, MusicFacts, Playbacks } from '@/shared/playbacks'
 import { trackQuery } from '@/shared/queries'
+import { WatchButton } from '@/shared/watchlist-dialog'
 
 export const Route = createFileRoute('/_app/radio/tracks/$id')({ component: TrackPage })
 
@@ -23,6 +24,7 @@ function TrackPage() {
               title={t.title}
               breadcrumbs={[{ label: 'Tracks', to: '/radio/tracks' }, { label: t.title }]}
               back={{ to: '/radio/tracks', label: 'Tracks' }}
+              actions={t.kind === 'music' && <WatchButton name={t.title} target="radio" condition={{ field: 'track', op: 'is', values: [t.title] }} />}
               eyebrow={
                 t.artist ? (
                   <NavLink to={`/radio/artists/${t.artist.id}`} className="underline">

@@ -31,6 +31,19 @@ test('a watchlist is tried, made, changed and deleted', async ({ page }) => {
   await expect(page.getByText('Every lighthouse was deleted')).toBeVisible()
 })
 
+test('a film is watched for from its page', async ({ page }) => {
+  await page.goto('/discover')
+  await page.getByRole('main').getByRole('link', { name: /Roads of Salt/ }).first().click()
+  await page.getByRole('button', { name: 'Watch for it' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New watchlist' })
+  await expect(dialog.getByRole('textbox', { name: /^Name/ })).toHaveValue('Roads of Salt')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByText('Roads of Salt was saved')).toBeVisible()
+  await page.goto('/watchlists')
+  await page.getByRole('link', { name: /Roads of Salt/ }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Roads of Salt' })).toBeVisible()
+})
+
 test('a wrong match is refused and chosen by hand', async ({ page }) => {
   await page.goto('/settings/metadata-matching?q=Druskos')
   await page.getByRole('button', { name: 'Druskos keliai' }).click()

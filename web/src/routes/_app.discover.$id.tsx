@@ -13,6 +13,7 @@ import { AiringRow, Rows, useNow } from '@/shared/broadcast'
 import { Artwork, kindName, Poster, RatingMark, sourceName } from '@/shared/media'
 import { airingsQuery, mediaQuery, seasonQuery, type Media } from '@/shared/queries'
 import { minutesText } from '@/shared/time'
+import { WatchButton } from '@/shared/watchlist-dialog'
 
 export const Route = createFileRoute('/_app/discover/$id')({ component: MediaPage })
 
@@ -55,14 +56,17 @@ function MediaPage() {
                   </span>
                 }
                 actions={
-                  correct && (
+                  <>
+                    <WatchButton name={m.title} target="television" condition={{ field: 'media', op: 'is', values: [String(id)] }} />
+                    {correct && (
                     <>
                       <Button onClick={() => refresh.mutate()} loading={refresh.isPending}>
                         Fetch again
                       </Button>
                       <Button onClick={() => setEditing(true)}>Correct</Button>
                     </>
-                  )
+                    )}
+                  </>
                 }
               />
             }

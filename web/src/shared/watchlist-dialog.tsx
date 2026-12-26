@@ -3,7 +3,8 @@ import { Button, Card, Dialog, Field, HStack, IconButton, Input, NativeSelect, N
 import { ApiError, errorMessage, useAppMutation } from '@aurimasniekis/ts-x-ui/api'
 import { MultiSelect, TagsInput } from '@aurimasniekis/ts-x-ui/inputs'
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
-import { Plus, Trash2 } from 'lucide-react'
+import { useCan } from '@aurimasniekis/ts-x-ui/permissions'
+import { BellRing, Plus, Trash2 } from 'lucide-react'
 import { api, type Schemas } from '@/api'
 import { AiringRow, ChannelFilter, Rows, TrackName } from './broadcast'
 import type { Watchlist, WatchCondition, WatchRule } from './queries'
@@ -20,10 +21,10 @@ const leads = [
 ]
 
 /** WatchlistDialog makes or changes a watchlist, and tries its rule on what is known. */
-export function WatchlistDialog({ watchlist: w, etag, onClose, onSaved }: { watchlist?: Watchlist; etag?: string; onClose: () => void; onSaved?: (w: Watchlist) => void }) {
-  const [name, setName] = React.useState(w?.name ?? '')
+export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }: { watchlist?: Watchlist; start?: { name: string; rule: WatchRule }; etag?: string; onClose: () => void; onSaved?: (w: Watchlist) => void }) {
+  const [name, setName] = React.useState(w?.name ?? start?.name ?? '')
   const [enabled, setEnabled] = React.useState(w?.enabled ?? true)
-  const [rule, setRule] = React.useState<WatchRule>(w?.rule ?? { target: 'television', match: 'all', conditions: [{ field: 'title', op: 'contains', values: [] }], channels: [], lead_minutes: [30] })
+  const [rule, setRule] = React.useState<WatchRule>(w?.rule ?? start?.rule ?? { target: 'television', match: 'all', conditions: [{ field: 'title', op: 'contains', values: [] }], channels: [], lead_minutes: [30] })
   const [touched, setTouched] = React.useState(false)
   const change = (patch: Partial<WatchRule>) => {
     setTouched(true)
@@ -135,6 +136,21 @@ export function WatchlistDialog({ watchlist: w, etag, onClose, onSaved }: { watc
         </form>
       </Dialog.Content>
     </Dialog>
+  )
+}
+
+/** WatchButton makes a watchlist for what a page shows. */
+export function WatchButton({ name, target, condition }: { name: string; target: WatchRule['target']; condition: WatchCondition }) {
+  const manage = useCan('watchlists:manage')
+  const [open, setOpen] = React.useState(false)
+  if (!manage) return null
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <BellRing aria-hidden="true" /> Watch for it
+      </Button>
+      {open && <WatchlistDialog start={{ name: name.slice(0, 100), rule: { target, match: 'all', conditions: [condition], channels: [], lead_minutes: target === 'television' ? [30] : [] } }} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
