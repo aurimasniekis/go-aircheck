@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/aurimasniekis/go-aircheck/internal/channels"
+	"github.com/aurimasniekis/go-aircheck/internal/guide"
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
 	"github.com/aurimasniekis/go-aircheck/internal/provider/pwr"
 	"github.com/aurimasniekis/go-aircheck/internal/provider/tv24"
@@ -17,7 +18,11 @@ func (a *App) product() {
 	a.Sources = sources.New(a.Store, a.log, providerTypes())
 	a.Channels = channels.New(a.Store, a.Sources, a.log)
 	a.Radio = radio.New(a.Store, a.Sources, a.Channels, a.log)
-	a.Sources.Changed = a.Radio.Wake
+	a.Guide = guide.New(a.Store, a.Sources, a.Channels, a.log)
+	a.Sources.Changed = func() {
+		a.Radio.Wake()
+		a.Guide.Wake()
+	}
 }
 
 // providerTypes are the providers of this version. A new one is a package

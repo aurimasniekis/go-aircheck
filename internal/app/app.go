@@ -41,6 +41,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/channels"
 	"github.com/aurimasniekis/go-aircheck/internal/config"
 	"github.com/aurimasniekis/go-aircheck/internal/drain"
+	"github.com/aurimasniekis/go-aircheck/internal/guide"
 	"github.com/aurimasniekis/go-aircheck/internal/httpapi"
 	"github.com/aurimasniekis/go-aircheck/internal/identity"
 	"github.com/aurimasniekis/go-aircheck/internal/mcpapi"
@@ -75,6 +76,7 @@ type App struct {
 	Sources  *sources.Service
 	Channels *channels.Service
 	Radio    *radio.Service
+	Guide    *guide.Service
 
 	// Webhooks and Pulse are nil while their module is off.
 	Webhooks *publish.Webhooks

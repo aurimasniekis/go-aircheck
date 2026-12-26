@@ -234,9 +234,10 @@ CREATE TABLE airings (
     url            TEXT NOT NULL DEFAULT '',
     -- removed: a complete later schedule no longer has it.
     status         TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'removed')),
-    -- The listing's identity, or one given to this airing alone.
+    -- The listing's identity, or one of its own: media_pinned 1 is for this
+    -- airing alone, 2 for every airing of the listing on this channel.
     media_id       INTEGER REFERENCES media (id) ON DELETE SET NULL,
-    media_pinned   INTEGER NOT NULL DEFAULT 0 CHECK (media_pinned IN (0, 1)),
+    media_pinned   INTEGER NOT NULL DEFAULT 0 CHECK (media_pinned IN (0, 1, 2)),
     episode_id     INTEGER REFERENCES episodes (id) ON DELETE SET NULL,
     episode_status TEXT NOT NULL DEFAULT '' CHECK (episode_status IN ('', 'automatic', 'ambiguous', 'manual')),
     revision       INTEGER NOT NULL DEFAULT 1,
@@ -272,6 +273,12 @@ CREATE TABLE schedule_days (
     error        TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (channel_id, day)
 ) STRICT;
+
+-- How far recurring work has come, so that a restart repeats nothing.
+CREATE TABLE cursors (
+    name TEXT PRIMARY KEY,
+    at   INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
 
 -- ---- Import of the former tracker ----
 
