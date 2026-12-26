@@ -244,6 +244,17 @@ func (c *Client) Put(status int, path string, body, out any) {
 	c.Want(status, "PUT", path, body, out, http.Header{"If-Match": {etag}})
 }
 
+// PutCompressed is Put from behind a proxy that compresses answers: it turns
+// the entity tag into a weak one, and that is what the browser sends back.
+func (c *Client) PutCompressed(status int, path string, body, out any) {
+	c.srv.tb.Helper()
+	etag := c.Want(http.StatusOK, "GET", path, nil, nil).Get("ETag")
+	if !strings.HasPrefix(etag, `"`) {
+		c.srv.tb.Fatalf("GET %s: want a strong ETag, got %q", path, etag)
+	}
+	c.Want(status, "PUT", path, body, out, http.Header{"If-Match": {"W/" + etag}})
+}
+
 // Eventually waits until ok holds.
 func Eventually(tb testing.TB, what string, ok func() bool) {
 	tb.Helper()

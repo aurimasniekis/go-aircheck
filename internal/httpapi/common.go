@@ -1,6 +1,9 @@
 package httpapi
 
 import (
+	"regexp"
+	"strings"
+
 	"github.com/aurimasniekis/go-x/humakit"
 )
 
@@ -61,7 +64,30 @@ func ETag(v any) string {
 // Matches returns the check that the stored resource is the one the caller
 // based its update on.
 func Matches[T any](in humakit.IfMatchInput) func(T) error {
-	return func(cur T) error { return humakit.IfMatch(in.IfMatch, ETag(cur)) }
+	return func(cur T) error { return humakit.IfMatch(strongTags(in.IfMatch), ETag(cur)) }
+}
+
+// codedTag is a tag of ours, as humakit.ETag makes it, with the coding that
+// Caddy appends when it compresses.
+var codedTag = regexp.MustCompile(`^"([0-9a-f]{32})-(?:gzip|br|zstd|deflate)"$`)
+
+// strongTags undoes what a compressing proxy did to the tags in an If-Match
+// header. Cloudflare and nginx gzip weaken our ETag to W/"…", Caddy encode
+// turns it into "…-gzip", -br or -zstd, and the browser sends that back. Our
+// tags name a version of a resource, not the bytes sent, so an older one is
+// still refused. This can go once humakit.IfMatch does it.
+func strongTags(header string) string {
+	tags := strings.Split(header, ",")
+	for i, t := range tags {
+		if t = strings.TrimSpace(t); strings.HasPrefix(t, `W/"`) {
+			t = t[2:]
+		}
+		if m := codedTag.FindStringSubmatch(t); m != nil {
+			t = `"` + m[1] + `"`
+		}
+		tags[i] = t
+	}
+	return strings.Join(tags, ",")
 }
 
 // ByID is the input of an operation on one resource.

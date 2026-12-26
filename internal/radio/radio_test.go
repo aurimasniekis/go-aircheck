@@ -64,7 +64,7 @@ func setup(t *testing.T) (*apptest.Server, *apptest.Client, *station, channels.C
 func enable(admin *apptest.Client, c channels.Channel, on bool) channels.Channel {
 	in := c.Input()
 	in.Enabled = on
-	admin.Put(http.StatusOK, "/api/v1/channels/"+c.ID, in, &c)
+	admin.PutCompressed(http.StatusOK, "/api/v1/channels/"+c.ID, in, &c)
 	return c
 }
 

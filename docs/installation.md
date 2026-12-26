@@ -47,6 +47,9 @@ make web build
 - Set `AIRCHECK_HTTP_EXTERNAL_URL` to the address people open, with `https://`.
 - Set `AIRCHECK_HTTP_TRUSTED_PROXIES` to the address of the proxy.
 - Do not buffer `/api/v1/changes`: it is a stream that stays open.
+- A proxy that compresses answers may change their `ETag`, to `W/"…"`
+  (Cloudflare, nginx `gzip`) or `"…-gzip"` (Caddy `encode`). Aircheck takes
+  these back in `If-Match`, so saving works and you need not change the proxy.
 
 ## First steps
 
