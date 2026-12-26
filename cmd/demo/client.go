@@ -48,8 +48,6 @@ type object = map[string]any
 
 func (p *person) post(path string, body, out any) { p.send(http.MethodPost, path, "", body, out) }
 
-func (p *person) delete(path string) { p.send(http.MethodDelete, path, "", nil, nil) }
-
 // put replaces what is at path.
 func (p *person) put(path string, body any) {
 	etag := p.send(http.MethodGet, path, "", nil, nil)
@@ -106,6 +104,17 @@ func (p *person) try(method, path, etag string, body, out any) (string, error) {
 
 // token issues an API token with permissions such as users:read.
 func (p *person) token(name string, days int, permissions ...string) string {
+	token, _ := p.issue(name, days, permissions)
+	return token
+}
+
+// tokenID is token for those who need its ID instead.
+func (p *person) tokenID(name string, days int, permissions ...string) string {
+	_, id := p.issue(name, days, permissions)
+	return id
+}
+
+func (p *person) issue(name string, days int, permissions []string) (token, id string) {
 	list := []object{}
 	for _, s := range permissions {
 		on, action, _ := strings.Cut(s, ":")
@@ -113,9 +122,10 @@ func (p *person) token(name string, days int, permissions ...string) string {
 	}
 	var out struct {
 		Token string `json:"token"`
+		ID    string `json:"id"`
 	}
 	p.post("/auth/tokens", object{"name": name, "permissions": list, "expires_in": days * 24 * 60 * 60}, &out)
-	return out.Token
+	return out.Token, out.ID
 }
 
 type bearer string

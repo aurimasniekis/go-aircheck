@@ -14,23 +14,52 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppDiscoverIndexRouteImport } from './routes/_app.discover.index'
+import { Route as AppDiscoverIdRouteImport } from './routes/_app.discover.$id'
+import { Route as AppGuideIndexRouteImport } from './routes/_app.guide.index'
+import { Route as AppGuideAgendaRouteImport } from './routes/_app.guide.agenda'
+import { Route as AppGuideTimelineRouteImport } from './routes/_app.guide.timeline'
+import { Route as AppHistoryIndexRouteImport } from './routes/_app.history.index'
+import { Route as AppHistoryBroadcastsRouteImport } from './routes/_app.history.broadcasts'
+import { Route as AppHistoryChangesRouteImport } from './routes/_app.history.changes'
+import { Route as AppHistoryCoverageRouteImport } from './routes/_app.history.coverage'
+import { Route as AppRadioIndexRouteImport } from './routes/_app.radio.index'
 import { Route as AppSettingsAboutRouteImport } from './routes/_app.settings.about'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app.settings.account'
 import { Route as AppSettingsAppearanceRouteImport } from './routes/_app.settings.appearance'
 import { Route as AppSettingsAuditRouteImport } from './routes/_app.settings.audit'
+import { Route as AppSettingsChannelsRouteImport } from './routes/_app.settings.channels'
+import { Route as AppSettingsCollectionRouteImport } from './routes/_app.settings.collection'
 import { Route as AppSettingsGeneralRouteImport } from './routes/_app.settings.general'
 import { Route as AppSettingsHealthRouteImport } from './routes/_app.settings.health'
 import { Route as AppSettingsJobsRouteImport } from './routes/_app.settings.jobs'
 import { Route as AppSettingsMcpRouteImport } from './routes/_app.settings.mcp'
+import { Route as AppSettingsMetadataMatchingRouteImport } from './routes/_app.settings.metadata-matching'
+import { Route as AppSettingsMetadataProvidersRouteImport } from './routes/_app.settings.metadata-providers'
+import { Route as AppSettingsProvidersRouteImport } from './routes/_app.settings.providers'
 import { Route as AppSettingsPulseRouteImport } from './routes/_app.settings.pulse'
 import { Route as AppSettingsRetentionRouteImport } from './routes/_app.settings.retention'
 import { Route as AppSettingsRolesRouteImport } from './routes/_app.settings.roles'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app.settings.security'
 import { Route as AppSettingsStorageRouteImport } from './routes/_app.settings.storage'
 import { Route as AppSettingsTerraformRouteImport } from './routes/_app.settings.terraform'
+import { Route as AppSettingsTokenAccessRouteImport } from './routes/_app.settings.token-access'
 import { Route as AppSettingsTokensRouteImport } from './routes/_app.settings.tokens'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app.settings.users'
 import { Route as AppSettingsWebhooksRouteImport } from './routes/_app.settings.webhooks'
+import { Route as AppStatisticsIndexRouteImport } from './routes/_app.statistics.index'
+import { Route as AppStatisticsTelevisionRouteImport } from './routes/_app.statistics.television'
+import { Route as AppWatchlistsIndexRouteImport } from './routes/_app.watchlists.index'
+import { Route as AppWatchlistsIdRouteImport } from './routes/_app.watchlists.$id'
+import { Route as AppDiscoverPeopleIndexRouteImport } from './routes/_app.discover.people.index'
+import { Route as AppDiscoverPeopleIdRouteImport } from './routes/_app.discover.people.$id'
+import { Route as AppGuideAiringIdRouteImport } from './routes/_app.guide.airing.$id'
+import { Route as AppRadioArtistsIndexRouteImport } from './routes/_app.radio.artists.index'
+import { Route as AppRadioArtistsIdRouteImport } from './routes/_app.radio.artists.$id'
+import { Route as AppRadioProgramsIndexRouteImport } from './routes/_app.radio.programs.index'
+import { Route as AppRadioProgramsIdRouteImport } from './routes/_app.radio.programs.$id'
+import { Route as AppRadioTracksIndexRouteImport } from './routes/_app.radio.tracks.index'
+import { Route as AppRadioTracksIdRouteImport } from './routes/_app.radio.tracks.$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -56,6 +85,56 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDiscoverIndexRoute = AppDiscoverIndexRouteImport.update({
+  id: '/discover/',
+  path: '/discover/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDiscoverIdRoute = AppDiscoverIdRouteImport.update({
+  id: '/discover/$id',
+  path: '/discover/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGuideIndexRoute = AppGuideIndexRouteImport.update({
+  id: '/guide/',
+  path: '/guide/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGuideAgendaRoute = AppGuideAgendaRouteImport.update({
+  id: '/guide/agenda',
+  path: '/guide/agenda',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGuideTimelineRoute = AppGuideTimelineRouteImport.update({
+  id: '/guide/timeline',
+  path: '/guide/timeline',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoryIndexRoute = AppHistoryIndexRouteImport.update({
+  id: '/history/',
+  path: '/history/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoryBroadcastsRoute = AppHistoryBroadcastsRouteImport.update({
+  id: '/history/broadcasts',
+  path: '/history/broadcasts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoryChangesRoute = AppHistoryChangesRouteImport.update({
+  id: '/history/changes',
+  path: '/history/changes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoryCoverageRoute = AppHistoryCoverageRouteImport.update({
+  id: '/history/coverage',
+  path: '/history/coverage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioIndexRoute = AppRadioIndexRouteImport.update({
+  id: '/radio/',
+  path: '/radio/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsAboutRoute = AppSettingsAboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -76,6 +155,16 @@ const AppSettingsAuditRoute = AppSettingsAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsChannelsRoute = AppSettingsChannelsRouteImport.update({
+  id: '/channels',
+  path: '/channels',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCollectionRoute = AppSettingsCollectionRouteImport.update({
+  id: '/collection',
+  path: '/collection',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsGeneralRoute = AppSettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
@@ -94,6 +183,23 @@ const AppSettingsJobsRoute = AppSettingsJobsRouteImport.update({
 const AppSettingsMcpRoute = AppSettingsMcpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsMetadataMatchingRoute =
+  AppSettingsMetadataMatchingRouteImport.update({
+    id: '/metadata-matching',
+    path: '/metadata-matching',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsMetadataProvidersRoute =
+  AppSettingsMetadataProvidersRouteImport.update({
+    id: '/metadata-providers',
+    path: '/metadata-providers',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsProvidersRoute = AppSettingsProvidersRouteImport.update({
+  id: '/providers',
+  path: '/providers',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsPulseRoute = AppSettingsPulseRouteImport.update({
@@ -126,6 +232,11 @@ const AppSettingsTerraformRoute = AppSettingsTerraformRouteImport.update({
   path: '/terraform',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsTokenAccessRoute = AppSettingsTokenAccessRouteImport.update({
+  id: '/token-access',
+  path: '/token-access',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsTokensRoute = AppSettingsTokensRouteImport.update({
   id: '/tokens',
   path: '/tokens',
@@ -141,52 +252,175 @@ const AppSettingsWebhooksRoute = AppSettingsWebhooksRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppStatisticsIndexRoute = AppStatisticsIndexRouteImport.update({
+  id: '/statistics/',
+  path: '/statistics/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStatisticsTelevisionRoute = AppStatisticsTelevisionRouteImport.update({
+  id: '/statistics/television',
+  path: '/statistics/television',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWatchlistsIndexRoute = AppWatchlistsIndexRouteImport.update({
+  id: '/watchlists/',
+  path: '/watchlists/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWatchlistsIdRoute = AppWatchlistsIdRouteImport.update({
+  id: '/watchlists/$id',
+  path: '/watchlists/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDiscoverPeopleIndexRoute = AppDiscoverPeopleIndexRouteImport.update({
+  id: '/discover/people/',
+  path: '/discover/people/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDiscoverPeopleIdRoute = AppDiscoverPeopleIdRouteImport.update({
+  id: '/discover/people/$id',
+  path: '/discover/people/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGuideAiringIdRoute = AppGuideAiringIdRouteImport.update({
+  id: '/guide/airing/$id',
+  path: '/guide/airing/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioArtistsIndexRoute = AppRadioArtistsIndexRouteImport.update({
+  id: '/radio/artists/',
+  path: '/radio/artists/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioArtistsIdRoute = AppRadioArtistsIdRouteImport.update({
+  id: '/radio/artists/$id',
+  path: '/radio/artists/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioProgramsIndexRoute = AppRadioProgramsIndexRouteImport.update({
+  id: '/radio/programs/',
+  path: '/radio/programs/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioProgramsIdRoute = AppRadioProgramsIdRouteImport.update({
+  id: '/radio/programs/$id',
+  path: '/radio/programs/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioTracksIndexRoute = AppRadioTracksIndexRouteImport.update({
+  id: '/radio/tracks/',
+  path: '/radio/tracks/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadioTracksIdRoute = AppRadioTracksIdRouteImport.update({
+  id: '/radio/tracks/$id',
+  path: '/radio/tracks/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/discover/$id': typeof AppDiscoverIdRoute
+  '/guide/agenda': typeof AppGuideAgendaRoute
+  '/guide/timeline': typeof AppGuideTimelineRoute
+  '/history/broadcasts': typeof AppHistoryBroadcastsRoute
+  '/history/changes': typeof AppHistoryChangesRoute
+  '/history/coverage': typeof AppHistoryCoverageRoute
   '/settings/about': typeof AppSettingsAboutRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/audit': typeof AppSettingsAuditRoute
+  '/settings/channels': typeof AppSettingsChannelsRoute
+  '/settings/collection': typeof AppSettingsCollectionRoute
   '/settings/general': typeof AppSettingsGeneralRoute
   '/settings/health': typeof AppSettingsHealthRoute
   '/settings/jobs': typeof AppSettingsJobsRoute
   '/settings/mcp': typeof AppSettingsMcpRoute
+  '/settings/metadata-matching': typeof AppSettingsMetadataMatchingRoute
+  '/settings/metadata-providers': typeof AppSettingsMetadataProvidersRoute
+  '/settings/providers': typeof AppSettingsProvidersRoute
   '/settings/pulse': typeof AppSettingsPulseRoute
   '/settings/retention': typeof AppSettingsRetentionRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/storage': typeof AppSettingsStorageRoute
   '/settings/terraform': typeof AppSettingsTerraformRoute
+  '/settings/token-access': typeof AppSettingsTokenAccessRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/statistics/television': typeof AppStatisticsTelevisionRoute
+  '/watchlists/$id': typeof AppWatchlistsIdRoute
+  '/discover/': typeof AppDiscoverIndexRoute
+  '/guide/': typeof AppGuideIndexRoute
+  '/history/': typeof AppHistoryIndexRoute
+  '/radio/': typeof AppRadioIndexRoute
+  '/statistics/': typeof AppStatisticsIndexRoute
+  '/watchlists/': typeof AppWatchlistsIndexRoute
+  '/discover/people/$id': typeof AppDiscoverPeopleIdRoute
+  '/guide/airing/$id': typeof AppGuideAiringIdRoute
+  '/radio/artists/$id': typeof AppRadioArtistsIdRoute
+  '/radio/programs/$id': typeof AppRadioProgramsIdRoute
+  '/radio/tracks/$id': typeof AppRadioTracksIdRoute
+  '/discover/people/': typeof AppDiscoverPeopleIndexRoute
+  '/radio/artists/': typeof AppRadioArtistsIndexRoute
+  '/radio/programs/': typeof AppRadioProgramsIndexRoute
+  '/radio/tracks/': typeof AppRadioTracksIndexRoute
 }
 export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/': typeof AppIndexRoute
+  '/discover/$id': typeof AppDiscoverIdRoute
+  '/guide/agenda': typeof AppGuideAgendaRoute
+  '/guide/timeline': typeof AppGuideTimelineRoute
+  '/history/broadcasts': typeof AppHistoryBroadcastsRoute
+  '/history/changes': typeof AppHistoryChangesRoute
+  '/history/coverage': typeof AppHistoryCoverageRoute
   '/settings/about': typeof AppSettingsAboutRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/audit': typeof AppSettingsAuditRoute
+  '/settings/channels': typeof AppSettingsChannelsRoute
+  '/settings/collection': typeof AppSettingsCollectionRoute
   '/settings/general': typeof AppSettingsGeneralRoute
   '/settings/health': typeof AppSettingsHealthRoute
   '/settings/jobs': typeof AppSettingsJobsRoute
   '/settings/mcp': typeof AppSettingsMcpRoute
+  '/settings/metadata-matching': typeof AppSettingsMetadataMatchingRoute
+  '/settings/metadata-providers': typeof AppSettingsMetadataProvidersRoute
+  '/settings/providers': typeof AppSettingsProvidersRoute
   '/settings/pulse': typeof AppSettingsPulseRoute
   '/settings/retention': typeof AppSettingsRetentionRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/storage': typeof AppSettingsStorageRoute
   '/settings/terraform': typeof AppSettingsTerraformRoute
+  '/settings/token-access': typeof AppSettingsTokenAccessRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/statistics/television': typeof AppStatisticsTelevisionRoute
+  '/watchlists/$id': typeof AppWatchlistsIdRoute
+  '/discover': typeof AppDiscoverIndexRoute
+  '/guide': typeof AppGuideIndexRoute
+  '/history': typeof AppHistoryIndexRoute
+  '/radio': typeof AppRadioIndexRoute
+  '/statistics': typeof AppStatisticsIndexRoute
+  '/watchlists': typeof AppWatchlistsIndexRoute
+  '/discover/people/$id': typeof AppDiscoverPeopleIdRoute
+  '/guide/airing/$id': typeof AppGuideAiringIdRoute
+  '/radio/artists/$id': typeof AppRadioArtistsIdRoute
+  '/radio/programs/$id': typeof AppRadioProgramsIdRoute
+  '/radio/tracks/$id': typeof AppRadioTracksIdRoute
+  '/discover/people': typeof AppDiscoverPeopleIndexRoute
+  '/radio/artists': typeof AppRadioArtistsIndexRoute
+  '/radio/programs': typeof AppRadioProgramsIndexRoute
+  '/radio/tracks': typeof AppRadioTracksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -195,23 +429,52 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/': typeof AppIndexRoute
+  '/_app/discover/$id': typeof AppDiscoverIdRoute
+  '/_app/guide/agenda': typeof AppGuideAgendaRoute
+  '/_app/guide/timeline': typeof AppGuideTimelineRoute
+  '/_app/history/broadcasts': typeof AppHistoryBroadcastsRoute
+  '/_app/history/changes': typeof AppHistoryChangesRoute
+  '/_app/history/coverage': typeof AppHistoryCoverageRoute
   '/_app/settings/about': typeof AppSettingsAboutRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
   '/_app/settings/audit': typeof AppSettingsAuditRoute
+  '/_app/settings/channels': typeof AppSettingsChannelsRoute
+  '/_app/settings/collection': typeof AppSettingsCollectionRoute
   '/_app/settings/general': typeof AppSettingsGeneralRoute
   '/_app/settings/health': typeof AppSettingsHealthRoute
   '/_app/settings/jobs': typeof AppSettingsJobsRoute
   '/_app/settings/mcp': typeof AppSettingsMcpRoute
+  '/_app/settings/metadata-matching': typeof AppSettingsMetadataMatchingRoute
+  '/_app/settings/metadata-providers': typeof AppSettingsMetadataProvidersRoute
+  '/_app/settings/providers': typeof AppSettingsProvidersRoute
   '/_app/settings/pulse': typeof AppSettingsPulseRoute
   '/_app/settings/retention': typeof AppSettingsRetentionRoute
   '/_app/settings/roles': typeof AppSettingsRolesRoute
   '/_app/settings/security': typeof AppSettingsSecurityRoute
   '/_app/settings/storage': typeof AppSettingsStorageRoute
   '/_app/settings/terraform': typeof AppSettingsTerraformRoute
+  '/_app/settings/token-access': typeof AppSettingsTokenAccessRoute
   '/_app/settings/tokens': typeof AppSettingsTokensRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/_app/statistics/television': typeof AppStatisticsTelevisionRoute
+  '/_app/watchlists/$id': typeof AppWatchlistsIdRoute
+  '/_app/discover/': typeof AppDiscoverIndexRoute
+  '/_app/guide/': typeof AppGuideIndexRoute
+  '/_app/history/': typeof AppHistoryIndexRoute
+  '/_app/radio/': typeof AppRadioIndexRoute
+  '/_app/statistics/': typeof AppStatisticsIndexRoute
+  '/_app/watchlists/': typeof AppWatchlistsIndexRoute
+  '/_app/discover/people/$id': typeof AppDiscoverPeopleIdRoute
+  '/_app/guide/airing/$id': typeof AppGuideAiringIdRoute
+  '/_app/radio/artists/$id': typeof AppRadioArtistsIdRoute
+  '/_app/radio/programs/$id': typeof AppRadioProgramsIdRoute
+  '/_app/radio/tracks/$id': typeof AppRadioTracksIdRoute
+  '/_app/discover/people/': typeof AppDiscoverPeopleIndexRoute
+  '/_app/radio/artists/': typeof AppRadioArtistsIndexRoute
+  '/_app/radio/programs/': typeof AppRadioProgramsIndexRoute
+  '/_app/radio/tracks/': typeof AppRadioTracksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -220,46 +483,104 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/settings'
+    | '/discover/$id'
+    | '/guide/agenda'
+    | '/guide/timeline'
+    | '/history/broadcasts'
+    | '/history/changes'
+    | '/history/coverage'
     | '/settings/about'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/audit'
+    | '/settings/channels'
+    | '/settings/collection'
     | '/settings/general'
     | '/settings/health'
     | '/settings/jobs'
     | '/settings/mcp'
+    | '/settings/metadata-matching'
+    | '/settings/metadata-providers'
+    | '/settings/providers'
     | '/settings/pulse'
     | '/settings/retention'
     | '/settings/roles'
     | '/settings/security'
     | '/settings/storage'
     | '/settings/terraform'
+    | '/settings/token-access'
     | '/settings/tokens'
     | '/settings/users'
     | '/settings/webhooks'
+    | '/statistics/television'
+    | '/watchlists/$id'
+    | '/discover/'
+    | '/guide/'
+    | '/history/'
+    | '/radio/'
+    | '/statistics/'
+    | '/watchlists/'
+    | '/discover/people/$id'
+    | '/guide/airing/$id'
+    | '/radio/artists/$id'
+    | '/radio/programs/$id'
+    | '/radio/tracks/$id'
+    | '/discover/people/'
+    | '/radio/artists/'
+    | '/radio/programs/'
+    | '/radio/tracks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/setup'
     | '/sign-in'
     | '/settings'
     | '/'
+    | '/discover/$id'
+    | '/guide/agenda'
+    | '/guide/timeline'
+    | '/history/broadcasts'
+    | '/history/changes'
+    | '/history/coverage'
     | '/settings/about'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/audit'
+    | '/settings/channels'
+    | '/settings/collection'
     | '/settings/general'
     | '/settings/health'
     | '/settings/jobs'
     | '/settings/mcp'
+    | '/settings/metadata-matching'
+    | '/settings/metadata-providers'
+    | '/settings/providers'
     | '/settings/pulse'
     | '/settings/retention'
     | '/settings/roles'
     | '/settings/security'
     | '/settings/storage'
     | '/settings/terraform'
+    | '/settings/token-access'
     | '/settings/tokens'
     | '/settings/users'
     | '/settings/webhooks'
+    | '/statistics/television'
+    | '/watchlists/$id'
+    | '/discover'
+    | '/guide'
+    | '/history'
+    | '/radio'
+    | '/statistics'
+    | '/watchlists'
+    | '/discover/people/$id'
+    | '/guide/airing/$id'
+    | '/radio/artists/$id'
+    | '/radio/programs/$id'
+    | '/radio/tracks/$id'
+    | '/discover/people'
+    | '/radio/artists'
+    | '/radio/programs'
+    | '/radio/tracks'
   id:
     | '__root__'
     | '/_app'
@@ -267,23 +588,52 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/settings'
     | '/_app/'
+    | '/_app/discover/$id'
+    | '/_app/guide/agenda'
+    | '/_app/guide/timeline'
+    | '/_app/history/broadcasts'
+    | '/_app/history/changes'
+    | '/_app/history/coverage'
     | '/_app/settings/about'
     | '/_app/settings/account'
     | '/_app/settings/appearance'
     | '/_app/settings/audit'
+    | '/_app/settings/channels'
+    | '/_app/settings/collection'
     | '/_app/settings/general'
     | '/_app/settings/health'
     | '/_app/settings/jobs'
     | '/_app/settings/mcp'
+    | '/_app/settings/metadata-matching'
+    | '/_app/settings/metadata-providers'
+    | '/_app/settings/providers'
     | '/_app/settings/pulse'
     | '/_app/settings/retention'
     | '/_app/settings/roles'
     | '/_app/settings/security'
     | '/_app/settings/storage'
     | '/_app/settings/terraform'
+    | '/_app/settings/token-access'
     | '/_app/settings/tokens'
     | '/_app/settings/users'
     | '/_app/settings/webhooks'
+    | '/_app/statistics/television'
+    | '/_app/watchlists/$id'
+    | '/_app/discover/'
+    | '/_app/guide/'
+    | '/_app/history/'
+    | '/_app/radio/'
+    | '/_app/statistics/'
+    | '/_app/watchlists/'
+    | '/_app/discover/people/$id'
+    | '/_app/guide/airing/$id'
+    | '/_app/radio/artists/$id'
+    | '/_app/radio/programs/$id'
+    | '/_app/radio/tracks/$id'
+    | '/_app/discover/people/'
+    | '/_app/radio/artists/'
+    | '/_app/radio/programs/'
+    | '/_app/radio/tracks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -329,6 +679,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/discover/': {
+      id: '/_app/discover/'
+      path: '/discover'
+      fullPath: '/discover/'
+      preLoaderRoute: typeof AppDiscoverIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/discover/$id': {
+      id: '/_app/discover/$id'
+      path: '/discover/$id'
+      fullPath: '/discover/$id'
+      preLoaderRoute: typeof AppDiscoverIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/guide/': {
+      id: '/_app/guide/'
+      path: '/guide'
+      fullPath: '/guide/'
+      preLoaderRoute: typeof AppGuideIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/guide/agenda': {
+      id: '/_app/guide/agenda'
+      path: '/guide/agenda'
+      fullPath: '/guide/agenda'
+      preLoaderRoute: typeof AppGuideAgendaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/guide/timeline': {
+      id: '/_app/guide/timeline'
+      path: '/guide/timeline'
+      fullPath: '/guide/timeline'
+      preLoaderRoute: typeof AppGuideTimelineRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/history/': {
+      id: '/_app/history/'
+      path: '/history'
+      fullPath: '/history/'
+      preLoaderRoute: typeof AppHistoryIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/history/broadcasts': {
+      id: '/_app/history/broadcasts'
+      path: '/history/broadcasts'
+      fullPath: '/history/broadcasts'
+      preLoaderRoute: typeof AppHistoryBroadcastsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/history/changes': {
+      id: '/_app/history/changes'
+      path: '/history/changes'
+      fullPath: '/history/changes'
+      preLoaderRoute: typeof AppHistoryChangesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/history/coverage': {
+      id: '/_app/history/coverage'
+      path: '/history/coverage'
+      fullPath: '/history/coverage'
+      preLoaderRoute: typeof AppHistoryCoverageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/': {
+      id: '/_app/radio/'
+      path: '/radio'
+      fullPath: '/radio/'
+      preLoaderRoute: typeof AppRadioIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/about': {
       id: '/_app/settings/about'
       path: '/about'
@@ -357,6 +777,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAuditRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/channels': {
+      id: '/_app/settings/channels'
+      path: '/channels'
+      fullPath: '/settings/channels'
+      preLoaderRoute: typeof AppSettingsChannelsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/collection': {
+      id: '/_app/settings/collection'
+      path: '/collection'
+      fullPath: '/settings/collection'
+      preLoaderRoute: typeof AppSettingsCollectionRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/general': {
       id: '/_app/settings/general'
       path: '/general'
@@ -383,6 +817,27 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/settings/mcp'
       preLoaderRoute: typeof AppSettingsMcpRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/metadata-matching': {
+      id: '/_app/settings/metadata-matching'
+      path: '/metadata-matching'
+      fullPath: '/settings/metadata-matching'
+      preLoaderRoute: typeof AppSettingsMetadataMatchingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/metadata-providers': {
+      id: '/_app/settings/metadata-providers'
+      path: '/metadata-providers'
+      fullPath: '/settings/metadata-providers'
+      preLoaderRoute: typeof AppSettingsMetadataProvidersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/providers': {
+      id: '/_app/settings/providers'
+      path: '/providers'
+      fullPath: '/settings/providers'
+      preLoaderRoute: typeof AppSettingsProvidersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/pulse': {
@@ -427,6 +882,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTerraformRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/token-access': {
+      id: '/_app/settings/token-access'
+      path: '/token-access'
+      fullPath: '/settings/token-access'
+      preLoaderRoute: typeof AppSettingsTokenAccessRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/tokens': {
       id: '/_app/settings/tokens'
       path: '/tokens'
@@ -448,6 +910,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsWebhooksRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/statistics/': {
+      id: '/_app/statistics/'
+      path: '/statistics'
+      fullPath: '/statistics/'
+      preLoaderRoute: typeof AppStatisticsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/statistics/television': {
+      id: '/_app/statistics/television'
+      path: '/statistics/television'
+      fullPath: '/statistics/television'
+      preLoaderRoute: typeof AppStatisticsTelevisionRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/watchlists/': {
+      id: '/_app/watchlists/'
+      path: '/watchlists'
+      fullPath: '/watchlists/'
+      preLoaderRoute: typeof AppWatchlistsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/watchlists/$id': {
+      id: '/_app/watchlists/$id'
+      path: '/watchlists/$id'
+      fullPath: '/watchlists/$id'
+      preLoaderRoute: typeof AppWatchlistsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/discover/people/': {
+      id: '/_app/discover/people/'
+      path: '/discover/people'
+      fullPath: '/discover/people/'
+      preLoaderRoute: typeof AppDiscoverPeopleIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/discover/people/$id': {
+      id: '/_app/discover/people/$id'
+      path: '/discover/people/$id'
+      fullPath: '/discover/people/$id'
+      preLoaderRoute: typeof AppDiscoverPeopleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/guide/airing/$id': {
+      id: '/_app/guide/airing/$id'
+      path: '/guide/airing/$id'
+      fullPath: '/guide/airing/$id'
+      preLoaderRoute: typeof AppGuideAiringIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/artists/': {
+      id: '/_app/radio/artists/'
+      path: '/radio/artists'
+      fullPath: '/radio/artists/'
+      preLoaderRoute: typeof AppRadioArtistsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/artists/$id': {
+      id: '/_app/radio/artists/$id'
+      path: '/radio/artists/$id'
+      fullPath: '/radio/artists/$id'
+      preLoaderRoute: typeof AppRadioArtistsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/programs/': {
+      id: '/_app/radio/programs/'
+      path: '/radio/programs'
+      fullPath: '/radio/programs/'
+      preLoaderRoute: typeof AppRadioProgramsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/programs/$id': {
+      id: '/_app/radio/programs/$id'
+      path: '/radio/programs/$id'
+      fullPath: '/radio/programs/$id'
+      preLoaderRoute: typeof AppRadioProgramsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/tracks/': {
+      id: '/_app/radio/tracks/'
+      path: '/radio/tracks'
+      fullPath: '/radio/tracks/'
+      preLoaderRoute: typeof AppRadioTracksIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radio/tracks/$id': {
+      id: '/_app/radio/tracks/$id'
+      path: '/radio/tracks/$id'
+      fullPath: '/radio/tracks/$id'
+      preLoaderRoute: typeof AppRadioTracksIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -456,16 +1009,22 @@ interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
   AppSettingsAuditRoute: typeof AppSettingsAuditRoute
+  AppSettingsChannelsRoute: typeof AppSettingsChannelsRoute
+  AppSettingsCollectionRoute: typeof AppSettingsCollectionRoute
   AppSettingsGeneralRoute: typeof AppSettingsGeneralRoute
   AppSettingsHealthRoute: typeof AppSettingsHealthRoute
   AppSettingsJobsRoute: typeof AppSettingsJobsRoute
   AppSettingsMcpRoute: typeof AppSettingsMcpRoute
+  AppSettingsMetadataMatchingRoute: typeof AppSettingsMetadataMatchingRoute
+  AppSettingsMetadataProvidersRoute: typeof AppSettingsMetadataProvidersRoute
+  AppSettingsProvidersRoute: typeof AppSettingsProvidersRoute
   AppSettingsPulseRoute: typeof AppSettingsPulseRoute
   AppSettingsRetentionRoute: typeof AppSettingsRetentionRoute
   AppSettingsRolesRoute: typeof AppSettingsRolesRoute
   AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
   AppSettingsStorageRoute: typeof AppSettingsStorageRoute
   AppSettingsTerraformRoute: typeof AppSettingsTerraformRoute
+  AppSettingsTokenAccessRoute: typeof AppSettingsTokenAccessRoute
   AppSettingsTokensRoute: typeof AppSettingsTokensRoute
   AppSettingsUsersRoute: typeof AppSettingsUsersRoute
   AppSettingsWebhooksRoute: typeof AppSettingsWebhooksRoute
@@ -476,16 +1035,22 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
   AppSettingsAuditRoute: AppSettingsAuditRoute,
+  AppSettingsChannelsRoute: AppSettingsChannelsRoute,
+  AppSettingsCollectionRoute: AppSettingsCollectionRoute,
   AppSettingsGeneralRoute: AppSettingsGeneralRoute,
   AppSettingsHealthRoute: AppSettingsHealthRoute,
   AppSettingsJobsRoute: AppSettingsJobsRoute,
   AppSettingsMcpRoute: AppSettingsMcpRoute,
+  AppSettingsMetadataMatchingRoute: AppSettingsMetadataMatchingRoute,
+  AppSettingsMetadataProvidersRoute: AppSettingsMetadataProvidersRoute,
+  AppSettingsProvidersRoute: AppSettingsProvidersRoute,
   AppSettingsPulseRoute: AppSettingsPulseRoute,
   AppSettingsRetentionRoute: AppSettingsRetentionRoute,
   AppSettingsRolesRoute: AppSettingsRolesRoute,
   AppSettingsSecurityRoute: AppSettingsSecurityRoute,
   AppSettingsStorageRoute: AppSettingsStorageRoute,
   AppSettingsTerraformRoute: AppSettingsTerraformRoute,
+  AppSettingsTokenAccessRoute: AppSettingsTokenAccessRoute,
   AppSettingsTokensRoute: AppSettingsTokensRoute,
   AppSettingsUsersRoute: AppSettingsUsersRoute,
   AppSettingsWebhooksRoute: AppSettingsWebhooksRoute,
@@ -498,11 +1063,57 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppDiscoverIdRoute: typeof AppDiscoverIdRoute
+  AppGuideAgendaRoute: typeof AppGuideAgendaRoute
+  AppGuideTimelineRoute: typeof AppGuideTimelineRoute
+  AppHistoryBroadcastsRoute: typeof AppHistoryBroadcastsRoute
+  AppHistoryChangesRoute: typeof AppHistoryChangesRoute
+  AppHistoryCoverageRoute: typeof AppHistoryCoverageRoute
+  AppStatisticsTelevisionRoute: typeof AppStatisticsTelevisionRoute
+  AppWatchlistsIdRoute: typeof AppWatchlistsIdRoute
+  AppDiscoverIndexRoute: typeof AppDiscoverIndexRoute
+  AppGuideIndexRoute: typeof AppGuideIndexRoute
+  AppHistoryIndexRoute: typeof AppHistoryIndexRoute
+  AppRadioIndexRoute: typeof AppRadioIndexRoute
+  AppStatisticsIndexRoute: typeof AppStatisticsIndexRoute
+  AppWatchlistsIndexRoute: typeof AppWatchlistsIndexRoute
+  AppDiscoverPeopleIdRoute: typeof AppDiscoverPeopleIdRoute
+  AppGuideAiringIdRoute: typeof AppGuideAiringIdRoute
+  AppRadioArtistsIdRoute: typeof AppRadioArtistsIdRoute
+  AppRadioProgramsIdRoute: typeof AppRadioProgramsIdRoute
+  AppRadioTracksIdRoute: typeof AppRadioTracksIdRoute
+  AppDiscoverPeopleIndexRoute: typeof AppDiscoverPeopleIndexRoute
+  AppRadioArtistsIndexRoute: typeof AppRadioArtistsIndexRoute
+  AppRadioProgramsIndexRoute: typeof AppRadioProgramsIndexRoute
+  AppRadioTracksIndexRoute: typeof AppRadioTracksIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppDiscoverIdRoute: AppDiscoverIdRoute,
+  AppGuideAgendaRoute: AppGuideAgendaRoute,
+  AppGuideTimelineRoute: AppGuideTimelineRoute,
+  AppHistoryBroadcastsRoute: AppHistoryBroadcastsRoute,
+  AppHistoryChangesRoute: AppHistoryChangesRoute,
+  AppHistoryCoverageRoute: AppHistoryCoverageRoute,
+  AppStatisticsTelevisionRoute: AppStatisticsTelevisionRoute,
+  AppWatchlistsIdRoute: AppWatchlistsIdRoute,
+  AppDiscoverIndexRoute: AppDiscoverIndexRoute,
+  AppGuideIndexRoute: AppGuideIndexRoute,
+  AppHistoryIndexRoute: AppHistoryIndexRoute,
+  AppRadioIndexRoute: AppRadioIndexRoute,
+  AppStatisticsIndexRoute: AppStatisticsIndexRoute,
+  AppWatchlistsIndexRoute: AppWatchlistsIndexRoute,
+  AppDiscoverPeopleIdRoute: AppDiscoverPeopleIdRoute,
+  AppGuideAiringIdRoute: AppGuideAiringIdRoute,
+  AppRadioArtistsIdRoute: AppRadioArtistsIdRoute,
+  AppRadioProgramsIdRoute: AppRadioProgramsIdRoute,
+  AppRadioTracksIdRoute: AppRadioTracksIdRoute,
+  AppDiscoverPeopleIndexRoute: AppDiscoverPeopleIndexRoute,
+  AppRadioArtistsIndexRoute: AppRadioArtistsIndexRoute,
+  AppRadioProgramsIndexRoute: AppRadioProgramsIndexRoute,
+  AppRadioTracksIndexRoute: AppRadioTracksIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

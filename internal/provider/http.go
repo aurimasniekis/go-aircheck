@@ -48,7 +48,7 @@ func NewClient(endpoint string, timeout time.Duration, maxBody int64) (*Client, 
 func (c *Client) Do(ctx context.Context, req *http.Request) ([]byte, error) {
 	req = req.WithContext(ctx)
 	req.Header.Set("User-Agent", UserAgent())
-	res, err := c.http.Do(req)
+	res, err := c.http.Do(req) //nolint:gosec // the client refuses private addresses
 	if err != nil {
 		return nil, NetError(ctx, err)
 	}

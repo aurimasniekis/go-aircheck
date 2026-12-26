@@ -29,6 +29,7 @@ func TestDemo(t *testing.T) {
 		admin := site{"http://" + l.Addr().String(), url}.signIn(ctx, "admin")
 		for path, atLeast := range map[string]int{
 			"/users": len(people), "/webhooks": 2, "/webhook-deliveries": 1, "/auth/tokens": 2, "/auth/sessions": 1, "/mcp-activity": 3, "/audit-events": 10,
+			"/providers": 3, "/channels": 13, "/playbacks": 50, "/tracks": 20, "/airings": 50, "/media": 10, "/watchlists": 3, "/token-limits": 1, "/people?q=mia": 1, "/schedule-changes": 1,
 		} {
 			var body json.RawMessage
 			admin.send(http.MethodGet, path, "", nil, &body)

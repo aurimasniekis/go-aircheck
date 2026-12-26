@@ -69,7 +69,7 @@ func providerTypes() []sources.Type {
 			Regions:      tv24.Regions(),
 			Open:         func(c provider.Config, log *slog.Logger) (provider.Provider, error) { return tv24.New(c, log) },
 		},
-		{
+		{ //nolint:gosec // addresses of where to get a key, not a key
 			ID: "tmdb", Family: sources.Metadata, Name: "TMDB",
 			Description: "Films, series, people, posters and ratings, in many languages.",
 			Website:     "https://www.themoviedb.org", Attribution: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
@@ -77,7 +77,7 @@ func providerTypes() []sources.Type {
 			Capabilities: (&tmdb.Client{}).Capabilities(), Regions: []provider.Region{},
 			Open: func(c provider.Config, _ *slog.Logger) (provider.Provider, error) { return tmdb.New(c) },
 		},
-		{
+		{ //nolint:gosec // see above
 			ID: "tvdb", Family: sources.Metadata, Name: "TheTVDB",
 			Description: "Series, seasons, episodes and films. Strong in anime. It has no ratings.",
 			Website:     "https://thetvdb.com", Attribution: "Metadata provided by TheTVDB. Please consider adding missing information or subscribing.",

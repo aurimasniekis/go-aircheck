@@ -2401,10 +2401,6 @@ export interface components {
             /** @enum {string} */
             kind: "listing" | "track" | "artist";
         };
-        "BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body": {
-            /** Format: int64 */
-            queued: number;
-        };
         BuildinfoInfo: {
             commit?: string;
             date?: string;
@@ -3460,6 +3456,10 @@ export interface components {
             error: string;
             kind: string;
             subject: string;
+        };
+        MediaQueued: {
+            /** Format: int64 */
+            queued: number;
         };
         MediaSeason: {
             air_date?: string;
@@ -6386,7 +6386,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body"];
+                    "application/json": components["schemas"]["MediaQueued"];
                 };
             };
             /** @description Error */

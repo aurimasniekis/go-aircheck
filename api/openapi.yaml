@@ -136,15 +136,6 @@ components:
       required:
         - kind
       type: object
-    BodyStruct { Queued int64 "json:\"queued\"" }Body:
-      additionalProperties: false
-      properties:
-        queued:
-          format: int64
-          type: integer
-      required:
-        - queued
-      type: object
     BuildinfoInfo:
       additionalProperties: false
       properties:
@@ -2634,6 +2625,15 @@ components:
         - kind
         - subject
         - error
+      type: object
+    MediaQueued:
+      additionalProperties: false
+      properties:
+        queued:
+          format: int64
+          type: integer
+      required:
+        - queued
       type: object
     MediaSeason:
       additionalProperties: false
@@ -7467,7 +7467,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body"
+                $ref: "#/components/schemas/MediaQueued"
           description: OK
         default:
           content:

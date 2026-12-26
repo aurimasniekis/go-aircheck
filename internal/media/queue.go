@@ -60,13 +60,14 @@ func (s *Service) enqueue(ctx context.Context, tx *sqlitedb.Tx, kind, subject st
 }
 
 // Listing is the hook of the guide for a programme that is new.
-func (s *Service) Listing(ctx context.Context, tx *sqlitedb.Tx, _ channels.Channel, id int64, startAt time.Time) error {
+func (s *Service) Listing(ctx context.Context, tx *sqlitedb.Tx, c channels.Channel, id int64, startAt time.Time) error {
 	var category, kind string
 	if err := tx.QueryRowContext(ctx, `SELECT category, external_kind FROM listings WHERE id = ?`, id).Scan(&category, &kind); err != nil {
 		return err
 	}
-	if kindOf(category, kind) == "" {
-		// News and local shows are complete without a film database.
+	if kindOf(category, kind) == "" || !c.Enrich {
+		// News and local shows are complete without a film database, and so is
+		// what a channel shows that wants no metadata.
 		_, err := tx.ExecContext(ctx, `UPDATE listings SET match_status = 'unmatched' WHERE id = ? AND match_status = 'pending'`, id)
 		return err
 	}
@@ -119,7 +120,10 @@ func (s *Service) Airing(ctx context.Context, tx *sqlitedb.Tx, id int64) error {
 }
 
 // Track is the hook of the radio for a new track.
-func (s *Service) Track(ctx context.Context, tx *sqlitedb.Tx, _ channels.Channel, trackID, artistID int64) error {
+func (s *Service) Track(ctx context.Context, tx *sqlitedb.Tx, c channels.Channel, trackID, artistID int64) error {
+	if !c.Enrich {
+		return nil
+	}
 	var kind string
 	if err := tx.QueryRowContext(ctx, `SELECT kind FROM tracks WHERE id = ?`, trackID).Scan(&kind); err != nil || kind != provider.KindMusic {
 		return err
@@ -330,4 +334,9 @@ func (s *Service) Backfill(ctx context.Context, kind string) (n int64, err error
 		tx.AfterCommit(s.Wake)
 		return s.st.Record(ctx, tx, store.Change{Kind: "metadata", Action: "backfill", ID: kind, Details: map[string]any{"queued": n}})
 	})
+}
+
+// Queued says how much a backfill added to the queue.
+type Queued struct {
+	Queued int64 `json:"queued"`
 }

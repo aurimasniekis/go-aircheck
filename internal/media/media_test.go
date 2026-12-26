@@ -34,10 +34,10 @@ func (f *tmdb) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	switch p := r.URL.Path; {
-	case p == "/configuration":
+	switch r.URL.Path {
+	case "/configuration":
 		answer(m{"images": m{"secure_base_url": "https://image.tmdb.org/t/p/"}})
-	case p == "/search/movie":
+	case "/search/movie":
 		f.searches.Add(1)
 		if strings.Contains(r.URL.Query().Get("query"), "iemos") {
 			answer(m{"results": []m{
@@ -47,17 +47,17 @@ func (f *tmdb) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		answer(m{"results": []m{}})
-	case p == "/movie/603":
+	case "/movie/603":
 		answer(m{"id": 603, "title": "Winter Tale", "original_title": "Žiemos pasaka", "original_language": "lt", "release_date": "2020-01-05", "overview": "Snow.", "poster_path": "/w.jpg", "vote_count": 0, "vote_average": 0.0,
 			"genres": []m{{"id": 1, "name": "Drama"}}, "credits": m{"cast": []m{{"id": 7, "name": "Ona Onaitė", "character": "Queen", "order": 0}}, "crew": []m{{"id": 8, "name": "Jonas Jonaitis", "job": "Director"}}},
 			"external_ids": m{"imdb_id": "tt0000603"}})
-	case p == "/movie/604":
+	case "/movie/604":
 		answer(m{"id": 604, "title": "Žiemos pasaka", "original_title": "Žiemos pasaka", "release_date": "1996-01-05", "vote_count": 10, "vote_average": 7.5})
-	case p == "/search/tv":
+	case "/search/tv":
 		answer(m{"results": []m{{"id": 603, "name": "Family Tree", "original_name": "Šeimos medis", "first_air_date": "2023-01-05"}}})
-	case p == "/tv/603":
+	case "/tv/603":
 		answer(m{"id": 603, "name": "Family Tree", "original_name": "Šeimos medis", "original_language": "lt", "first_air_date": "2023-01-05", "vote_count": 12, "vote_average": 8.1, "seasons": []m{{"season_number": 1, "name": "Season 1", "episode_count": 2}}})
-	case p == "/tv/603/season/1":
+	case "/tv/603/season/1":
 		answer(m{"episodes": []m{{"id": 1, "season_number": 1, "episode_number": 1, "name": "Pilot"}, {"id": 2, "season_number": 1, "episode_number": 2, "name": "Second"}}})
 	default:
 		w.WriteHeader(http.StatusNotFound)

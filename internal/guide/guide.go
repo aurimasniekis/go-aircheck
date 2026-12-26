@@ -118,7 +118,6 @@ type stored struct {
 	url                    string
 	status                 string
 	missing, revision      int
-	externalID             string
 }
 
 func (o stored) sameEpisode(a provider.Airing) bool {

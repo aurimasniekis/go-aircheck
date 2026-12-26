@@ -72,6 +72,7 @@ web-types: web/node_modules
 # before: cd web && pnpm exec playwright install chromium
 .PHONY: e2e
 e2e: web/node_modules
+	CGO_ENABLED=0 $(GO) build -trimpath -o bin/aircheck-demo ./cmd/demo
 	$(WEB) run e2e
 
 web-check: web/node_modules

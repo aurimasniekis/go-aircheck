@@ -89,6 +89,14 @@ func serve(ctx context.Context, l net.Listener, log *slog.Logger, ready func(url
 		return err
 	}
 	defer func() { _ = hooks.Close() }()
+	w, err := newWorld(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = w.srv.Close() }()
+	if err := posters(dir); err != nil {
+		return err
+	}
 
 	running, stop := context.WithCancel(ctx)
 	ended := make(chan error, 1)
@@ -96,7 +104,7 @@ func serve(ctx context.Context, l net.Listener, log *slog.Logger, ready func(url
 		ended <- a.Run(running)
 		stop() // whoever still fills in data must not wait for a dead server
 	}()
-	if err := fill(running, "http://"+addr, url, "http://"+hooks.Addr); err != nil && ctx.Err() == nil {
+	if err := fill(running, a, w, site{url: "http://" + addr, origin: url}, "http://"+hooks.Addr); err != nil && ctx.Err() == nil {
 		stop()
 		return errors.Join(fmt.Errorf("fill in the demo data: %w", err), <-ended)
 	}

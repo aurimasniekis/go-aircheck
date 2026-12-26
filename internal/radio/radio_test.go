@@ -87,7 +87,7 @@ func playbacks(admin *apptest.Client, query string) []radio.Playback {
 }
 
 func TestCollect(t *testing.T) {
-	s, admin, st, _ := setup(t)
+	s, _, st, _ := setup(t)
 	c := &clock{time.Date(2026, 12, 20, 10, 0, 30, 0, time.UTC)}
 	s.Radio.SetClock(c.now)
 
@@ -97,7 +97,7 @@ func TestCollect(t *testing.T) {
 	// A restart in the middle of a track goes on with the same playback.
 	s.Restart()
 	s.Radio.SetClock(c.now)
-	admin = s.Admin()
+	admin := s.Admin()
 	poll(t, s, c)
 	if got := playbacks(admin, ""); len(got) != 1 || got[0].Observations != 3 || !got[0].StartReported || got[0].Uncertain || got[0].Program.Presenter != "Host" {
 		t.Fatalf("one track seen three times: %+v", got)

@@ -77,3 +77,29 @@ export async function startServer(name: string, { env = {}, keep = false, admin 
       }),
   }
 }
+
+const DEMO = process.env.AIRCHECK_DEMO_BIN ?? path.resolve('../bin/aircheck-demo')
+export const DEMO_ADMIN = { username: 'admin', password: 'demo-password' }
+
+/** startDemo runs the server with its made-up data. It takes some seconds to fill in. */
+export async function startDemo(): Promise<Server> {
+  const port = await freePort()
+  const child = spawn(DEMO, ['-listen', `127.0.0.1:${port}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+  running.add(child)
+  child.on('exit', () => running.delete(child))
+  let out = ''
+  child.stderr.on('data', (b: Buffer) => (out += b.toString()))
+  await new Promise<void>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`the demo is not ready:\n${out.slice(-3000)}`)), 60_000)
+    child.once('exit', (code) => reject(new Error(`the demo ended with ${code}:\n${out.slice(-3000)}`)))
+    child.stdout.on('data', (b: Buffer) => {
+      out += b.toString()
+      if (out.includes('with demo data')) (clearTimeout(t), resolve())
+    })
+  })
+  return {
+    url: `http://localhost:${port}`,
+    log: () => out,
+    stop: () => new Promise<void>((resolve) => (child.once('exit', () => resolve()), child.kill('SIGTERM'))),
+  }
+}

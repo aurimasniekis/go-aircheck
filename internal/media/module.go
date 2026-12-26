@@ -210,13 +210,9 @@ func (s *Service) operations(ops *httpapi.Operations) {
 		Body struct {
 			Kind string `json:"kind" enum:"listing,track,artist"`
 		}
-	}) (*httpapi.Body[struct {
-		Queued int64 `json:"queued"`
-	}], error) {
+	}) (*httpapi.Body[Queued], error) {
 		n, err := s.Backfill(ctx, in.Body.Kind)
-		return httpapi.BodyOf(struct {
-			Queued int64 `json:"queued"`
-		}{n}, err)
+		return httpapi.BodyOf(Queued{n}, err)
 	})
 
 	type musicInput struct {
