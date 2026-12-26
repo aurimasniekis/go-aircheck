@@ -72,10 +72,13 @@ func fill(ctx context.Context, a *app.App, w *world, s site, hooks string) error
 // radioDays is how much radio history the demo has.
 const radioDays = 21
 
+// The days of the guide that are collected around today.
+const pastDays, futureDays = 3, 6
+
 // collected sets up the providers of the made-up world, lets them collect,
 // and enters some weeks of radio.
 func collected(ctx context.Context, a *app.App, w *world, admin *person) error {
-	admin.put("/settings/collection", object{"announce": "favorites", "past_days": 3, "future_days": 6, "today_minutes": 60, "tomorrow_minutes": 180, "later_hours": 12, "soon_minutes": 15})
+	admin.put("/settings/collection", object{"announce": "favorites", "past_days": pastDays, "future_days": futureDays, "today_minutes": 60, "tomorrow_minutes": 180, "later_hours": 12, "soon_minutes": 15})
 	var radio, tv struct {
 		ID string `json:"id"`
 	}
@@ -125,6 +128,9 @@ func collected(ctx context.Context, a *app.App, w *world, admin *person) error {
 	if admin.err != nil {
 		return admin.err
 	}
+	if err := fetched(ctx, a); err != nil {
+		return err
+	}
 	if err := settled(ctx, a); err != nil {
 		return err
 	}
@@ -137,7 +143,32 @@ func collected(ctx context.Context, a *app.App, w *world, admin *person) error {
 		return err
 	}
 	a.Guide.Wake()
+	if err := fetched(ctx, a); err != nil {
+		return err
+	}
 	return settled(ctx, a)
+}
+
+// fetched waits until the days to come of every television channel that is on
+// were asked for. A change shows only when a day was read before and after it.
+// Days that are over are read once, so they do not count. TV24 has days in UTC.
+func fetched(ctx context.Context, a *app.App) error {
+	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); {
+		var missing int
+		if err := a.Store.Read().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM channels WHERE type = 'television' AND enabled) * ?
+			- (SELECT count(*) FROM schedule_days WHERE attempted_at > 0 AND day >= ?)`, futureDays+1, time.Now().UTC().Format(time.DateOnly)).Scan(&missing); err != nil {
+			return err
+		}
+		if missing <= 0 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	return errors.New("the schedules of the demo did not come in")
 }
 
 // pastRadio enters what the station played in the last weeks, as if it had

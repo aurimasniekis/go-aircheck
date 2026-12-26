@@ -31,6 +31,17 @@ test('a watchlist is tried, made, changed and deleted', async ({ page }) => {
   await expect(page.getByText('Every lighthouse was deleted')).toBeVisible()
 })
 
+test('films with few votes are left out', async ({ page }) => {
+  await page.goto('/discover?when=any')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: /Roads of Salt/ }).first()).toBeVisible()
+  await page.getByRole('combobox', { name: 'Votes' }).click()
+  await page.getByRole('option', { name: '1000+ votes' }).click()
+  await expect(page).toHaveURL(/votes=1000/)
+  await expect(main.getByRole('link', { name: /Roads of Salt/ })).toHaveCount(0)
+  await expect(main.getByRole('link', { name: /Orbit Nine/ }).first()).toBeVisible()
+})
+
 test('a film is watched for from its page', async ({ page }) => {
   await page.goto('/discover')
   await page.getByRole('main').getByRole('link', { name: /Roads of Salt/ }).first().click()

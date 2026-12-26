@@ -40,7 +40,7 @@ See [the broadcast model](broadcast-model.md) and [the event model](event-model.
 | Generic server code | go-x | sessions, audit chain, migrations, SSE |
 | Generic interface code | ts-x-ui | shell, tables, forms, settings pages |
 | Composition | this repository | which modules exist, names, permissions |
-| The product | `internal/<domain>`, `web/src/<domain>` | the example module |
+| The product | `internal/<domain>`, `web/src/<domain>` | broadcast, media, watchlist and statistics modules |
 
 Something generic that is missing goes to its library, not into this
 repository.

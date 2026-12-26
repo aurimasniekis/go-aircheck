@@ -31,7 +31,7 @@ const sorts = [
 ] as const
 
 export const Route = createFileRoute('/_app/discover/')({
-  validateSearch: searchParams({ q: asText, kind: asOneOf(['movie', 'series']), genre: asText, rating: asNumber, year: asNumber, when: asOneOf(whens.map((w) => w.value)), sort: asOneOf(sorts.map((s) => s.value)), channels: asList }),
+  validateSearch: searchParams({ q: asText, kind: asOneOf(['movie', 'series']), genre: asText, rating: asNumber, votes: asNumber, year: asNumber, when: asOneOf(whens.map((w) => w.value)), sort: asOneOf(sorts.map((s) => s.value)), channels: asList }),
   component: Discover,
 })
 
@@ -45,9 +45,9 @@ function Discover() {
   const genres = useQuery(genresQuery)
   const ask = (patch: Partial<typeof search>) => void navigate({ search: (old) => ({ ...old, ...patch }), replace: true })
   const [text, setText] = useSearchText(search.q, (q) => ask({ q }))
-  const query = { q: search.q, kind: search.kind, genre: search.genre, min_rating: search.rating, year: search.year, when: search.when ?? 'upcoming', sort: search.sort ?? 'soonest', channel: orNone(channels), tz: zone, limit: 48 } as const
+  const query = { q: search.q, kind: search.kind, genre: search.genre, min_rating: search.rating, min_votes: search.votes, year: search.year, when: search.when ?? 'upcoming', sort: search.sort ?? 'soonest', channel: orNone(channels), tz: zone, limit: 48 } as const
   const q = useInfiniteQuery({ queryKey: ['media', 'list', query], queryFn: ({ pageParam, signal }) => api.get('/media', { query: { ...query, cursor: pageParam }, signal }), ...cursorPaging, placeholderData: (old) => old })
-  const filtered = !!(search.q || search.kind || search.genre || search.rating || search.year || search.when || channels.length)
+  const filtered = !!(search.q || search.kind || search.genre || search.rating || search.votes || search.year || search.when || channels.length)
   return (
     <ListLayout
       header={<Page.Header title="Discover" description="Films and series on the channels you collect." tabs={<DiscoverTabs />} />}
@@ -60,6 +60,7 @@ function Discover() {
           <Select aria-label="Kind" className="w-44" value={search.kind ?? all} onValueChange={(v) => ask({ kind: v === all ? undefined : (v as 'movie' | 'series') })} options={[{ value: all, label: 'Films and series' }, { value: 'movie', label: 'Films' }, { value: 'series', label: 'Series' }]} />
           <Select aria-label="Genre" className="w-40" value={search.genre ?? all} onValueChange={(v) => ask({ genre: v === all ? undefined : v })} options={[{ value: all, label: 'Every genre' }, ...(genres.data?.items ?? []).map((g) => ({ value: g, label: g }))]} />
           <Select aria-label="Rating" className="w-36" value={String(search.rating ?? all)} onValueChange={(v) => ask({ rating: v === all ? undefined : Number(v) })} options={[{ value: all, label: 'Any rating' }, ...[6, 7, 8].map((n) => ({ value: String(n), label: `${n} or better` }))]} />
+          <Select aria-label="Votes" className="w-40" value={String(search.votes ?? all)} onValueChange={(v) => ask({ votes: v === all ? undefined : Number(v) })} options={[{ value: all, label: 'Any votes' }, ...[100, 1000, 10000].map((n) => ({ value: String(n), label: `${n}+ votes` }))]} />
           <Select aria-label="Order" className="w-40" value={search.sort ?? 'soonest'} onValueChange={(v) => ask({ sort: v === 'soonest' ? undefined : v })} options={sorts} />
           <ChannelFilter type="television" value={channels} onChange={(v) => ask({ channels: joined(v) })} className="min-w-48 flex-1 sm:max-w-xs" />
         </>
