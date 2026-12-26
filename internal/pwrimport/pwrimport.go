@@ -103,6 +103,7 @@ var errDryRun = errors.New("dry run")
 // Run imports a database of the tracker.
 func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channels.Service, log *slog.Logger, opt Options) (rep Report, err error) {
 	started := time.Now()
+	ctx = store.Quiet(ctx) // also the provider and channel it may add
 	if opt.Gap <= 0 {
 		opt.Gap = 5 * time.Minute
 	}
@@ -117,10 +118,13 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 	defer func() { _ = db.Close() }()
 
 	im := &importer{st: st, src: db, log: log, opt: opt, rep: &rep}
-	if im.channel, err = target(ctx, src, ch, opt); err != nil {
-		return rep, err
+	find := func(tx *sqlitedb.Tx) error {
+		if im.channel, err = target(ctx, src, ch, tx, opt); err != nil {
+			return err
+		}
+		rep.Provider, rep.Channel = im.channel.ProviderSlug, im.channel.Slug
+		return nil
 	}
-	rep.Provider, rep.Channel = im.channel.ProviderSlug, im.channel.Slug
 
 	steps := []struct {
 		name string
@@ -138,6 +142,9 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 	if opt.DryRun {
 		err = st.Tx(ctx, "import.dry_run", func(tx *sqlitedb.Tx) error {
 			im.tx = tx
+			if err := find(tx); err != nil {
+				return err
+			}
 			if err := all(); err != nil {
 				return err
 			}
@@ -147,6 +154,9 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 			err = nil
 		}
 		rep.Duration = time.Since(started).Round(time.Millisecond).String()
+		return rep, err
+	}
+	if err := find(nil); err != nil {
 		return rep, err
 	}
 	if err := all(); err != nil {
@@ -218,7 +228,9 @@ func openSource(ctx context.Context, path string) (*sql.DB, error) {
 	return db, nil
 }
 
-func target(ctx context.Context, src *sources.Service, ch *channels.Service, opt Options) (channels.Channel, error) {
+// target finds the channel that gets the history, and adds it and its provider
+// when there is none: in tx, the dry run's, or for good when tx is nil.
+func target(ctx context.Context, src *sources.Service, ch *channels.Service, tx *sqlitedb.Tx, opt Options) (channels.Channel, error) {
 	want := opt.Channel
 	if want == "" {
 		want = pwr.ChannelID
@@ -241,14 +253,26 @@ func target(ctx context.Context, src *sources.Service, ch *channels.Service, opt
 		if opt.Provider != "" {
 			return channels.Channel{}, fmt.Errorf("there is no provider %q", opt.Provider)
 		}
-		if p, err = src.Create(ctx, sources.Input{Type: "power_hit_radio", Enabled: true}); err != nil {
+		in := sources.Input{Type: "power_hit_radio", Enabled: true}
+		if tx == nil {
+			p, err = src.Create(ctx, in)
+		} else {
+			p, err = src.CreateTx(ctx, tx, in)
+		}
+		if err != nil {
 			return channels.Channel{}, err
 		}
 	}
-	if _, err := ch.Discover(ctx, p.ID); err != nil {
+	if tx == nil {
+		if _, err := ch.Discover(ctx, p.ID); err != nil {
+			return channels.Channel{}, err
+		}
+		return ch.Get(ctx, want)
+	}
+	if _, err := ch.DiscoverTx(ctx, tx, p); err != nil {
 		return channels.Channel{}, err
 	}
-	return ch.Get(ctx, want)
+	return ch.GetTx(ctx, tx, want)
 }
 
 func (im *importer) in(ctx context.Context, f func(*sqlitedb.Tx) error) error {

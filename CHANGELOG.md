@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- `import pwr-tracker --dry-run` no longer adds the provider and the channel of
+  the station when they are missing.
+- Importing no longer publishes an event for the provider it adds.
+
 ## 0.1.0 - 2026-12-26
 
 The first release.

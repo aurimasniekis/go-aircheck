@@ -253,6 +253,12 @@ func (s *Service) get(ctx context.Context, q sqlq.Querier, ref string) (Channel,
 	return c, err
 }
 
+// GetTx finds a channel as tx has it, also one that is not committed. It does
+// not apply a token's limit: it is for the server's own work.
+func (s *Service) GetTx(ctx context.Context, tx *sqlitedb.Tx, ref string) (Channel, error) {
+	return s.get(ctx, tx, ref)
+}
+
 // Get finds a channel by ID, slug or alias, if the caller may see it.
 func (s *Service) Get(ctx context.Context, ref string) (Channel, error) {
 	c, err := s.get(ctx, s.st.Read(), ref)
@@ -441,13 +447,9 @@ func (s *Service) Discover(ctx context.Context, providerRef string) (Discovery, 
 		return out, err
 	}
 	out.Provider = p.Slug
-	client, err := s.sources.Client(ctx, p)
+	lister, err := s.lister(ctx, p)
 	if err != nil {
-		return out, apperr.New(apperr.CodeConflict, "%s cannot be asked: %s", p.Name, err)
-	}
-	lister, ok := client.(provider.ChannelLister)
-	if !ok {
-		return out, apperr.New(apperr.CodeConflict, "%s does not list channels", p.Name)
+		return out, err
 	}
 	started := s.now()
 	found, err := lister.Channels(ctx, p.Regions)
@@ -455,59 +457,91 @@ func (s *Service) Discover(ctx context.Context, providerRef string) (Discovery, 
 		return out, rerr
 	}
 	if err != nil {
-		return out, apperr.New(apperr.CodeUnavailable, "%s: %s", p.Name, err)
+		return out, notListed(p, err)
 	}
-	return s.reconcile(ctx, p, found)
-}
-
-func (s *Service) reconcile(ctx context.Context, p sources.Provider, found []provider.Channel) (out Discovery, err error) {
 	err = s.st.Tx(ctx, "channel.discover", func(tx *sqlitedb.Tx) error {
-		out = Discovery{Provider: p.Slug, Found: len(found), Added: []Channel{}}
-		known, err := s.of(ctx, tx, p.ID)
-		if err != nil {
-			return err
-		}
-		first := len(known) == 0
-		for _, f := range found {
-			if old, ok := known[f.ExternalID]; ok {
-				delete(known, f.ExternalID)
-				if err := s.seen(ctx, tx, old, f); err != nil {
-					return err
-				}
-				continue
-			}
-			c, err := s.insert(ctx, tx, p, f)
-			if err != nil {
-				return err
-			}
-			out.Added = append(out.Added, c)
-			change := store.Change{Kind: kind, Action: "discovered", ID: c.ID, Name: c.Name, Version: c.Version, Event: c.Ref()}
-			if first {
-				// Everything is new: that is no news.
-				change.Action = "create"
-				err = s.st.Notify(ctx, tx, change)
-			} else {
-				err = s.st.Announce(ctx, tx, change)
-			}
-			if err != nil {
-				return err
-			}
-		}
-		// A list that lost most channels is a broken answer, not a purge.
-		if out.Missing = len(known); len(found) == 0 || len(known) > len(found) {
-			return nil
-		}
-		for _, c := range known {
-			if !c.Available || len(p.Regions) > 0 && !slices.Contains(p.Regions, c.Region) {
-				continue
-			}
-			if err := s.setAvailable(ctx, tx, c, false); err != nil {
-				return err
-			}
-		}
-		return nil
+		out, err = s.reconcile(ctx, tx, p, found)
+		return err
 	})
 	return out, err
+}
+
+// DiscoverTx is Discover as a part of tx, for a dry run that rolls it back. It
+// does not note the provider's health, which would be saved on its own.
+func (s *Service) DiscoverTx(ctx context.Context, tx *sqlitedb.Tx, p sources.Provider) (Discovery, error) {
+	out := Discovery{Provider: p.Slug, Added: []Channel{}}
+	lister, err := s.lister(ctx, p)
+	if err != nil {
+		return out, err
+	}
+	found, err := lister.Channels(ctx, p.Regions)
+	if err != nil {
+		return out, notListed(p, err)
+	}
+	return s.reconcile(ctx, tx, p, found)
+}
+
+func (s *Service) lister(ctx context.Context, p sources.Provider) (provider.ChannelLister, error) {
+	client, err := s.sources.Client(ctx, p)
+	if err != nil {
+		return nil, apperr.New(apperr.CodeConflict, "%s cannot be asked: %s", p.Name, err)
+	}
+	lister, ok := client.(provider.ChannelLister)
+	if !ok {
+		return nil, apperr.New(apperr.CodeConflict, "%s does not list channels", p.Name)
+	}
+	return lister, nil
+}
+
+func notListed(p sources.Provider, err error) error {
+	return apperr.New(apperr.CodeUnavailable, "%s: %s", p.Name, err)
+}
+
+func (s *Service) reconcile(ctx context.Context, tx *sqlitedb.Tx, p sources.Provider, found []provider.Channel) (Discovery, error) {
+	out := Discovery{Provider: p.Slug, Found: len(found), Added: []Channel{}}
+	known, err := s.of(ctx, tx, p.ID)
+	if err != nil {
+		return out, err
+	}
+	first := len(known) == 0
+	for _, f := range found {
+		if old, ok := known[f.ExternalID]; ok {
+			delete(known, f.ExternalID)
+			if err := s.seen(ctx, tx, old, f); err != nil {
+				return out, err
+			}
+			continue
+		}
+		c, err := s.insert(ctx, tx, p, f)
+		if err != nil {
+			return out, err
+		}
+		out.Added = append(out.Added, c)
+		change := store.Change{Kind: kind, Action: "discovered", ID: c.ID, Name: c.Name, Version: c.Version, Event: c.Ref()}
+		if first {
+			// Everything is new: that is no news.
+			change.Action = "create"
+			err = s.st.Notify(ctx, tx, change)
+		} else {
+			err = s.st.Announce(ctx, tx, change)
+		}
+		if err != nil {
+			return out, err
+		}
+	}
+	// A list that lost most channels is a broken answer, not a purge.
+	if out.Missing = len(known); len(found) == 0 || len(known) > len(found) {
+		return out, nil
+	}
+	for _, c := range known {
+		if !c.Available || len(p.Regions) > 0 && !slices.Contains(p.Regions, c.Region) {
+			continue
+		}
+		if err := s.setAvailable(ctx, tx, c, false); err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) of(ctx context.Context, tx *sqlitedb.Tx, providerID string) (map[string]Channel, error) {

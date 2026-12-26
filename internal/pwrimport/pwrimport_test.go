@@ -12,9 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nats-io/jwt/v2"
+	"github.com/nats-io/nkeys"
+
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-aircheck/internal/normalize"
 	"github.com/aurimasniekis/go-aircheck/internal/pwrimport"
+	"github.com/aurimasniekis/go-aircheck/internal/sources"
 	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
@@ -120,6 +124,95 @@ func TestImport(t *testing.T) {
 	ch, err := s.Channels.Get(t.Context(), "power-hit-radio")
 	if err != nil || !ch.State.FirstAt.Equal(start) {
 		t.Errorf("coverage begins %v, %v", ch.State.FirstAt, err)
+	}
+}
+
+// rows counts the rows of every table.
+func rows(t *testing.T, s *apptest.Server) map[string]int {
+	t.Helper()
+	q, err := s.Store.Read().QueryContext(t.Context(), `SELECT name FROM sqlite_schema WHERE type = 'table' AND sql NOT LIKE 'CREATE VIRTUAL%'`)
+	tables, err := store.Collect(q, err, func(r *sql.Rows) (name string, err error) { return name, r.Scan(&name) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]int{}
+	for _, table := range tables {
+		out[table] = count(t, s, table)
+	}
+	return out
+}
+
+// publishTo turns on Pulse and a webhook for every event. Nothing runs that
+// would send, so what is published stays queued.
+func publishTo(t *testing.T, s *apptest.Server) {
+	t.Helper()
+	admin := s.Admin()
+	account, err := nkeys.CreateAccount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := nkeys.CreateUser()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, _ := user.PublicKey()
+	claims := jwt.NewUserClaims(pub)
+	claims.Tags.Add("pulse-client:app")
+	token, err := claims.Encode(account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed, _ := user.Seed()
+	creds, err := jwt.FormatUserConfig(token, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin.Put(http.StatusOK, "/api/v1/settings/pulse", map[string]any{"enabled": true, "url": "nats://127.0.0.1:1", "prefix": "evt.aircheck", "credentials": string(creds)}, nil)
+	admin.Put(http.StatusOK, "/api/v1/settings/webhooks", map[string]any{"allow_http": true, "allowed_networks": []string{"127.0.0.0/8"}}, nil)
+	admin.Want(http.StatusCreated, "POST", "/api/v1/webhooks", map[string]any{"name": "All", "url": "http://127.0.0.1:1/", "enabled": true, "event_types": []string{}}, nil)
+}
+
+// queued counts the events waiting for Pulse and for webhooks.
+func queued(t *testing.T, s *apptest.Server) int {
+	t.Helper()
+	return count(t, s, "event_outbox") + count(t, s, "webhook_deliveries")
+}
+
+// A dry run on a database without the station, or without its channel, changes
+// nothing, and says what the import then does. Neither publishes anything.
+func TestImportDryRunSavesNothing(t *testing.T) {
+	for name, prepare := range map[string]func(*testing.T, *apptest.Server){
+		"no provider": func(*testing.T, *apptest.Server) {},
+		"a provider without its channel": func(t *testing.T, s *apptest.Server) {
+			if _, err := s.Sources.Create(t.Context(), sources.Input{Type: "power_hit_radio", Enabled: true}); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tr := newTracker(t)
+			tr.play(1, start)
+			s := apptest.New(t)
+			publishTo(t, s)
+			prepare(t, s)
+			events := queued(t, s)
+			before := rows(t, s)
+			dry := run(t, s, tr, true)
+			if after := rows(t, s); !maps.Equal(before, after) {
+				for table, n := range after {
+					if n != before[table] {
+						t.Errorf("%s: %d rows before the dry run, %d after", table, before[table], n)
+					}
+				}
+			}
+			rep := run(t, s, tr, false)
+			if !dry.OK() || dry.Provider != rep.Provider || dry.Channel != rep.Channel || dry.Playbacks != rep.Playbacks || dry.Observations != rep.Observations {
+				t.Errorf("dry run %+v, import %+v", dry, rep)
+			}
+			if n := queued(t, s) - events; n != 0 {
+				t.Errorf("the import published %d events", n)
+			}
+		})
 	}
 }
 
