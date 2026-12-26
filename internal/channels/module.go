@@ -9,6 +9,7 @@ import (
 
 	"github.com/aurimasniekis/go-x/auth/rbac"
 	"github.com/aurimasniekis/go-x/humakit"
+	"github.com/aurimasniekis/go-x/mcpserver"
 
 	"github.com/aurimasniekis/go-aircheck/internal/httpapi"
 	"github.com/aurimasniekis/go-aircheck/internal/identity"
@@ -105,13 +106,14 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			return httpapi.VersionedOf(s.DeleteHistory(ctx, in.ID, in.Confirm))
 		})
 
-	limits := httpapi.Can(LimitTokens)
-	httpapi.Add(ops, huma.Operation{OperationID: "list-token-limits", Method: http.MethodGet, Path: "/token-limits", Summary: "List which API tokens are limited to channels", Tags: tags}, limits,
+	// Not tools: what limits MCP clients is not for them to change.
+	limits, notTools := httpapi.Can(LimitTokens), map[string]any{mcpserver.ExtClass: "excluded"}
+	httpapi.Add(ops, huma.Operation{OperationID: "list-token-limits", Method: http.MethodGet, Path: "/token-limits", Summary: "List which API tokens are limited to channels", Tags: tags, Extensions: notTools}, limits,
 		func(ctx context.Context, _ *struct{}) (*httpapi.List[Limit], error) {
 			return httpapi.ListOf(s.Limits(ctx))
 		})
 	httpapi.Add(ops, huma.Operation{OperationID: "set-token-limit", Method: http.MethodPut, Path: "/token-limits/{token_id}", Summary: "Limit an API token, and so an MCP client, to channels",
-		Description: "No channels and no days lift the limit. A token cannot change its own.", Tags: tags}, limits,
+		Description: "No channels and no days lift the limit. A token cannot change its own.", Tags: tags, Extensions: notTools}, limits,
 		func(ctx context.Context, in *struct {
 			TokenID string `path:"token_id"`
 			Body    struct {

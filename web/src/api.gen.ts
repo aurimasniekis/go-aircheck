@@ -21,6 +21,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List or search played artists
+         * @description Requires `history:read`.
+         */
+        get: operations["list-artists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an artist with how often they were played
+         * @description Requires `history:read`.
+         */
+        get: operations["get-artist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-events": {
         parameters: {
             query?: never;
@@ -441,6 +481,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List channels
+         * @description Channels are known by slug, such as power-hit-radio. Only those that are enabled are collected; state says how fresh their data is.
+         *
+         *     Requires `channels:read`.
+         */
+        get: operations["list-channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn several channels on or off, or tag them
+         * @description Requires `channels:manage`.
+         */
+        post: operations["update-channels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a channel by ID, slug or alias
+         * @description Requires `channels:read`.
+         */
+        get: operations["get-channel"];
+        /**
+         * Change a channel
+         * @description Turning it off stops collection and keeps its history.
+         *
+         *     Requires `channels:manage`.
+         */
+        put: operations["update-channel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete everything collected for a channel
+         * @description This cannot be undone. It also turns the channel off.
+         *
+         *     Requires `history:delete`.
+         */
+        delete: operations["delete-channel-history"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/event-types": {
         parameters: {
             query?: never;
@@ -453,6 +583,28 @@ export interface paths {
          * @description Requires `webhooks:read`.
          */
         get: operations["list-event-types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/playbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download playbacks as CSV or JSON
+         * @description At most a million rows, oldest first.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["export-playbacks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -584,6 +736,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What radio stations play now
+         * @description freshness says whether the answer is current. With status stale or failing, current is the latest known item, not what is on air.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-now-playing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What radio stations played
+         * @description Filter by time, artist, track or programme. For one moment, get_playback_at is better.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-playbacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playbacks/at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a radio station played at a moment
+         * @description Also what came before and after. certainty says how sure the match is.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-playback-at"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playbacks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one playback
+         * @description Requires `history:read`.
+         */
+        get: operations["get-playback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preferences": {
         parameters: {
             query?: never;
@@ -596,6 +834,124 @@ export interface paths {
         /** Replace my interface preferences */
         put: operations["update-preferences"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provider-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the types of providers that can be added
+         * @description Requires `providers:read`.
+         */
+        get: operations["list-provider-types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List providers and whether they work
+         * @description Requires `providers:read`.
+         */
+        get: operations["list-providers"];
+        put?: never;
+        /**
+         * Add a provider
+         * @description Requires `providers:manage`.
+         */
+        post: operations["create-provider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a provider by ID or slug
+         * @description Requires `providers:read`.
+         */
+        get: operations["get-provider"];
+        /**
+         * Replace a provider's configuration
+         * @description Without a secret, the stored key stays.
+         *
+         *     Requires `providers:manage`.
+         */
+        put: operations["update-provider"];
+        post?: never;
+        /**
+         * Remove a provider
+         * @description Refused while its channels have history: disable it instead.
+         *
+         *     Requires `providers:manage`.
+         */
+        delete: operations["delete-provider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{id}/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a provider which channels it has
+         * @description New channels are listed and stay off.
+         *
+         *     Requires `channels:manage`.
+         */
+        post: operations["discover-channels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check that a provider can be reached with its key
+         * @description Requires `providers:manage`.
+         */
+        post: operations["test-provider"];
         delete?: never;
         options?: never;
         head?: never;
@@ -638,6 +994,48 @@ export interface paths {
          *     Requires `settings:manage`.
          */
         post: operations["test-pulse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/radio-programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shows of radio stations
+         * @description Weekdays and times are what the station announces.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-radio-programs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/radio-programs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a show of a radio station
+         * @description Requires `history:read`.
+         */
+        get: operations["get-radio-program"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -789,6 +1187,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats/radio/airplay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plays over time, of everything or of one track, artist or show
+         * @description Without from and to, the last 7 days. Jingles and shows are not counted. A partial bucket is not comparable with a complete one.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-radio-airplay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/radio/distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plays by hour of the day and weekday
+         * @description Without from and to, the last 7 days. Jingles and shows are not counted.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-radio-distribution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/radio/rotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How stations repeat music, what is new and what they stopped playing
+         * @description Without from and to, the last 7 days. Jingles and shows are not counted.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-radio-rotation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/radio/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count what stations played in a period, with a comparison and coverage
+         * @description Without from and to, the last 7 days. Jingles and shows are not counted.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-radio-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/radio/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Most played tracks, artists or shows of a period
+         * @description Without from and to, the last 7 days. Jingles and shows are not counted. change compares with the equally long time before.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-radio-top"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/storage": {
         parameters: {
             query?: never;
@@ -840,6 +1348,88 @@ export interface paths {
         };
         /** What Terraform can manage here */
         get: operations["get-terralink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/token-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List which API tokens are limited to channels
+         * @description Requires `tokens:limit`.
+         */
+        get: operations["list-token-limits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/token-limits/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Limit an API token, and so an MCP client, to channels
+         * @description No channels and no days lift the limit. A token cannot change its own.
+         *
+         *     Requires `tokens:limit`.
+         */
+        put: operations["set-token-limit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List or search played tracks
+         * @description Requires `history:read`.
+         */
+        get: operations["list-tracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a track with how often it was played
+         * @description Requires `history:read`.
+         */
+        get: operations["get-track"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1081,6 +1671,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnalyticsChange: {
+            /** Format: int64 */
+            delta: number;
+            /** Format: double */
+            percent: number | null;
+            /** Format: int64 */
+            previous: number;
+            state: string;
+        };
+        AnalyticsPoint: {
+            /** Format: date-time */
+            end: string;
+            partial: boolean;
+            /** Format: int64 */
+            plays: number;
+            /** Format: date-time */
+            start: string;
+            /** Format: int64 */
+            uncertain_plays: number;
+        };
         ApperrFieldError: {
             field: string;
             message: string;
@@ -1127,6 +1737,140 @@ export interface components {
             name?: string;
             platform: string;
             version: string;
+        };
+        ChannelsBulk: {
+            add_tags?: string[] | null;
+            /** @description IDs or slugs */
+            channels: string[] | null;
+            enabled?: boolean;
+            favorite?: boolean;
+            remove_tags?: string[] | null;
+        };
+        ChannelsChannel: {
+            /** @description Other names it can be asked for by, former slugs among them */
+            aliases: string[] | null;
+            /** @description Whether the provider still lists it */
+            available: boolean;
+            category: string;
+            country: string;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: date-time */
+            discovered_at: string;
+            /** @description Whether it is collected */
+            enabled: boolean;
+            /** @description Whether metadata providers are asked about what it broadcasts */
+            enrich: boolean;
+            /** @description Entity tag of this version: send it as If-Match when updating */
+            etag?: string;
+            /** @description The provider's ID of it */
+            external_id: string;
+            favorite: boolean;
+            id: string;
+            language: string;
+            logo_url: string;
+            name: string;
+            /** @description The provider's name of it */
+            original_name: string;
+            /**
+             * Format: int64
+             * @description Lower comes first; equal ones go by name
+             */
+            position: number;
+            provider_id: string;
+            provider_name: string;
+            provider_slug: string;
+            /** @description Whether its events are published */
+            publish: boolean;
+            region: string;
+            slug: string;
+            state: components["schemas"]["ChannelsState"];
+            tags: string[] | null;
+            timezone: string;
+            /** @enum {string} */
+            type: "radio" | "television";
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            version: number;
+            website: string;
+        };
+        ChannelsDiscovery: {
+            added: components["schemas"]["ChannelsChannel"][] | null;
+            /** Format: int64 */
+            found: number;
+            /**
+             * Format: int64
+             * @description Known channels the provider no longer lists
+             */
+            missing: number;
+            provider: string;
+        };
+        ChannelsInput: {
+            category?: string;
+            country?: string;
+            description?: string;
+            enabled: boolean;
+            enrich: boolean;
+            favorite: boolean;
+            language?: string;
+            logo_url?: string;
+            name: string;
+            /** Format: int64 */
+            position?: number;
+            publish: boolean;
+            /** @description The former slug keeps working */
+            slug: string;
+            /** @description Lower-case letters, digits and dashes */
+            tags?: string[] | null;
+            timezone: string;
+            website?: string;
+        };
+        ChannelsLimit: {
+            /** @description IDs of the only channels it reads; null: every channel */
+            channels: string[] | null;
+            /**
+             * Format: int64
+             * @description How many days back it reads; 0: all of the history
+             */
+            history_days: number;
+            token_id: string;
+        };
+        ChannelsRef: {
+            id: string;
+            logo_url?: string;
+            name: string;
+            slug: string;
+            timezone: string;
+            /** @enum {string} */
+            type: "radio" | "television";
+        };
+        ChannelsState: {
+            /**
+             * Format: int64
+             * @description In a row
+             */
+            failures: number;
+            /**
+             * Format: date-time
+             * @description When collection began
+             */
+            first_success_at?: string;
+            /** Format: date-time */
+            last_attempt_at?: string;
+            last_error: string;
+            /** Format: date-time */
+            last_error_at?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            next_at?: string;
+            /**
+             * @description off: not collected; waiting: nothing collected yet; stale: the latest success is too long ago
+             * @enum {string}
+             */
+            status: "off" | "waiting" | "current" | "stale" | "failing";
         };
         HealthCheckResult: {
             code?: string;
@@ -1384,20 +2128,43 @@ export interface components {
             updated_at: string;
             username: string;
         };
+        ListChannelBody: {
+            items: components["schemas"]["ChannelsChannel"][] | null;
+        };
         ListEventTypeBody: {
             items: components["schemas"]["PublishEventType"][] | null;
+        };
+        ListLimitBody: {
+            items: components["schemas"]["ChannelsLimit"][] | null;
         };
         ListMCPToolBody: {
             items: components["schemas"]["HttpapiMCPTool"][] | null;
         };
+        ListNowPlayingBody: {
+            items: components["schemas"]["RadioNowPlaying"][] | null;
+        };
+        ListProgramBody: {
+            items: components["schemas"]["RadioProgram"][] | null;
+        };
+        ListProviderBody: {
+            items: components["schemas"]["SourcesProvider"][] | null;
+        };
         ListStatusBody: {
             items: components["schemas"]["SchedulerStatus"][] | null;
+        };
+        ListTypeBody: {
+            items: components["schemas"]["SourcesType"][] | null;
         };
         ListUserBody: {
             items: components["schemas"]["IdentityUser"][] | null;
         };
         ListWebhookBody: {
             items: components["schemas"]["PublishWebhook"][] | null;
+        };
+        PageArtist: {
+            items: components["schemas"]["RadioArtist"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
         };
         PageAuditEvent: {
             items: components["schemas"]["HttpapiAuditEvent"][] | null;
@@ -1414,6 +2181,16 @@ export interface components {
             /** @description Cursor of the next page; absent on the last page */
             next_cursor?: string;
         };
+        PagePlayback: {
+            items: components["schemas"]["RadioPlayback"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
+        PageTrack: {
+            items: components["schemas"]["RadioTrack"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
         ProblemError: {
             /** @description Stable machine-readable error code */
             code: string;
@@ -1425,6 +2202,12 @@ export interface components {
             title: string;
             /** @description URI identifying the problem type */
             type: string;
+        };
+        ProviderRegion: {
+            country: string;
+            id: string;
+            name: string;
+            timezone: string;
         };
         PublishDelivery: {
             /** Format: int64 */
@@ -1529,6 +2312,349 @@ export interface components {
             timeout_seconds?: number;
             url: string;
         };
+        RadioAirplay: {
+            /** @enum {string} */
+            bucket: "hour" | "day" | "week";
+            /** Format: date-time */
+            from: string;
+            points: components["schemas"]["AnalyticsPoint"][] | null;
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description Not included
+             */
+            to: string;
+        };
+        RadioArtist: {
+            country?: string;
+            /** Format: date-time */
+            first_play_at?: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            last_play_at?: string;
+            name: string;
+            /** Format: int64 */
+            plays: number;
+            /**
+             * Format: int64
+             * @description Different tracks
+             */
+            tracks: number;
+        };
+        RadioArtistRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        RadioAtTime: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description observed: seen on air around then; likely: the latest to start before then; unknown: nothing was collected then
+             * @enum {string}
+             */
+            certainty: "observed" | "likely" | "unknown";
+            channel: components["schemas"]["ChannelsRef"];
+            /** @description The pause in collection this moment is in */
+            gap?: components["schemas"]["RadioGap"];
+            /** @description Absent: nothing is known. What was on air, as far as known */
+            match?: components["schemas"]["RadioPlayback"];
+            next?: components["schemas"]["RadioPlayback"];
+            previous?: components["schemas"]["RadioPlayback"];
+        };
+        RadioCoverage: {
+            complete: boolean;
+            /**
+             * Format: int64
+             * @description Of all channels together
+             */
+            gap_seconds: number;
+            /** @description Pauses in the period, when it is about one channel */
+            gaps: components["schemas"]["RadioGap"][] | null;
+            /**
+             * Format: double
+             * @description Part of the elapsed period that was collected
+             */
+            percent: number;
+            /**
+             * Format: date-time
+             * @description When collection began
+             */
+            since: string | null;
+        };
+        RadioDistribution: {
+            /** Format: date-time */
+            from: string;
+            /** @description Plays by local hour */
+            hours: number[] | null;
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description Not included
+             */
+            to: string;
+            /** @description Plays by weekday, Monday first, and local hour */
+            weekday_hours: (number[] | null)[] | null;
+        };
+        RadioFreshness: {
+            error?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            next_at?: string;
+            /** @enum {string} */
+            status: "off" | "waiting" | "current" | "stale" | "failing";
+        };
+        RadioGap: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * @description imported: found in imported history, cause not known
+             * @enum {string}
+             */
+            reason: "provider_outage" | "collector_down" | "imported";
+            /** Format: date-time */
+            to: string;
+        };
+        RadioNowPlaying: {
+            channel: components["schemas"]["ChannelsRef"];
+            /** @description Absent: nothing is known. The latest known item; look at freshness before saying it is on air now */
+            current?: components["schemas"]["RadioPlayback"];
+            freshness: components["schemas"]["RadioFreshness"];
+            previous?: components["schemas"]["RadioPlayback"];
+        };
+        RadioPlayback: {
+            channel: components["schemas"]["ChannelsRef"];
+            /** Format: date-time */
+            first_observed_at: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: date-time
+             * @description Still on air then; when it ended is not known exactly
+             */
+            last_observed_at: string;
+            /** Format: int64 */
+            observations: number;
+            program?: components["schemas"]["RadioProgramRef"];
+            provider_uid?: string;
+            /** @enum {string} */
+            reason: "upstream_event" | "observed_transition" | "initial_observation" | "continuity_gap";
+            /** @description Whether the start is the station's own */
+            start_reported: boolean;
+            /**
+             * Format: date-time
+             * @description The station's start when it gave one; otherwise when it was first seen
+             */
+            started_at: string;
+            track: components["schemas"]["RadioTrackRef"];
+            /** @description Seen first after a gap: it can be the rest of an earlier playback */
+            uncertain: boolean;
+        };
+        RadioProgram: {
+            channel: components["schemas"]["ChannelsRef"];
+            ends?: string;
+            /** Format: date-time */
+            first_at: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            last_at: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Music played during it
+             */
+            plays: number;
+            presenter?: string;
+            /** @description Announced local time, HH:MM */
+            starts?: string;
+            /**
+             * Format: int64
+             * @description Different tracks
+             */
+            tracks: number;
+            url?: string;
+            /** @description Announced days, 1 is Monday */
+            weekdays: number[] | null;
+        };
+        RadioProgramRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            presenter?: string;
+        };
+        RadioRanked: {
+            artist?: components["schemas"]["RadioArtistRef"];
+            change: components["schemas"]["AnalyticsChange"];
+            /** Format: int64 */
+            plays: number;
+            /**
+             * Format: int64
+             * @description Absent: not among those played before, or no comparison is possible
+             */
+            previous_rank?: number;
+            program?: components["schemas"]["RadioProgramRef"];
+            /** Format: int64 */
+            rank: number;
+            /**
+             * Format: double
+             * @description Percent of all plays of the period
+             */
+            share: number;
+            track?: components["schemas"]["RadioTrackRef"];
+            /**
+             * Format: int64
+             * @description Different tracks
+             */
+            tracks: number;
+            /** Format: int64 */
+            uncertain_plays: number;
+        };
+        RadioRotation: {
+            /** @description Tracks with at least three plays, the shortest typical repeat first */
+            fastest: components["schemas"]["RadioRotationTrack"][] | null;
+            /** Format: date-time */
+            from: string;
+            /** @description Played at least three times in the period before, and not in this one; empty when that time was not collected */
+            gone: components["schemas"]["RadioRotationTrack"][] | null;
+            /**
+             * Format: int64
+             * @description Median time between two plays of one track; 0: nothing repeated
+             */
+            median_repeat_minutes: number;
+            /** @description First ever played in the period, most played first */
+            new: components["schemas"]["RadioRotationTrack"][] | null;
+            /**
+             * Format: int64
+             * @description Tracks played exactly once
+             */
+            once_only: number;
+            /** Format: int64 */
+            plays: number;
+            /** Format: double */
+            plays_per_track: number;
+            /**
+             * Format: double
+             * @description Percent of plays that repeat a track of the period
+             */
+            repeat_share: number;
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description Not included
+             */
+            to: string;
+            /** Format: int64 */
+            tracks: number;
+        };
+        RadioRotationTrack: {
+            /** Format: date-time */
+            first_play_at: string;
+            /** Format: date-time */
+            last_play_at: string;
+            /** Format: int64 */
+            median_repeat_minutes?: number;
+            /** Format: int64 */
+            plays: number;
+            /** Format: int64 */
+            shortest_repeat_minutes?: number;
+            track: components["schemas"]["RadioTrackRef"];
+        };
+        RadioSummary: {
+            /**
+             * Format: int64
+             * @description Different artists
+             */
+            artists: number;
+            change: components["schemas"]["AnalyticsChange"];
+            coverage: components["schemas"]["RadioCoverage"];
+            /** Format: date-time */
+            first_play_at?: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            last_play_at?: string;
+            /**
+             * Format: int64
+             * @description Tracks never played before the period
+             */
+            new_tracks: number;
+            /** Format: int64 */
+            plays: number;
+            /**
+             * Format: date-time
+             * @description Start of the equally long time before, that change compares with
+             */
+            previous_from?: string;
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description Not included
+             */
+            to: string;
+            /**
+             * Format: int64
+             * @description Different tracks
+             */
+            tracks: number;
+            /**
+             * Format: int64
+             * @description Part of plays; seen first after a gap
+             */
+            uncertain_plays: number;
+        };
+        RadioTop: {
+            /** @enum {string} */
+            by: "track" | "artist" | "program";
+            /** Format: date-time */
+            from: string;
+            items: components["schemas"]["RadioRanked"][] | null;
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description Not included
+             */
+            to: string;
+            /**
+             * Format: int64
+             * @description All plays of the period
+             */
+            total: number;
+        };
+        RadioTrack: {
+            album?: string;
+            artist?: components["schemas"]["RadioArtistRef"];
+            artwork_url?: string;
+            /** Format: date-time */
+            first_play_at?: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description segment: a jingle, show or break, not counted as music
+             * @enum {string}
+             */
+            kind: "music" | "segment";
+            /** Format: date-time */
+            last_play_at?: string;
+            /** Format: int64 */
+            plays: number;
+            title: string;
+        };
+        RadioTrackRef: {
+            album?: string;
+            artist?: components["schemas"]["RadioArtistRef"];
+            artwork_url?: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description segment: a jingle, show or break, not counted as music
+             * @enum {string}
+             */
+            kind: "music" | "segment";
+            title: string;
+        };
         RbacPermission: {
             action: string;
             object: string;
@@ -1575,6 +2701,15 @@ export interface components {
              * @description Finished runs since the server started
              */
             runs: number;
+        };
+        "Set-token-limitRequest": {
+            /** @description IDs or slugs; empty: every channel */
+            channels: string[] | null;
+            /**
+             * Format: int64
+             * @description How many days back; 0: all
+             */
+            history_days: number;
         };
         SettingsGeneralValues: {
             /** @description Name of this installation, shown in the interface */
@@ -1625,6 +2760,118 @@ export interface components {
             allow_http: boolean;
             /** @description Private networks webhooks may reach, such as 10.0.5.0/24; public addresses are always allowed */
             allowed_networks: string[] | null;
+        };
+        SourcesHealth: {
+            /** Format: int64 */
+            errors: number;
+            /**
+             * Format: int64
+             * @description In a row
+             */
+            failures: number;
+            /** Format: date-time */
+            last_attempt_at?: string;
+            last_error: string;
+            /** Format: date-time */
+            last_error_at?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /**
+             * Format: int64
+             * @description Of the latest answer
+             */
+            latency_ms: number;
+            /** Format: int64 */
+            requests: number;
+            /**
+             * Format: date-time
+             * @description No request before then
+             */
+            retry_at?: string;
+            /** @enum {string} */
+            state: "disabled" | "unchecked" | "online" | "unauthorized" | "rate_limited" | "degraded" | "unavailable" | "misconfigured";
+        };
+        SourcesInput: {
+            /** @description Remove the stored key */
+            clear_secret?: boolean;
+            description?: string;
+            enabled: boolean;
+            /** @description Empty: the provider's own */
+            endpoint?: string;
+            /** Format: int64 */
+            interval_seconds?: number;
+            /** @description Default: the type's */
+            name?: string;
+            regions?: string[] | null;
+            /** @description The API key; leave out to keep the stored one */
+            secret?: string;
+            /** @description Unique; default: the type */
+            slug?: string;
+            /** @description One of GET /provider-types; cannot change */
+            type: string;
+        };
+        SourcesProvider: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            enabled: boolean;
+            /** @description Empty: the provider's own */
+            endpoint: string;
+            /** @description Entity tag of this version: send it as If-Match when updating */
+            etag?: string;
+            /** @enum {string} */
+            family: "broadcast" | "metadata";
+            /** @description A key is stored; it is never shown */
+            has_secret: boolean;
+            health: components["schemas"]["SourcesHealth"];
+            id: string;
+            /**
+             * Format: int64
+             * @description 0: the provider's default
+             */
+            interval_seconds: number;
+            name: string;
+            regions: string[] | null;
+            slug: string;
+            type: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SourcesTestResult: {
+            /** @description What this configuration offers */
+            capabilities: string[] | null;
+            /** Format: int64 */
+            latency_ms: number;
+            message: string;
+            ok: boolean;
+        };
+        SourcesType: {
+            /** @description What the source asks to be said wherever its data is shown */
+            attribution: string;
+            capabilities: string[] | null;
+            default_endpoint: string;
+            /**
+             * Format: int64
+             * @description 0: it is not collected on a fixed interval
+             */
+            default_interval_seconds: number;
+            description: string;
+            /** @enum {string} */
+            family: "broadcast" | "metadata";
+            id: string;
+            name: string;
+            /** @description Regions to choose from; empty: it has none */
+            regions: components["schemas"]["ProviderRegion"][] | null;
+            /**
+             * @description Whether it needs a key
+             * @enum {string}
+             */
+            secret: "none" | "optional" | "required";
+            /** @description Which key, and where to get it */
+            secret_help: string;
+            website: string;
         };
         StorageCategoryUsage: {
             /**
@@ -1762,6 +3009,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpapiAccess"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-artists": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                /** @description Words of the name; accents do not matter */
+                q?: string;
+                artist_id?: number;
+                include_segments?: boolean;
+                /** @description first: latest newcomers */
+                sort?: "recent" | "plays" | "name" | "first";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageArtist"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-artist": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioArtist"];
                 };
             };
             /** @description Error */
@@ -2488,6 +3811,189 @@ export interface operations {
             };
         };
     };
+    "list-channels": {
+        parameters: {
+            query?: {
+                /** @description Part of the name; accents do not matter */
+                q?: string;
+                type?: "radio" | "television";
+                /** @description ID or slug */
+                provider?: string;
+                region?: string;
+                country?: string;
+                language?: string;
+                category?: string;
+                tag?: string;
+                /** @description Leave out for both */
+                enabled?: "true" | "false";
+                favorite?: "true" | "false";
+                available?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListChannelBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelsBulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListChannelBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelsChannel"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-channel": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelsChannel"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "delete-channel-history": {
+        parameters: {
+            query: {
+                /** @description The channel's slug */
+                confirm: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelsChannel"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "list-event-types": {
         parameters: {
             query?: never;
@@ -2505,6 +4011,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ListEventTypeBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "export-playbacks": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                /** @description Words of the artist or title; accents do not matter */
+                q?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+                /** @description Also jingles, shows and breaks */
+                include_segments?: boolean;
+                order?: "newest" | "oldest";
+                format?: "csv" | "json";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -2701,6 +4252,158 @@ export interface operations {
             };
         };
     };
+    "get-now-playing": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListNowPlayingBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-playbacks": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                /** @description Words of the artist or title; accents do not matter */
+                q?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+                /** @description Also jingles, shows and breaks */
+                include_segments?: boolean;
+                order?: "newest" | "oldest";
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagePlayback"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-playback-at": {
+        parameters: {
+            query: {
+                /** @description Slug or ID */
+                channel: string;
+                /** @description A time with its offset, such as 2026-12-24T18:35:00+02:00, or a local one such as 2026-12-24T18:35 */
+                at: string;
+                /** @description Time zone of a local time; default: the station's */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioAtTime"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-playback": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioPlayback"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-preferences": {
         parameters: {
             query?: never;
@@ -2763,6 +4466,263 @@ export interface operations {
             };
         };
     };
+    "list-provider-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTypeBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-providers": {
+        parameters: {
+            query?: {
+                /** @description Leave out for both */
+                family?: "broadcast" | "metadata";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProviderBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "create-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcesInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-provider": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "delete-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "discover-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelsDiscovery"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "test-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesTestResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-pulse-status": {
         parameters: {
             query?: never;
@@ -2808,6 +4768,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishPulseStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-radio-programs": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProgramBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-radio-program": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioProgram"];
                 };
             };
             /** @description Error */
@@ -3218,6 +5244,215 @@ export interface operations {
             };
         };
     };
+    "get-radio-airplay": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+                /** @description Default: what fits the period */
+                bucket?: "hour" | "day" | "week";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioAirplay"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-radio-distribution": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioDistribution"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-radio-rotation": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioRotation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-radio-summary": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-radio-top": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00 */
+                from?: string;
+                /** @description Not included. The same forms as from */
+                to?: string;
+                /** @description Time zone of dates and hours, such as Europe/Vilnius; default: the station's */
+                tz?: string;
+                track_id?: number;
+                artist_id?: number;
+                program_id?: number;
+                by?: "track" | "artist" | "program";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioTop"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-storage": {
         parameters: {
             query?: never;
@@ -3298,6 +5533,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpapiTerraLinkInfo"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-token-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLimitBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "set-token-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-token-limitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelsLimit"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-tracks": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                /** @description Words of the name; accents do not matter */
+                q?: string;
+                artist_id?: number;
+                include_segments?: boolean;
+                /** @description first: latest newcomers */
+                sort?: "recent" | "plays" | "name" | "first";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageTrack"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-track": {
+        parameters: {
+            query?: {
+                /** @description Stations by slug or ID; leave out for every one */
+                channel?: string[] | null;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioTrack"];
                 };
             };
             /** @description Error */

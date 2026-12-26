@@ -40,8 +40,8 @@ type Period struct {
 // Coverage says how much of a period was collected.
 type Coverage struct {
 	Since      *time.Time `json:"since" nullable:"true" doc:"When collection began"`
-	Gaps       []Gap      `json:"gaps" doc:"Pauses in the period, of one channel; empty when several are asked for"`
-	GapSeconds int64      `json:"gap_seconds"`
+	Gaps       []Gap      `json:"gaps" doc:"Pauses in the period, when it is about one channel"`
+	GapSeconds int64      `json:"gap_seconds" doc:"Of all channels together"`
 	Percent    float64    `json:"percent" doc:"Part of the elapsed period that was collected"`
 	Complete   bool       `json:"complete"`
 }
@@ -183,23 +183,37 @@ func (s *Service) Summary(ctx context.Context, sc channels.Scope, q StatsQuery) 
 	return out, err
 }
 
+// coverage is the average over the channels of the scope that were ever
+// collected.
 func (s *Service) coverage(ctx context.Context, w window) (Coverage, error) {
 	c := Coverage{Since: w.since, Gaps: []Gap{}}
 	total := w.elapsed.Duration()
 	if w.since == nil || total <= 0 {
 		return c, nil
 	}
-	missing := time.Duration(0)
-	if w.since.After(w.elapsed.From) {
-		missing = min(w.since.Sub(w.elapsed.From), total)
+	var where sqlq.Where
+	sqlq.In(&where, "s.channel_id", w.scope.IDs)
+	where.Add("s.first_success_at > 0")
+	rows, err := s.st.Read().QueryContext(ctx, `SELECT s.channel_id, s.first_success_at FROM channel_state s JOIN channels c ON c.id = s.channel_id AND c.type = 'radio'`+where.SQL(), where.Args...)
+	type channel struct {
+		id    string
+		since int64
 	}
-	if len(w.scope.IDs) == 1 {
-		gaps, err := s.gaps(ctx, w.scope.IDs[0], w.elapsed.From, w.elapsed.To)
+	list, err := store.Collect(rows, err, func(r *sql.Rows) (ch channel, err error) { return ch, r.Scan(&ch.id, &ch.since) })
+	if err != nil {
+		return c, err
+	}
+	var missing time.Duration
+	for _, ch := range list {
+		if since := sqlitedb.FromMillis(ch.since); since.After(w.elapsed.From) {
+			missing += min(since.Sub(w.elapsed.From), total)
+		}
+		gaps, err := s.gaps(ctx, ch.id, w.elapsed.From, w.elapsed.To)
 		if err != nil {
 			return c, err
 		}
-		if c.Gaps = gaps; gaps == nil {
-			c.Gaps = []Gap{}
+		if len(list) == 1 && gaps != nil {
+			c.Gaps = gaps
 		}
 		for _, g := range gaps {
 			from, to := g.From, g.To
@@ -213,7 +227,7 @@ func (s *Service) coverage(ctx context.Context, w window) (Coverage, error) {
 		}
 	}
 	missing += time.Duration(c.GapSeconds) * time.Second
-	c.Percent = math.Round(max(0, 1-float64(missing)/float64(total))*1000) / 10
+	c.Percent = math.Round(max(0, 1-float64(missing)/(float64(total)*float64(len(list))))*1000) / 10
 	c.Complete = missing == 0
 	return c, nil
 }

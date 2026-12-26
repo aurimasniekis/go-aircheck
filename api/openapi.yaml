@@ -1,5 +1,51 @@
 components:
   schemas:
+    AnalyticsChange:
+      additionalProperties: false
+      properties:
+        delta:
+          format: int64
+          type: integer
+        percent:
+          format: double
+          type:
+            - number
+            - "null"
+        previous:
+          format: int64
+          type: integer
+        state:
+          type: string
+      required:
+        - previous
+        - delta
+        - state
+        - percent
+      type: object
+    AnalyticsPoint:
+      additionalProperties: false
+      properties:
+        end:
+          format: date-time
+          type: string
+        partial:
+          type: boolean
+        plays:
+          format: int64
+          type: integer
+        start:
+          format: date-time
+          type: string
+        uncertain_plays:
+          format: int64
+          type: integer
+      required:
+        - start
+        - end
+        - plays
+        - uncertain_plays
+        - partial
+      type: object
     ApperrFieldError:
       additionalProperties: false
       properties:
@@ -99,6 +145,333 @@ components:
         - version
         - go_version
         - platform
+      type: object
+    ChannelsBulk:
+      additionalProperties: false
+      properties:
+        add_tags:
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        channels:
+          description: IDs or slugs
+          items:
+            type: string
+          maxItems: 500
+          minItems: 1
+          type:
+            - array
+            - "null"
+        enabled:
+          type: boolean
+        favorite:
+          type: boolean
+        remove_tags:
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+      required:
+        - channels
+      type: object
+    ChannelsChannel:
+      additionalProperties: false
+      properties:
+        aliases:
+          description: Other names it can be asked for by, former slugs among them
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        available:
+          description: Whether the provider still lists it
+          type: boolean
+        category:
+          type: string
+        country:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        description:
+          type: string
+        discovered_at:
+          format: date-time
+          type: string
+        enabled:
+          description: Whether it is collected
+          type: boolean
+        enrich:
+          description: Whether metadata providers are asked about what it broadcasts
+          type: boolean
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        external_id:
+          description: The provider's ID of it
+          type: string
+        favorite:
+          type: boolean
+        id:
+          type: string
+        language:
+          type: string
+        logo_url:
+          type: string
+        name:
+          type: string
+        original_name:
+          description: The provider's name of it
+          type: string
+        position:
+          description: Lower comes first; equal ones go by name
+          format: int64
+          type: integer
+        provider_id:
+          type: string
+        provider_name:
+          type: string
+        provider_slug:
+          type: string
+        publish:
+          description: Whether its events are published
+          type: boolean
+        region:
+          type: string
+        slug:
+          type: string
+        state:
+          $ref: "#/components/schemas/ChannelsState"
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        timezone:
+          type: string
+        type:
+          enum:
+            - radio
+            - television
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+        website:
+          type: string
+      required:
+        - id
+        - slug
+        - aliases
+        - provider_id
+        - provider_slug
+        - provider_name
+        - external_id
+        - name
+        - original_name
+        - type
+        - description
+        - logo_url
+        - country
+        - region
+        - language
+        - category
+        - timezone
+        - website
+        - enabled
+        - favorite
+        - position
+        - tags
+        - enrich
+        - publish
+        - available
+        - state
+        - discovered_at
+        - created_at
+        - updated_at
+        - version
+      type: object
+    ChannelsDiscovery:
+      additionalProperties: false
+      properties:
+        added:
+          items:
+            $ref: "#/components/schemas/ChannelsChannel"
+          type:
+            - array
+            - "null"
+        found:
+          format: int64
+          type: integer
+        missing:
+          description: Known channels the provider no longer lists
+          format: int64
+          type: integer
+        provider:
+          type: string
+      required:
+        - provider
+        - found
+        - added
+        - missing
+      type: object
+    ChannelsInput:
+      additionalProperties: false
+      properties:
+        category:
+          maxLength: 100
+          type: string
+        country:
+          maxLength: 2
+          type: string
+        description:
+          maxLength: 2000
+          type: string
+        enabled:
+          type: boolean
+        enrich:
+          type: boolean
+        favorite:
+          type: boolean
+        language:
+          maxLength: 16
+          type: string
+        logo_url:
+          maxLength: 1000
+          type: string
+        name:
+          maxLength: 200
+          minLength: 1
+          type: string
+        position:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        publish:
+          type: boolean
+        slug:
+          description: The former slug keeps working
+          maxLength: 100
+          minLength: 1
+          type: string
+        tags:
+          description: Lower-case letters, digits and dashes
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        timezone:
+          maxLength: 64
+          type: string
+        website:
+          maxLength: 1000
+          type: string
+      required:
+        - slug
+        - name
+        - timezone
+        - enabled
+        - favorite
+        - enrich
+        - publish
+      type: object
+    ChannelsLimit:
+      additionalProperties: false
+      properties:
+        channels:
+          description: "IDs of the only channels it reads; null: every channel"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        history_days:
+          description: "How many days back it reads; 0: all of the history"
+          format: int64
+          type: integer
+        token_id:
+          type: string
+      required:
+        - token_id
+        - channels
+        - history_days
+      type: object
+    ChannelsRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        logo_url:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        timezone:
+          type: string
+        type:
+          enum:
+            - radio
+            - television
+          type: string
+      required:
+        - id
+        - slug
+        - name
+        - type
+        - timezone
+      type: object
+    ChannelsState:
+      additionalProperties: false
+      properties:
+        failures:
+          description: In a row
+          format: int64
+          type: integer
+        first_success_at:
+          description: When collection began
+          format: date-time
+          type: string
+        last_attempt_at:
+          format: date-time
+          type: string
+        last_error:
+          type: string
+        last_error_at:
+          format: date-time
+          type: string
+        last_success_at:
+          format: date-time
+          type: string
+        next_at:
+          format: date-time
+          type: string
+        status:
+          description: "off: not collected; waiting: nothing collected yet; stale: the latest success is too long ago"
+          enum:
+            - "off"
+            - waiting
+            - current
+            - stale
+            - failing
+          type: string
+      required:
+        - status
+        - last_error
+        - failures
       type: object
     HealthCheckResult:
       additionalProperties: false
@@ -706,12 +1079,36 @@ components:
         - created_at
         - updated_at
       type: object
+    ListChannelBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ChannelsChannel"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListEventTypeBody:
       additionalProperties: false
       properties:
         items:
           items:
             $ref: "#/components/schemas/PublishEventType"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListLimitBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ChannelsLimit"
           type:
             - array
             - "null"
@@ -730,12 +1127,60 @@ components:
       required:
         - items
       type: object
+    ListNowPlayingBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RadioNowPlaying"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListProgramBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RadioProgram"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListProviderBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/SourcesProvider"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListStatusBody:
       additionalProperties: false
       properties:
         items:
           items:
             $ref: "#/components/schemas/SchedulerStatus"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListTypeBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/SourcesType"
           type:
             - array
             - "null"
@@ -763,6 +1208,21 @@ components:
           type:
             - array
             - "null"
+      required:
+        - items
+      type: object
+    PageArtist:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RadioArtist"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
       required:
         - items
       type: object
@@ -811,6 +1271,36 @@ components:
       required:
         - items
       type: object
+    PagePlayback:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RadioPlayback"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
+    PageTrack:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RadioTrack"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
     ProblemError:
       additionalProperties: false
       properties:
@@ -840,6 +1330,23 @@ components:
         - title
         - status
         - code
+      type: object
+    ProviderRegion:
+      additionalProperties: false
+      properties:
+        country:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        timezone:
+          type: string
+      required:
+        - id
+        - name
+        - timezone
+        - country
       type: object
     PublishDelivery:
       additionalProperties: false
@@ -1043,6 +1550,650 @@ components:
         - enabled
         - event_types
       type: object
+    RadioAirplay:
+      additionalProperties: false
+      properties:
+        bucket:
+          enum:
+            - hour
+            - day
+            - week
+          type: string
+        from:
+          format: date-time
+          type: string
+        points:
+          items:
+            $ref: "#/components/schemas/AnalyticsPoint"
+          type:
+            - array
+            - "null"
+        timezone:
+          type: string
+        to:
+          description: Not included
+          format: date-time
+          type: string
+      required:
+        - bucket
+        - points
+        - from
+        - to
+        - timezone
+      type: object
+    RadioArtist:
+      additionalProperties: false
+      properties:
+        country:
+          type: string
+        first_play_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          type: integer
+        last_play_at:
+          format: date-time
+          type: string
+        name:
+          type: string
+        plays:
+          format: int64
+          type: integer
+        tracks:
+          description: Different tracks
+          format: int64
+          type: integer
+      required:
+        - plays
+        - tracks
+        - id
+        - name
+      type: object
+    RadioArtistRef:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          type: integer
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    RadioAtTime:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        certainty:
+          description: "observed: seen on air around then; likely: the latest to start before then; unknown: nothing was collected then"
+          enum:
+            - observed
+            - likely
+            - unknown
+          type: string
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        gap:
+          $ref: "#/components/schemas/RadioGap"
+          description: The pause in collection this moment is in
+        match:
+          $ref: "#/components/schemas/RadioPlayback"
+          description: "Absent: nothing is known. What was on air, as far as known"
+        next:
+          $ref: "#/components/schemas/RadioPlayback"
+        previous:
+          $ref: "#/components/schemas/RadioPlayback"
+      required:
+        - channel
+        - at
+        - certainty
+      type: object
+    RadioCoverage:
+      additionalProperties: false
+      properties:
+        complete:
+          type: boolean
+        gap_seconds:
+          description: Of all channels together
+          format: int64
+          type: integer
+        gaps:
+          description: Pauses in the period, when it is about one channel
+          items:
+            $ref: "#/components/schemas/RadioGap"
+          type:
+            - array
+            - "null"
+        percent:
+          description: Part of the elapsed period that was collected
+          format: double
+          type: number
+        since:
+          description: When collection began
+          format: date-time
+          type:
+            - string
+            - "null"
+      required:
+        - since
+        - gaps
+        - gap_seconds
+        - percent
+        - complete
+      type: object
+    RadioDistribution:
+      additionalProperties: false
+      properties:
+        from:
+          format: date-time
+          type: string
+        hours:
+          description: Plays by local hour
+          items:
+            format: int64
+            type: integer
+          maxItems: 24
+          minItems: 24
+          type:
+            - array
+            - "null"
+        timezone:
+          type: string
+        to:
+          description: Not included
+          format: date-time
+          type: string
+        weekday_hours:
+          description: Plays by weekday, Monday first, and local hour
+          items:
+            items:
+              format: int64
+              type: integer
+            maxItems: 24
+            minItems: 24
+            type:
+              - array
+              - "null"
+          maxItems: 7
+          minItems: 7
+          type:
+            - array
+            - "null"
+      required:
+        - hours
+        - weekday_hours
+        - from
+        - to
+        - timezone
+      type: object
+    RadioFreshness:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        last_success_at:
+          format: date-time
+          type: string
+        next_at:
+          format: date-time
+          type: string
+        status:
+          enum:
+            - "off"
+            - waiting
+            - current
+            - stale
+            - failing
+          type: string
+      required:
+        - status
+      type: object
+    RadioGap:
+      additionalProperties: false
+      properties:
+        from:
+          format: date-time
+          type: string
+        reason:
+          description: "imported: found in imported history, cause not known"
+          enum:
+            - provider_outage
+            - collector_down
+            - imported
+          type: string
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - reason
+      type: object
+    RadioNowPlaying:
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        current:
+          $ref: "#/components/schemas/RadioPlayback"
+          description: "Absent: nothing is known. The latest known item; look at freshness before saying it is on air now"
+        freshness:
+          $ref: "#/components/schemas/RadioFreshness"
+        previous:
+          $ref: "#/components/schemas/RadioPlayback"
+      required:
+        - channel
+        - freshness
+      type: object
+    RadioPlayback:
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        first_observed_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          type: integer
+        last_observed_at:
+          description: Still on air then; when it ended is not known exactly
+          format: date-time
+          type: string
+        observations:
+          format: int64
+          type: integer
+        program:
+          $ref: "#/components/schemas/RadioProgramRef"
+        provider_uid:
+          type: string
+        reason:
+          enum:
+            - upstream_event
+            - observed_transition
+            - initial_observation
+            - continuity_gap
+          type: string
+        start_reported:
+          description: Whether the start is the station's own
+          type: boolean
+        started_at:
+          description: The station's start when it gave one; otherwise when it was first seen
+          format: date-time
+          type: string
+        track:
+          $ref: "#/components/schemas/RadioTrackRef"
+        uncertain:
+          description: "Seen first after a gap: it can be the rest of an earlier playback"
+          type: boolean
+      required:
+        - id
+        - channel
+        - track
+        - started_at
+        - start_reported
+        - first_observed_at
+        - last_observed_at
+        - observations
+        - uncertain
+        - reason
+      type: object
+    RadioProgram:
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        ends:
+          type: string
+        first_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          type: integer
+        last_at:
+          format: date-time
+          type: string
+        name:
+          type: string
+        plays:
+          description: Music played during it
+          format: int64
+          type: integer
+        presenter:
+          type: string
+        starts:
+          description: Announced local time, HH:MM
+          type: string
+        tracks:
+          description: Different tracks
+          format: int64
+          type: integer
+        url:
+          type: string
+        weekdays:
+          description: Announced days, 1 is Monday
+          items:
+            format: int64
+            type: integer
+          type:
+            - array
+            - "null"
+      required:
+        - channel
+        - weekdays
+        - first_at
+        - last_at
+        - plays
+        - tracks
+        - id
+        - name
+      type: object
+    RadioProgramRef:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          type: integer
+        name:
+          type: string
+        presenter:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    RadioRanked:
+      additionalProperties: false
+      properties:
+        artist:
+          $ref: "#/components/schemas/RadioArtistRef"
+        change:
+          $ref: "#/components/schemas/AnalyticsChange"
+        plays:
+          format: int64
+          type: integer
+        previous_rank:
+          description: "Absent: not among those played before, or no comparison is possible"
+          format: int64
+          type: integer
+        program:
+          $ref: "#/components/schemas/RadioProgramRef"
+        rank:
+          format: int64
+          type: integer
+        share:
+          description: Percent of all plays of the period
+          format: double
+          type: number
+        track:
+          $ref: "#/components/schemas/RadioTrackRef"
+        tracks:
+          description: Different tracks
+          format: int64
+          type: integer
+        uncertain_plays:
+          format: int64
+          type: integer
+      required:
+        - rank
+        - plays
+        - uncertain_plays
+        - tracks
+        - share
+        - change
+      type: object
+    RadioRotation:
+      additionalProperties: false
+      properties:
+        fastest:
+          description: Tracks with at least three plays, the shortest typical repeat first
+          items:
+            $ref: "#/components/schemas/RadioRotationTrack"
+          type:
+            - array
+            - "null"
+        from:
+          format: date-time
+          type: string
+        gone:
+          description: Played at least three times in the period before, and not in this one; empty when that time was not collected
+          items:
+            $ref: "#/components/schemas/RadioRotationTrack"
+          type:
+            - array
+            - "null"
+        median_repeat_minutes:
+          description: "Median time between two plays of one track; 0: nothing repeated"
+          format: int64
+          type: integer
+        new:
+          description: First ever played in the period, most played first
+          items:
+            $ref: "#/components/schemas/RadioRotationTrack"
+          type:
+            - array
+            - "null"
+        once_only:
+          description: Tracks played exactly once
+          format: int64
+          type: integer
+        plays:
+          format: int64
+          type: integer
+        plays_per_track:
+          format: double
+          type: number
+        repeat_share:
+          description: Percent of plays that repeat a track of the period
+          format: double
+          type: number
+        timezone:
+          type: string
+        to:
+          description: Not included
+          format: date-time
+          type: string
+        tracks:
+          format: int64
+          type: integer
+      required:
+        - plays
+        - tracks
+        - plays_per_track
+        - repeat_share
+        - median_repeat_minutes
+        - fastest
+        - new
+        - gone
+        - once_only
+        - from
+        - to
+        - timezone
+      type: object
+    RadioRotationTrack:
+      additionalProperties: false
+      properties:
+        first_play_at:
+          format: date-time
+          type: string
+        last_play_at:
+          format: date-time
+          type: string
+        median_repeat_minutes:
+          format: int64
+          type: integer
+        plays:
+          format: int64
+          type: integer
+        shortest_repeat_minutes:
+          format: int64
+          type: integer
+        track:
+          $ref: "#/components/schemas/RadioTrackRef"
+      required:
+        - track
+        - plays
+        - first_play_at
+        - last_play_at
+      type: object
+    RadioSummary:
+      additionalProperties: false
+      properties:
+        artists:
+          description: Different artists
+          format: int64
+          type: integer
+        change:
+          $ref: "#/components/schemas/AnalyticsChange"
+        coverage:
+          $ref: "#/components/schemas/RadioCoverage"
+        first_play_at:
+          format: date-time
+          type: string
+        from:
+          format: date-time
+          type: string
+        last_play_at:
+          format: date-time
+          type: string
+        new_tracks:
+          description: Tracks never played before the period
+          format: int64
+          type: integer
+        plays:
+          format: int64
+          type: integer
+        previous_from:
+          description: Start of the equally long time before, that change compares with
+          format: date-time
+          type: string
+        timezone:
+          type: string
+        to:
+          description: Not included
+          format: date-time
+          type: string
+        tracks:
+          description: Different tracks
+          format: int64
+          type: integer
+        uncertain_plays:
+          description: Part of plays; seen first after a gap
+          format: int64
+          type: integer
+      required:
+        - change
+        - new_tracks
+        - coverage
+        - from
+        - to
+        - timezone
+        - plays
+        - uncertain_plays
+        - tracks
+        - artists
+      type: object
+    RadioTop:
+      additionalProperties: false
+      properties:
+        by:
+          enum:
+            - track
+            - artist
+            - program
+          type: string
+        from:
+          format: date-time
+          type: string
+        items:
+          items:
+            $ref: "#/components/schemas/RadioRanked"
+          type:
+            - array
+            - "null"
+        timezone:
+          type: string
+        to:
+          description: Not included
+          format: date-time
+          type: string
+        total:
+          description: All plays of the period
+          format: int64
+          type: integer
+      required:
+        - by
+        - total
+        - items
+        - from
+        - to
+        - timezone
+      type: object
+    RadioTrack:
+      additionalProperties: false
+      properties:
+        album:
+          type: string
+        artist:
+          $ref: "#/components/schemas/RadioArtistRef"
+        artwork_url:
+          type: string
+        first_play_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          type: integer
+        kind:
+          description: "segment: a jingle, show or break, not counted as music"
+          enum:
+            - music
+            - segment
+          type: string
+        last_play_at:
+          format: date-time
+          type: string
+        plays:
+          format: int64
+          type: integer
+        title:
+          type: string
+      required:
+        - plays
+        - id
+        - title
+        - kind
+      type: object
+    RadioTrackRef:
+      additionalProperties: false
+      properties:
+        album:
+          type: string
+        artist:
+          $ref: "#/components/schemas/RadioArtistRef"
+        artwork_url:
+          type: string
+        id:
+          format: int64
+          type: integer
+        kind:
+          description: "segment: a jingle, show or break, not counted as music"
+          enum:
+            - music
+            - segment
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - kind
+      type: object
     RbacPermission:
       additionalProperties: false
       properties:
@@ -1125,6 +2276,27 @@ components:
         - last_error
         - runs
         - failures
+      type: object
+    Set-token-limitRequest:
+      additionalProperties: false
+      properties:
+        channels:
+          description: "IDs or slugs; empty: every channel"
+          items:
+            type: string
+          maxItems: 1000
+          type:
+            - array
+            - "null"
+        history_days:
+          description: "How many days back; 0: all"
+          format: int64
+          maximum: 36500
+          minimum: 0
+          type: integer
+      required:
+        - channels
+        - history_days
       type: object
     SettingsGeneralValues:
       additionalProperties: false
@@ -1234,6 +2406,258 @@ components:
       required:
         - allow_http
         - allowed_networks
+      type: object
+    SourcesHealth:
+      additionalProperties: false
+      properties:
+        errors:
+          format: int64
+          type: integer
+        failures:
+          description: In a row
+          format: int64
+          type: integer
+        last_attempt_at:
+          format: date-time
+          type: string
+        last_error:
+          type: string
+        last_error_at:
+          format: date-time
+          type: string
+        last_success_at:
+          format: date-time
+          type: string
+        latency_ms:
+          description: Of the latest answer
+          format: int64
+          type: integer
+        requests:
+          format: int64
+          type: integer
+        retry_at:
+          description: No request before then
+          format: date-time
+          type: string
+        state:
+          enum:
+            - disabled
+            - unchecked
+            - online
+            - unauthorized
+            - rate_limited
+            - degraded
+            - unavailable
+            - misconfigured
+          type: string
+      required:
+        - state
+        - last_error
+        - failures
+        - requests
+        - errors
+        - latency_ms
+      type: object
+    SourcesInput:
+      additionalProperties: false
+      properties:
+        clear_secret:
+          description: Remove the stored key
+          type: boolean
+          writeOnly: true
+        description:
+          maxLength: 1000
+          type: string
+        enabled:
+          type: boolean
+        endpoint:
+          description: "Empty: the provider's own"
+          maxLength: 500
+          type: string
+        interval_seconds:
+          format: int64
+          maximum: 86400
+          minimum: 0
+          type: integer
+        name:
+          description: "Default: the type's"
+          maxLength: 100
+          type: string
+        regions:
+          items:
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+        secret:
+          description: The API key; leave out to keep the stored one
+          maxLength: 4096
+          type: string
+          writeOnly: true
+        slug:
+          description: "Unique; default: the type"
+          maxLength: 64
+          type: string
+        type:
+          description: One of GET /provider-types; cannot change
+          maxLength: 64
+          type: string
+      required:
+        - type
+        - enabled
+      type: object
+    SourcesProvider:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        endpoint:
+          description: "Empty: the provider's own"
+          type: string
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        family:
+          enum:
+            - broadcast
+            - metadata
+          type: string
+        has_secret:
+          description: A key is stored; it is never shown
+          type: boolean
+        health:
+          $ref: "#/components/schemas/SourcesHealth"
+        id:
+          type: string
+        interval_seconds:
+          description: "0: the provider's default"
+          format: int64
+          type: integer
+        name:
+          type: string
+        regions:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        slug:
+          type: string
+        type:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - name
+        - family
+        - type
+        - description
+        - enabled
+        - endpoint
+        - regions
+        - interval_seconds
+        - has_secret
+        - health
+        - created_at
+        - updated_at
+        - version
+      type: object
+    SourcesTestResult:
+      additionalProperties: false
+      properties:
+        capabilities:
+          description: What this configuration offers
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        latency_ms:
+          format: int64
+          type: integer
+        message:
+          type: string
+        ok:
+          type: boolean
+      required:
+        - ok
+        - message
+        - latency_ms
+        - capabilities
+      type: object
+    SourcesType:
+      additionalProperties: false
+      properties:
+        attribution:
+          description: What the source asks to be said wherever its data is shown
+          type: string
+        capabilities:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        default_endpoint:
+          type: string
+        default_interval_seconds:
+          description: "0: it is not collected on a fixed interval"
+          format: int64
+          type: integer
+        description:
+          type: string
+        family:
+          enum:
+            - broadcast
+            - metadata
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        regions:
+          description: "Regions to choose from; empty: it has none"
+          items:
+            $ref: "#/components/schemas/ProviderRegion"
+          type:
+            - array
+            - "null"
+        secret:
+          description: Whether it needs a key
+          enum:
+            - none
+            - optional
+            - required
+          type: string
+        secret_help:
+          description: Which key, and where to get it
+          type: string
+        website:
+          type: string
+      required:
+        - id
+        - family
+        - name
+        - description
+        - website
+        - attribution
+        - default_endpoint
+        - default_interval_seconds
+        - secret
+        - secret_help
+        - capabilities
+        - regions
       type: object
     StorageCategoryUsage:
       additionalProperties: false
@@ -1575,6 +2999,138 @@ paths:
       tags:
         - System
       x-mcp-class: read
+  /artists:
+    get:
+      description: Requires `history:read`.
+      operationId: list-artists
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: Words of the name; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the name; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: include_segments
+          schema:
+            type: boolean
+        - description: "first: latest newcomers"
+          explode: false
+          in: query
+          name: sort
+          schema:
+            default: recent
+            description: "first: latest newcomers"
+            enum:
+              - recent
+              - plays
+              - name
+              - first
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageArtist"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List or search played artists
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /artists/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-artist
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioArtist"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get an artist with how often they were played
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /audit-events:
     get:
       description: Requires `audit:read`.
@@ -2237,6 +3793,270 @@ paths:
       tags:
         - Sign-in
       x-mcp-class: excluded
+  /channels:
+    get:
+      description: |-
+        Channels are known by slug, such as power-hit-radio. Only those that are enabled are collected; state says how fresh their data is.
+
+        Requires `channels:read`.
+      operationId: list-channels
+      parameters:
+        - description: Part of the name; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Part of the name; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: type
+          schema:
+            enum:
+              - radio
+              - television
+            type: string
+        - description: ID or slug
+          explode: false
+          in: query
+          name: provider
+          schema:
+            description: ID or slug
+            type: string
+        - explode: false
+          in: query
+          name: region
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: country
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: language
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: category
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: tag
+          schema:
+            type: string
+        - description: Leave out for both
+          explode: false
+          in: query
+          name: enabled
+          schema:
+            description: Leave out for both
+            enum:
+              - "true"
+              - "false"
+            type: string
+        - explode: false
+          in: query
+          name: favorite
+          schema:
+            enum:
+              - "true"
+              - "false"
+            type: string
+        - explode: false
+          in: query
+          name: available
+          schema:
+            enum:
+              - "true"
+              - "false"
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListChannelBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List channels
+      tags:
+        - Channels
+      x-mcp-class: read
+      x-mcp-permission: channels:read
+  /channels/bulk:
+    post:
+      description: Requires `channels:manage`.
+      operationId: update-channels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelsBulk"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListChannelBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Turn several channels on or off, or tag them
+      tags:
+        - Channels
+      x-mcp-class: write
+      x-mcp-permission: channels:manage
+  /channels/{id}:
+    get:
+      description: Requires `channels:read`.
+      operationId: get-channel
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsChannel"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a channel by ID, slug or alias
+      tags:
+        - Channels
+      x-mcp-class: read
+      x-mcp-permission: channels:read
+    put:
+      description: |-
+        Turning it off stops collection and keeps its history.
+
+        Requires `channels:manage`.
+      operationId: update-channel
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelsInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsChannel"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a channel
+      tags:
+        - Channels
+      x-mcp-class: write
+      x-mcp-permission: channels:manage
+  /channels/{id}/history:
+    delete:
+      description: |-
+        This cannot be undone. It also turns the channel off.
+
+        Requires `history:delete`.
+      operationId: delete-channel-history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: The channel's slug
+          explode: false
+          in: query
+          name: confirm
+          required: true
+          schema:
+            description: The channel's slug
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsChannel"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Delete everything collected for a channel
+      tags:
+        - Channels
+      x-mcp-class: destructive
+      x-mcp-permission: history:delete
   /event-types:
     get:
       description: Requires `webhooks:read`.
@@ -2262,6 +4082,115 @@ paths:
         - Webhooks
       x-mcp-class: read
       x-mcp-permission: webhooks:read
+  /exports/playbacks:
+    get:
+      description: |-
+        At most a million rows, oldest first.
+
+        Requires `history:read`.
+      operationId: export-playbacks
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - description: Words of the artist or title; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the artist or title; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+        - description: Also jingles, shows and breaks
+          explode: false
+          in: query
+          name: include_segments
+          schema:
+            description: Also jingles, shows and breaks
+            type: boolean
+        - explode: false
+          in: query
+          name: order
+          schema:
+            default: newest
+            enum:
+              - newest
+              - oldest
+            type: string
+        - explode: false
+          in: query
+          name: format
+          schema:
+            default: csv
+            enum:
+              - csv
+              - json
+            type: string
+      responses:
+        "200":
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Download playbacks as CSV or JSON
+      tags:
+        - Radio
+      x-mcp-class: excluded
+      x-mcp-permission: history:read
   /features:
     get:
       operationId: get-features
@@ -2459,6 +4388,265 @@ paths:
         - MCP
       x-mcp-class: excluded
       x-mcp-permission: mcp:read
+  /now-playing:
+    get:
+      description: |-
+        freshness says whether the answer is current. With status stale or failing, current is the latest known item, not what is on air.
+
+        Requires `history:read`.
+      operationId: get-now-playing
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListNowPlayingBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What radio stations play now
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /playbacks:
+    get:
+      description: |-
+        Filter by time, artist, track or programme. For one moment, get_playback_at is better.
+
+        Requires `history:read`.
+      operationId: list-playbacks
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - description: Words of the artist or title; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the artist or title; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+        - description: Also jingles, shows and breaks
+          explode: false
+          in: query
+          name: include_segments
+          schema:
+            description: Also jingles, shows and breaks
+            type: boolean
+        - explode: false
+          in: query
+          name: order
+          schema:
+            default: newest
+            enum:
+              - newest
+              - oldest
+            type: string
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagePlayback"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What radio stations played
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /playbacks/at:
+    get:
+      description: |-
+        Also what came before and after. certainty says how sure the match is.
+
+        Requires `history:read`.
+      operationId: get-playback-at
+      parameters:
+        - description: Slug or ID
+          explode: false
+          in: query
+          name: channel
+          required: true
+          schema:
+            description: Slug or ID
+            type: string
+        - description: A time with its offset, such as 2026-12-24T18:35:00+02:00, or a local one such as 2026-12-24T18:35
+          explode: false
+          in: query
+          name: at
+          required: true
+          schema:
+            description: A time with its offset, such as 2026-12-24T18:35:00+02:00, or a local one such as 2026-12-24T18:35
+            type: string
+        - description: "Time zone of a local time; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of a local time; default: the station's"
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioAtTime"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What a radio station played at a moment
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /playbacks/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-playback
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioPlayback"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get one playback
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /preferences:
     get:
       operationId: get-preferences
@@ -2510,6 +4698,279 @@ paths:
       tags:
         - Preferences
       x-mcp-class: excluded
+  /provider-types:
+    get:
+      description: Requires `providers:read`.
+      operationId: list-provider-types
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTypeBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the types of providers that can be added
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: providers:read
+  /providers:
+    get:
+      description: Requires `providers:read`.
+      operationId: list-providers
+      parameters:
+        - description: Leave out for both
+          explode: false
+          in: query
+          name: family
+          schema:
+            description: Leave out for both
+            enum:
+              - broadcast
+              - metadata
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListProviderBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List providers and whether they work
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: providers:read
+    post:
+      description: Requires `providers:manage`.
+      operationId: create-provider
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourcesInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcesProvider"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add a provider
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /providers/{id}:
+    delete:
+      description: |-
+        Refused while its channels have history: disable it instead.
+
+        Requires `providers:manage`.
+      operationId: delete-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove a provider
+      tags:
+        - Providers
+      x-mcp-class: destructive
+      x-mcp-permission: providers:manage
+    get:
+      description: Requires `providers:read`.
+      operationId: get-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcesProvider"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a provider by ID or slug
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: providers:read
+    put:
+      description: |-
+        Without a secret, the stored key stays.
+
+        Requires `providers:manage`.
+      operationId: update-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourcesInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcesProvider"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Replace a provider's configuration
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /providers/{id}/discover:
+    post:
+      description: |-
+        New channels are listed and stay off.
+
+        Requires `channels:manage`.
+      operationId: discover-channels
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsDiscovery"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Ask a provider which channels it has
+      tags:
+        - Channels
+      x-mcp-class: write
+      x-mcp-permission: channels:manage
+  /providers/{id}/test:
+    post:
+      description: Requires `providers:manage`.
+      operationId: test-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcesTestResult"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Check that a provider can be reached with its key
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
   /pulse/status:
     get:
       description: Requires `settings:read`.
@@ -2563,6 +5024,91 @@ paths:
         - Pulse
       x-mcp-class: write
       x-mcp-permission: settings:manage
+  /radio-programs:
+    get:
+      description: |-
+        Weekdays and times are what the station announces.
+
+        Requires `history:read`.
+      operationId: list-radio-programs
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListProgramBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the shows of radio stations
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /radio-programs/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-radio-program
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioProgram"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a show of a radio station
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /settings/general:
     get:
       description: Requires `settings:read`.
@@ -2965,6 +5511,436 @@ paths:
       tags:
         - Setup
       x-mcp-class: excluded
+  /stats/radio/airplay:
+    get:
+      description: |-
+        Without from and to, the last 7 days. Jingles and shows are not counted. A partial bucket is not comparable with a complete one.
+
+        Requires `history:read`.
+      operationId: get-radio-airplay
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+        - description: "Default: what fits the period"
+          explode: false
+          in: query
+          name: bucket
+          schema:
+            description: "Default: what fits the period"
+            enum:
+              - hour
+              - day
+              - week
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioAirplay"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Plays over time, of everything or of one track, artist or show
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /stats/radio/distribution:
+    get:
+      description: |-
+        Without from and to, the last 7 days. Jingles and shows are not counted.
+
+        Requires `history:read`.
+      operationId: get-radio-distribution
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioDistribution"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Plays by hour of the day and weekday
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /stats/radio/rotation:
+    get:
+      description: |-
+        Without from and to, the last 7 days. Jingles and shows are not counted.
+
+        Requires `history:read`.
+      operationId: get-radio-rotation
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioRotation"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: How stations repeat music, what is new and what they stopped playing
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /stats/radio/summary:
+    get:
+      description: |-
+        Without from and to, the last 7 days. Jingles and shows are not counted.
+
+        Requires `history:read`.
+      operationId: get-radio-summary
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioSummary"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Count what stations played in a period, with a comparison and coverage
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /stats/radio/top:
+    get:
+      description: |-
+        Without from and to, the last 7 days. Jingles and shows are not counted. change compares with the equally long time before.
+
+        Requires `history:read`.
+      operationId: get-radio-top
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: A local date such as 2026-12-01, or a time with its offset such as 2026-12-01T18:00:00+02:00
+            type: string
+        - description: Not included. The same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included. The same forms as from
+            type: string
+        - description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates and hours, such as Europe/Vilnius; default: the station's"
+            type: string
+        - explode: false
+          in: query
+          name: track_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: program_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: by
+          schema:
+            default: track
+            enum:
+              - track
+              - artist
+              - program
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 20
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioTop"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Most played tracks, artists or shows of a period
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /storage:
     get:
       description: Requires `storage:read`.
@@ -3053,6 +6029,203 @@ paths:
       tags:
         - TerraLink
       x-mcp-class: read
+  /token-limits:
+    get:
+      description: Requires `tokens:limit`.
+      operationId: list-token-limits
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListLimitBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List which API tokens are limited to channels
+      tags:
+        - Channels
+      x-mcp-class: excluded
+      x-mcp-permission: tokens:limit
+  /token-limits/{token_id}:
+    put:
+      description: |-
+        No channels and no days lift the limit. A token cannot change its own.
+
+        Requires `tokens:limit`.
+      operationId: set-token-limit
+      parameters:
+        - in: path
+          name: token_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Set-token-limitRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsLimit"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Limit an API token, and so an MCP client, to channels
+      tags:
+        - Channels
+      x-mcp-class: excluded
+      x-mcp-permission: tokens:limit
+  /tracks:
+    get:
+      description: Requires `history:read`.
+      operationId: list-tracks
+      parameters:
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: Words of the name; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the name; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: artist_id
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: include_segments
+          schema:
+            type: boolean
+        - description: "first: latest newcomers"
+          explode: false
+          in: query
+          name: sort
+          schema:
+            default: recent
+            description: "first: latest newcomers"
+            enum:
+              - recent
+              - plays
+              - name
+              - first
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageTrack"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List or search played tracks
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /tracks/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-track
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - description: Stations by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Stations by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 50
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioTrack"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a track with how often it was played
+      tags:
+        - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /users:
     get:
       description: Requires `users:manage`.
