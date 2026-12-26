@@ -2,6 +2,8 @@
 
 A watchlist waits for something, and tells you once.
 
+<Shot name="watchlist" alt="A watchlist with its rule, and the coming broadcasts it found with the time of each reminder" caption="A watchlist, its rule and what it found." />
+
 ## Conditions
 
 | Field | For | Example |

@@ -24,6 +24,8 @@ function format(zone: string, key: string, options: Intl.DateTimeFormatOptions) 
 
 /** 21:05 */
 export const clock = (t: Time, zone: string) => format(zone, 'clock', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t))
+/** 26 Dec */
+export const shortDay = (t: Time, zone: string) => format(zone, 'short', { day: 'numeric', month: 'short' }).format(new Date(t))
 /** Sat 26 Dec */
 export const dayName = (t: Time, zone: string) => format(zone, 'day', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(t)).replace(',', '')
 /** 26 Dec 2026 */
@@ -59,6 +61,12 @@ export function dayLabel(day: string, zone: string, now: Time = Date.now()) {
   if (day === addDays(today, 1)) return 'Tomorrow'
   if (day === addDays(today, -1)) return 'Yesterday'
   return dayName(`${day}T12:00:00Z`, 'UTC')
+}
+
+/** thinned is every so many of a list, so that at most `most` are left. */
+export const thinned = <T>(list: readonly T[], most: number) => {
+  const every = Math.max(1, Math.ceil(list.length / Math.max(1, most)))
+  return list.filter((_, i) => i % every === 0)
 }
 
 /** 1 h 35 min */

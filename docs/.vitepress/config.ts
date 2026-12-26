@@ -4,7 +4,9 @@ const repository = 'https://github.com/aurimasniekis/go-aircheck'
 
 export default defineConfig({
   title: 'Aircheck',
-  description: 'Tracks what radio stations play and what television channels schedule.',
+  description: 'Self-hosted: follows what radio stations play and what television channels schedule, with metadata, history, statistics and watchlists.',
+  // Records of how it was built and of one installation's move, for the repository only.
+  srcExclude: ['implementation-plan.md', 'production-*.md', 'migration-validation.md'],
   // GitHub Pages serves a project below /<repository>/. The workflow says where.
   base: `${process.env.DOCS_BASE ?? ''}/`,
   cleanUrls: true,
@@ -15,19 +17,20 @@ export default defineConfig({
     logo: '/logo.svg',
     search: { provider: 'local' },
     nav: [
-      { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!reference/)' },
-      { text: 'Reference', link: '/reference/environment', activeMatch: '^/reference/' },
+      { text: 'Guide', link: '/introduction', activeMatch: '^/(?!reference/|tour|installation|changelog)' },
+      { text: 'Tour', link: '/tour' },
+      { text: 'Install', link: '/installation' },
+      { text: 'Reference', link: '/reference/api', activeMatch: '^/reference/' },
+      { text: '0.1.0', items: [{ text: 'Changelog', link: '/changelog' }, { text: 'Releases', link: `${repository}/releases` }, { text: 'Known limits', link: '/known-limits' }] },
     ],
     sidebar: [
       {
         text: 'Start',
         collapsed: false,
         items: [
-          { text: 'Getting started', link: '/getting-started' },
-          { text: 'Installation', link: '/installation' },
-          { text: 'Configuration', link: '/configuration' },
-          { text: 'Environment variables', link: '/reference/environment' },
-          { text: 'Troubleshooting', link: '/troubleshooting' },
+          { text: 'What is Aircheck?', link: '/introduction' },
+          { text: 'Quick start', link: '/getting-started' },
+          { text: 'Tour in pictures', link: '/tour' },
         ],
       },
       {
@@ -74,7 +77,6 @@ export default defineConfig({
           { text: 'Overview', link: '/integrations' },
           { text: 'MCP', link: '/mcp' },
           { text: 'Pulse', link: '/pulse' },
-          { text: 'Events', link: '/event-schemas' },
           { text: 'Terraform', link: '/terralink' },
         ],
       },
@@ -82,21 +84,24 @@ export default defineConfig({
         text: 'Operate it',
         collapsed: true,
         items: [
+          { text: 'Installation', link: '/installation' },
+          { text: 'Configuration', link: '/configuration' },
           { text: 'Storage', link: '/storage' },
           { text: 'Backup and restore', link: '/backup-restore' },
           { text: 'Security', link: '/security' },
-          { text: 'Data and licences', link: '/data-licensing' },
+          { text: 'Troubleshooting', link: '/troubleshooting' },
+          { text: 'Import from go-pwr-tracker', link: '/migration-plan' },
+          { text: 'What differs from it', link: '/existing-pwr-tracker' },
         ],
       },
       {
-        text: 'Move from the tracker',
+        text: 'Reference',
         collapsed: true,
         items: [
-          { text: 'The former tracker', link: '/existing-pwr-tracker' },
-          { text: 'Its data', link: '/production-data-analysis' },
-          { text: 'Migration', link: '/migration-plan' },
-          { text: 'Validation', link: '/migration-validation' },
-          { text: 'Cutover', link: '/production-cutover' },
+          { text: 'HTTP API', link: '/reference/api' },
+          { text: 'Environment variables', link: '/reference/environment' },
+          { text: 'Events', link: '/event-schemas' },
+          { text: 'Integration contracts', link: '/integration-contracts' },
         ],
       },
       {
@@ -111,20 +116,21 @@ export default defineConfig({
           { text: 'Backend modules', link: '/backend-modules' },
           { text: 'Frontend modules', link: '/frontend-modules' },
           { text: 'Customization', link: '/customization' },
-          { text: 'Integration contracts', link: '/integration-contracts' },
         ],
       },
       {
         text: 'Project',
         collapsed: true,
         items: [
-          { text: 'State of the work', link: '/implementation-plan' },
+          { text: 'Known limits', link: '/known-limits' },
+          { text: 'Data and licences', link: '/data-licensing' },
           { text: 'Changelog', link: '/changelog' },
         ],
       },
     ],
     outline: [2, 3],
     socialLinks: [{ icon: 'github', link: repository }],
+    footer: { message: 'Apache License 2.0. The data belongs to its sources.', copyright: '© 2026 Aurimas Niekis' },
     editLink: { pattern: `${repository}/edit/main/docs/:path` },
   },
 })

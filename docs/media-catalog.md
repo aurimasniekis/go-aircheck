@@ -11,6 +11,8 @@ requested or downloaded from it.
 - **People**: what an actor or director had on your channels.
 - **Watch for it** makes a [watchlist](watchlists.md).
 
+<Shot name="discover" alt="Posters of films and series with their year, rating and next broadcast" caption="Discover: films and series that are on." />
+
 ## Identity
 
 An external number belongs to a source and a kind. TMDB's film 603, TMDB's series

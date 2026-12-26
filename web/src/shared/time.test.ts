@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, clock, dayLabel, dayOf, minutesText, startOf } from './time'
+import { addDays, clock, dayLabel, dayOf, minutesText, startOf, thinned } from './time'
 
 const V = 'Europe/Vilnius'
 
@@ -23,6 +23,12 @@ describe('days in a time zone', () => {
     const now = '2026-12-26T12:00:00Z'
     expect(['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'].map((d) => dayLabel(d, V, now))).toEqual(['Yesterday', 'Today', 'Tomorrow', 'Mon 28 Dec'])
   })
+})
+
+it('thins a list out evenly', () => {
+  expect(thinned([1, 2, 3, 4, 5, 6, 7], 10)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  expect(thinned([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7])
+  expect(thinned([], 0)).toEqual([])
 })
 
 it('writes lengths', () => expect([5, 60, 95].map(minutesText)).toEqual(['5 min', '1 h', '1 h 35 min']))

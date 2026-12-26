@@ -5,24 +5,42 @@ It needs no other service.
 
 ## With Docker
 
+The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.0` is
+that version, and `0.1` follows its fixes. With the
+[`compose.yaml`](https://github.com/aurimasniekis/go-aircheck/blob/main/compose.yaml)
+of the repository:
+
 ```sh
-docker compose up -d --build
+curl -fsSLO https://raw.githubusercontent.com/aurimasniekis/go-aircheck/main/compose.yaml
+docker compose up -d
 ```
 
-`compose.yaml` runs it with a read-only root file system and no capabilities,
+It runs with a read-only root file system and no capabilities,
 on <http://localhost:8090>. Without `AIRCHECK_BOOTSTRAP_PASSWORD` the setup page
 asks for a one-time token: `docker compose logs aircheck` shows it.
 
 ## Without Docker
 
-You need Go 1.27, Node 24 and pnpm 11 to build it.
+Each [release](https://github.com/aurimasniekis/go-aircheck/releases) has an
+archive for Linux and macOS, on amd64 and arm64, with the program, an example
+configuration and the licence:
+
+```sh
+tar xzf aircheck_0.1.0_linux_amd64.tar.gz
+./aircheck serve
+```
+
+`checksums.txt` has the SHA-256 of each archive. The program needs nothing else on
+the server.
+
+## From source
+
+You need Go 1.27, Node 24 and pnpm 11.
 
 ```sh
 make web build
 ./bin/aircheck serve
 ```
-
-The result, `bin/aircheck`, needs nothing else on the server.
 
 ## Behind a reverse proxy
 
@@ -42,8 +60,7 @@ say so.
    [MusicBrainz](musicbrainz.md) when you want posters, casts and ratings.
 4. **Settings → General**: set the time zone.
 
-To bring the history of the older Power Hit Radio tracker, see the
-[migration plan](migration-plan.md). To look around first, run `make demo`.
+The history of go-pwr-tracker can be [imported](migration-plan.md). To look around first, run `make demo`.
 
 ## Upgrade
 

@@ -2,6 +2,8 @@
 
 A provider lists many channels. Aircheck collects only those you enable.
 
+<Shot name="channels" alt="The channels page: a list of channels with their kind, tags, state and the time of the last answer" caption="Channels: turned on, turned off, and how they are." />
+
 ## Find them
 
 A new provider is asked for its channels when it is added, and every 12 hours

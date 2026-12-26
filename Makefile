@@ -75,6 +75,12 @@ e2e: web/node_modules
 	CGO_ENABLED=0 $(GO) build -trimpath -o bin/aircheck-demo ./cmd/demo
 	$(WEB) run e2e
 
+# The pictures of the README and the documentation, of the demo's made-up data.
+.PHONY: shots
+shots: web
+	CGO_ENABLED=0 $(GO) build -trimpath -o bin/aircheck-demo ./cmd/demo
+	$(WEB) exec playwright test -c playwright.shots.config.ts
+
 web-check: web/node_modules
 	$(WEB) run typecheck
 	$(WEB) run lint

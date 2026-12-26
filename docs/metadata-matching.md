@@ -3,6 +3,8 @@
 Matching answers: which film or series is this programme? A wrong answer is worse
 than none, so Aircheck is careful, says why, and lets you correct it.
 
+<Shot name="matching" alt="The matching page: numbers of recognised films and series, and programmes with what they were recognised as" caption="Settings, Matching: what was recognised, and what waits." />
+
 ## How it is decided
 
 1. Only films and series are looked up. News, sports and shows are not.

@@ -1,5 +1,7 @@
 # Radio tracking
 
+<Shot name="radio" alt="The radio page with the current song, a form to look up a moment, and the songs just played" caption="What is on, and what was that song?" />
+
 ## What a playback is
 
 | Term | Meaning |

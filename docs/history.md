@@ -14,6 +14,8 @@
 Dates are days in the time zone of the channel. Where an hour happens twice, in
 autumn, both are listed.
 
+<Shot name="history" alt="A list of played songs with their start, artist and station, and filters above it" caption="Everything that was played, with filters and export." />
+
 ## Take it with you
 
 Playbacks and schedules can be downloaded as CSV or JSON with the filters of the

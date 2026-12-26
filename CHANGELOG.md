@@ -1,15 +1,41 @@
 # Changelog
 
-This project follows [Semantic Versioning](https://semver.org).
+The format follows [Keep a Changelog](https://keepachangelog.com), and versions
+follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.0 - 2026-12-26
 
-First version.
+The first release.
 
-- Follows Power Hit Radio, and the television schedules of ten markets from TV24.
-- Now playing, a television guide, history, statistics and exports.
-- Films and series from TMDB and TheTVDB, music from MusicBrainz and the Cover Art
-  Archive, matched with reasons and corrected by hand.
-- Watchlists with reminders. Events to Pulse and webhooks.
-- MCP tools, tokens limited to channels, and Terraform resources.
-- Imports the history of go-pwr-tracker.
+### Radio and television
+
+- Follows what Power Hit Radio plays: now playing, tracks, artists and shows, and
+  what was on at any moment.
+- Television schedules of ten European markets from TV24: now and next, a
+  timeline and an agenda, with every move and cancellation.
+- History that is not rewritten, with gaps shown, and exports as CSV and JSON.
+- Statistics of airplay, top lists, rotation, hours of the week and coverage.
+
+### Films, series and music
+
+- TMDB and TheTVDB for films and series, MusicBrainz and the Cover Art Archive for
+  music.
+- Matches with reasons, that you can correct for one broadcast, a channel or
+  everywhere.
+- Discover: what is on, by genre, rating, votes, channel and time.
+
+### Watchlists and integrations
+
+- Watchlists with conditions, cooldowns, and reminders that move with the schedule.
+- An MCP server for assistants, with tokens limited to channels and to recent
+  history.
+- Events to Pulse and signed webhooks, a JSON API with an OpenAPI document, and
+  Terraform through TerraLink.
+
+### Running it
+
+- One program or container with the interface inside, and one SQLite file. Online
+  backup, retention, metrics and health checks.
+- Accounts with roles, two-factor sign-in, single sign-on, API tokens and an audit
+  log.
+- Imports the history of go-pwr-tracker, and compares every playback.

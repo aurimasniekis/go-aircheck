@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 // Every test file starts its own server from ../bin/aircheck; see e2e/server.ts.
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'shots/**', // see playwright.shots.config.ts
   workers: process.env.CI ? 2 : 4,
   timeout: 40_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'line',

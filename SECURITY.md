@@ -14,8 +14,7 @@ disclosing publicly.
 
 ## Supported versions
 
-Security fixes are made on the `main` branch and, once there are releases, in
-the latest one.
+Security fixes are made on the `main` branch and in the latest release.
 
 ## Scope
 

@@ -9,6 +9,8 @@
 All of them filter by channel, tag, favourites and category. Times are in the
 time zone of the installation. Days with a clock change have 23 or 25 hours.
 
+<Shot name="timeline" alt="A timeline of ten television channels over one evening, with a line at the present time" caption="Timeline: the red line is now." />
+
 ## Changes
 
 Broadcasters change their schedules. Aircheck compares each new version with the

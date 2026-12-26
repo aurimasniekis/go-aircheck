@@ -1,8 +1,8 @@
 import { Heatmap } from '@aurimasniekis/ts-x-ui/charts'
-import { TimeChart } from '@aurimasniekis/ts-x-ui/charts-time'
+import { TimeChart, type TimeChartProps } from '@aurimasniekis/ts-x-ui/charts-time'
 import { useQuery } from '@tanstack/react-query'
 import { airplayQuery, distributionQuery } from './queries'
-import { dayClock, dayName, useZone } from './time'
+import { clock, dayClock, dayName, dayOf, shortDay, startOf, thinned, useZone } from './time'
 
 export interface StatsFilter {
   channel?: string[]
@@ -15,6 +15,13 @@ export interface StatsFilter {
 
 export const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
+
+// A day's label belongs under its bar. Without this the axis has labels at round
+// times of the browser's zone, and names a day twice.
+const underBars: NonNullable<TimeChartProps['options']> = (o) => ({
+  ...o,
+  axes: o.axes?.map((axis, i) => (i ? axis : { ...axis, splits: (u) => thinned([...(u.data[0] ?? [])], u.width / 72) })),
+})
 
 /** Airplay is how often something was played over time. */
 export function Airplay({ filter, title = 'Plays over time' }: { filter: StatsFilter; title?: string }) {
@@ -31,6 +38,8 @@ export function Airplay({ filter, title = 'Plays over time' }: { filter: StatsFi
       series={[{ label: 'Plays', kind: 'bars', values: (points ?? []).map((p) => p.plays), format: (v) => String(v ?? 0) }]}
       yMin={0}
       formatTime={(ms) => (byHour ? dayClock(ms, zone) : dayName(ms, zone))}
+      formatTick={(ms) => (byHour && ms !== startOf(dayOf(ms, zone), zone).getTime() ? clock(ms, zone) : shortDay(ms, zone))}
+      options={underBars}
       loading={q.isPending}
       busy={q.isPlaceholderData}
       error={q.error}

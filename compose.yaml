@@ -1,9 +1,10 @@
-# docker compose up --build
+# docker compose up -d
 # Then open http://localhost:8090. Without AIRCHECK_BOOTSTRAP_PASSWORD the setup
 # page asks for the one-time token from "docker compose logs aircheck".
 services:
   aircheck:
-    build: .
+    image: ghcr.io/aurimasniekis/aircheck:0.1
+    build: . # only with --build, from a checkout
     ports:
       - "127.0.0.1:8090:8090"
     environment:

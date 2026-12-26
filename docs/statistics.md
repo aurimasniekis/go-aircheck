@@ -3,6 +3,8 @@
 They count how often something was broadcast. They say nothing about how many
 people listened or watched.
 
+<Shot name="statistics" alt="Radio statistics of seven days: plays, tracks, artists, coverage, plays by day and the top tracks" caption="A week of a station." />
+
 ## Radio
 
 | Number | Meaning |

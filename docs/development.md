@@ -22,6 +22,11 @@ new page also goes into the sidebar in `docs/.vitepress/config.ts`.
 on once: in the repository's Settings, Pages, choose "GitHub Actions" as the
 source, then run the workflow by hand.
 
+`make shots` takes the pictures again, in light and dark, from the demo's made-up
+data. Do it after a visible change. A page shows one with
+`<Shot name="guide" alt="What can be seen" />`; the build fails when a picture is
+missing, has no description or is shown nowhere.
+
 ## Releases
 
 Move the entries in `CHANGELOG.md` below the new version, commit, and push a tag
