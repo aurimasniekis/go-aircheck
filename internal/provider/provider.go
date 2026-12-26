@@ -153,9 +153,10 @@ type ScheduleSource interface {
 	// Schedule returns the day of several channels of one region. A channel
 	// without a published schedule is left out.
 	Schedule(ctx context.Context, region string, day string, channelIDs []string) ([]Day, error)
-	// Today is the source's current day, and Window how many days before and
-	// after it have a schedule.
-	Today(now time.Time) string
+	// Zone is where the source's days begin and end: a day has the airings
+	// that start in it. Window is how many days before and after today have a
+	// schedule.
+	Zone() *time.Location
 	Window() (past, future int)
 	// BatchSize is how many channels one request may name.
 	BatchSize() int

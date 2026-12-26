@@ -4,6 +4,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/app"
 	"github.com/aurimasniekis/go-aircheck/internal/config"
 	"github.com/aurimasniekis/go-aircheck/internal/identity"
+	"github.com/aurimasniekis/go-aircheck/internal/pwrimport"
 	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
@@ -38,6 +40,7 @@ func main() {
 	cli.Main(cli.Dispatch(
 		cli.Command{Name: "serve", Summary: "run the server", Run: serve},
 		cli.Command{Name: "backup", Summary: "write a consistent copy of the database to <data dir>/backups and prune old copies; safe while serve runs", Run: backup},
+		cli.Command{Name: "import", Summary: "bring in the history of another tracker: import pwr-tracker --source FILE [--dry-run]; stop serve first", Run: importHistory},
 		cli.Command{Name: "create-admin", Summary: "create an administrator; the password is read from standard input", Run: createAdmin},
 		cli.Command{Name: "config", Summary: "print an example configuration file, or the environment variables with -env", Run: printConfig},
 		cli.Command{Name: "openapi", Summary: "print the OpenAPI document", Run: openapi},
@@ -120,6 +123,44 @@ func serve(ctx context.Context, args []string, _, stderr io.Writer) error {
 		return ignoreHelp(err)
 	}
 	return errors.Join(a.Run(ctx), a.Close())
+}
+
+func importHistory(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	if len(args) == 0 || args[0] != pwrimport.Source {
+		return fmt.Errorf("%w: say what to import: %s import %s --source FILE", cli.ErrUsage, config.Name, pwrimport.Source)
+	}
+	var opt pwrimport.Options
+	var asJSON *bool
+	a, err := open(ctx, "import "+args[0], args[1:], stderr, func(fs *flag.FlagSet) {
+		fs.StringVar(&opt.Path, "source", "", "the tracker's database `file`; it is only read")
+		fs.BoolVar(&opt.DryRun, "dry-run", false, "do everything, report it, and save nothing")
+		fs.StringVar(&opt.Provider, "provider", "", "provider of the station (default: power_hit_radio, added when there is none)")
+		fs.StringVar(&opt.Channel, "channel", "", "channel that gets the history (default: power-hit-radio)")
+		fs.DurationVar(&opt.Gap, "gap", 0, "pause between observations that counts as a gap (default: 5m)")
+		asJSON = fs.Bool("json", false, "print the report as JSON")
+	})
+	if err != nil {
+		return ignoreHelp(err)
+	}
+	defer func() { _ = a.Close() }()
+	if opt.Path == "" {
+		return fmt.Errorf("%w: --source is missing", cli.ErrUsage)
+	}
+	rep, err := pwrimport.Run(store.System(ctx, "import"), a.Store, a.Sources, a.Channels, slog.New(slog.NewTextHandler(stderr, nil)), opt)
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		err = enc.Encode(rep)
+	} else {
+		rep.Print(stdout)
+	}
+	if err == nil && !rep.OK() {
+		err = errors.New("the import is not complete")
+	}
+	return err
 }
 
 func createAdmin(ctx context.Context, args []string, stdout, stderr io.Writer) error {

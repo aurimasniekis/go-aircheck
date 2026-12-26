@@ -25,6 +25,7 @@ require (
 	github.com/aurimasniekis/go-x/jobs v0.2.0
 	github.com/aurimasniekis/go-x/keyring v0.2.0
 	github.com/aurimasniekis/go-x/logger v0.2.0
+	github.com/aurimasniekis/go-x/mcpclient v0.2.1
 	github.com/aurimasniekis/go-x/mcpserver v0.2.0
 	github.com/aurimasniekis/go-x/metrics v0.2.0
 	github.com/aurimasniekis/go-x/netpolicy v0.2.0
@@ -53,7 +54,7 @@ require (
 	github.com/antithesishq/antithesis-sdk-go v0.9.0-default-no-op // indirect
 	github.com/aurimasniekis/go-x/auth/otp v0.2.0 // indirect
 	github.com/aurimasniekis/go-x/backoff v0.2.0 // indirect
-	github.com/aurimasniekis/go-x/clock v0.1.0 // indirect
+	github.com/aurimasniekis/go-x/clock v0.1.1 // indirect
 	github.com/aurimasniekis/go-x/redact v0.1.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect

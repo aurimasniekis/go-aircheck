@@ -38,6 +38,7 @@ import (
 
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/link"
 
+	"github.com/aurimasniekis/go-aircheck/internal/channels"
 	"github.com/aurimasniekis/go-aircheck/internal/config"
 	"github.com/aurimasniekis/go-aircheck/internal/drain"
 	"github.com/aurimasniekis/go-aircheck/internal/httpapi"
@@ -45,9 +46,11 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/mcpapi"
 	"github.com/aurimasniekis/go-aircheck/internal/modules"
 	"github.com/aurimasniekis/go-aircheck/internal/publish"
+	"github.com/aurimasniekis/go-aircheck/internal/radio"
 	"github.com/aurimasniekis/go-aircheck/internal/scheduler"
 	"github.com/aurimasniekis/go-aircheck/internal/settings"
 	"github.com/aurimasniekis/go-aircheck/internal/setup"
+	"github.com/aurimasniekis/go-aircheck/internal/sources"
 	"github.com/aurimasniekis/go-aircheck/internal/storage"
 	"github.com/aurimasniekis/go-aircheck/internal/store"
 	"github.com/aurimasniekis/go-aircheck/internal/terralink"
@@ -68,6 +71,11 @@ type App struct {
 	Users *identity.Users
 	Setup *setup.Service
 	Jobs  *scheduler.Scheduler
+
+	Sources  *sources.Service
+	Channels *channels.Service
+	Radio    *radio.Service
+
 	// Webhooks and Pulse are nil while their module is off.
 	Webhooks *publish.Webhooks
 	Pulse    *publish.Pulse
@@ -118,6 +126,7 @@ func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 		return nil, err
 	}
 	a := &App{Store: st, cfg: cfg, log: o.Log, listener: o.Listener}
+	a.product()
 	if err := a.wire(ctx, o); err != nil {
 		return nil, errors.Join(err, st.Close())
 	}
@@ -601,5 +610,6 @@ func (a *App) Close() error {
 	if a.Pulse != nil {
 		a.Pulse.Close()
 	}
+	a.Sources.Close()
 	return a.Store.Close()
 }

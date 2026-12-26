@@ -32,8 +32,8 @@ github.com/aurimasniekis/go-x/changefeed v0.2.0 h1:85mZYFt4UVl7irqEmzKbfSyyOS8qj
 github.com/aurimasniekis/go-x/changefeed v0.2.0/go.mod h1:Dn49edGCk2P/ryJ7ejaYLrO4kK9Ji7g0za2lB/vHbBw=
 github.com/aurimasniekis/go-x/cli v0.2.0 h1:NzQXoRlavl3HBlK2S2hhAl8qrv30ERN2lFnvD01iqMo=
 github.com/aurimasniekis/go-x/cli v0.2.0/go.mod h1:ePjw+13yVQcSeEGKTMU0sBNwIPKrPCHnVaf6Rt+IKbU=
-github.com/aurimasniekis/go-x/clock v0.1.0 h1:UD5nkdijQrP+R7v0vzyZ6V4nyVNFKbyVBDaLDCxLKpI=
-github.com/aurimasniekis/go-x/clock v0.1.0/go.mod h1:yM6V328sJZueHPVx2EF7lZJFhq6aRVZLs3nVioN78Y4=
+github.com/aurimasniekis/go-x/clock v0.1.1 h1:HVF7jt4fr1pIG0m5IPcZpwvBShqr/v56zviOgPkmui4=
+github.com/aurimasniekis/go-x/clock v0.1.1/go.mod h1:yM6V328sJZueHPVx2EF7lZJFhq6aRVZLs3nVioN78Y4=
 github.com/aurimasniekis/go-x/config v0.2.0 h1:7oiqmDXvj95RxCJM3UycbNS7cCadqIlQXOeMsgmqPuc=
 github.com/aurimasniekis/go-x/config v0.2.0/go.mod h1:xjDtFCRTifXUpYOiisOOcxtPhKBDzQT00S+49fMnA2g=
 github.com/aurimasniekis/go-x/health v0.2.0 h1:t9K+W1O3v8+aIrePLzLlKZ91U/xM4unux0OZbUZCNa4=
@@ -50,6 +50,8 @@ github.com/aurimasniekis/go-x/keyring v0.2.0 h1:R4ehVbzmQqxPLjYrsOC25VgI+XynR+9R
 github.com/aurimasniekis/go-x/keyring v0.2.0/go.mod h1:AdOQZhLwggJNkQHWGShMeSXnMIkIlxT0ys8ns8/wiXc=
 github.com/aurimasniekis/go-x/logger v0.2.0 h1:ztcKvNDZa5yXFTBjBOLb52KY1XFZ3XrzGZuGNeBTq+A=
 github.com/aurimasniekis/go-x/logger v0.2.0/go.mod h1:Jn+srTVf3Vt3QQAcTEAeySiWl7Vtt7NSq3VGf23BMpM=
+github.com/aurimasniekis/go-x/mcpclient v0.2.1 h1:QqOBtbSqW9MUbZgxq/9540v834NS/IfP+MJdJcL9WV8=
+github.com/aurimasniekis/go-x/mcpclient v0.2.1/go.mod h1:ERR5q+tG8HU+WotvjzFsgviyIXIebTdnuvL3na4MZ68=
 github.com/aurimasniekis/go-x/mcpserver v0.2.0 h1:RooMlzdWB2em4a/kC9mxGAJcp4qTbZqDjxuzpXMqhbw=
 github.com/aurimasniekis/go-x/mcpserver v0.2.0/go.mod h1:kc/wHFuvnezNL4GmPh1GUThFpSPpz5Qh0tV2zr4M6Tw=
 github.com/aurimasniekis/go-x/metrics v0.2.0 h1:HyCzIfG4xIor5FPXKS0VAhRfc4luJiCm536k3HVu1jk=

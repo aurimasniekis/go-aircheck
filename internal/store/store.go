@@ -180,6 +180,18 @@ func (s *Store) Record(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 	return s.Notify(ctx, tx, c)
 }
 
+// Announce publishes a change and tells watching browsers, without an entry in
+// the audit log: for what the server notices by itself, such as a new track
+// every few minutes. What people do goes through Record.
+func (s *Store) Announce(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
+	for _, f := range s.recorded {
+		if err := f(ctx, tx, c); err != nil {
+			return err
+		}
+	}
+	return s.Notify(ctx, tx, c)
+}
+
 // Notify only tells watching browsers, for what the server does by itself.
 func (s *Store) Notify(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 	action := changefeed.Updated
