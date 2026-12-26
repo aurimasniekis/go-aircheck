@@ -6203,6 +6203,10 @@ export interface operations {
                 year?: number;
                 /** @description Of 10. Leaves out what has no rating */
                 min_rating?: number;
+                /** @description Leaves out ratings that few people gave */
+                min_votes?: number;
+                /** @description The number of another database, such as tmdb:603 or imdb:tt0133093. With when=any it finds every title it was broadcast under */
+                external_id?: string;
                 person_id?: number;
                 /** @description When it is scheduled; tonight is 18:00 to 02:00 */
                 when?: "upcoming" | "today" | "tonight" | "week" | "any";

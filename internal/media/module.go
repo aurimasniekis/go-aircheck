@@ -75,6 +75,8 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			Genre     string   `query:"genre" maxLength:"100"`
 			Year      int      `query:"year"`
 			MinRating float64  `query:"min_rating" minimum:"0" maximum:"10" doc:"Of 10. Leaves out what has no rating"`
+			MinVotes  int      `query:"min_votes" minimum:"0" doc:"Leaves out ratings that few people gave"`
+			External  string   `query:"external_id" pattern:"^(tmdb|tvdb|imdb):[a-z0-9]+$" doc:"The number of another database, such as tmdb:603 or imdb:tt0133093. With when=any it finds every title it was broadcast under"`
 			PersonID  int64    `query:"person_id"`
 			When      string   `query:"when" enum:"upcoming,today,tonight,week,any" default:"upcoming" doc:"When it is scheduled; tonight is 18:00 to 02:00"`
 			TZ        string   `query:"tz"`
@@ -88,7 +90,7 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			if err != nil {
 				return nil, err
 			}
-			q := CatalogQuery{Kind: in.Kind, Search: in.Q, Genre: in.Genre, Year: in.Year, MinRating: in.MinRating, PersonID: in.PersonID, Sort: in.Sort}
+			q := CatalogQuery{Kind: in.Kind, Search: in.Q, Genre: in.Genre, Year: in.Year, MinRating: in.MinRating, MinVotes: in.MinVotes, External: in.External, PersonID: in.PersonID, Sort: in.Sort}
 			q.From, q.To = window(in.When, s.now(), loc)
 			return httpapi.BodyOf(s.Catalog(ctx, sc, q, in.PageParams))
 		})

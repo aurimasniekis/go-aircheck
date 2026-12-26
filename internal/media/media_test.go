@@ -161,7 +161,7 @@ func TestIdentify(t *testing.T) {
 		t.Errorf("explanation %+v", why)
 	}
 	var list struct{ Items []media.Entry }
-	for q, want := range map[string]int{"": 2, "?kind=movie": 1, "?q=winter": 1, "?q=ziemos": 1, "?min_rating=8": 1, "?genre=drama": 1, "?when=tonight&kind=movie": 1, "?sort=rating": 2} {
+	for q, want := range map[string]int{"": 2, "?kind=movie": 1, "?q=winter": 1, "?q=ziemos": 1, "?min_rating=8": 1, "?genre=drama": 1, "?when=tonight&kind=movie": 1, "?sort=rating": 2, "?external_id=tmdb:603": 2, "?external_id=tmdb:603&kind=movie": 1, "?external_id=imdb:tt0000603": 1, "?min_votes=1000000": 0} {
 		admin.Want(http.StatusOK, "GET", "/api/v1/media"+q, nil, &list)
 		if len(list.Items) != want {
 			t.Errorf("media%s has %d, want %d", q, len(list.Items), want)

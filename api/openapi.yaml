@@ -7232,6 +7232,23 @@ paths:
             maximum: 10
             minimum: 0
             type: number
+        - description: Leaves out ratings that few people gave
+          explode: false
+          in: query
+          name: min_votes
+          schema:
+            description: Leaves out ratings that few people gave
+            format: int64
+            minimum: 0
+            type: integer
+        - description: The number of another database, such as tmdb:603 or imdb:tt0133093. With when=any it finds every title it was broadcast under
+          explode: false
+          in: query
+          name: external_id
+          schema:
+            description: The number of another database, such as tmdb:603 or imdb:tt0133093. With when=any it finds every title it was broadcast under
+            pattern: ^(tmdb|tvdb|imdb):[a-z0-9]+$
+            type: string
         - explode: false
           in: query
           name: person_id

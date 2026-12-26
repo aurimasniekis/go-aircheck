@@ -193,6 +193,8 @@ type CatalogQuery struct {
 	Kind, Search, Genre string
 	Year                int
 	MinRating           float64
+	MinVotes            int
+	External            string // such as tmdb:603
 	PersonID            int64
 	From, To            time.Time // of an airing; zero: any
 	Sort                string    // soonest, rating, title or year
@@ -221,6 +223,12 @@ func (s *Service) Catalog(ctx context.Context, sc channels.Scope, q CatalogQuery
 	}
 	if q.MinRating > 0 {
 		w.Add("r.value * 10 / r.scale >= ?", q.MinRating)
+	}
+	if q.MinVotes > 0 {
+		w.Add("r.votes >= ?", q.MinVotes)
+	}
+	if namespace, id, ok := strings.Cut(q.External, ":"); ok {
+		w.Add("m.id IN (SELECT owner_id FROM external_ids WHERE owner_kind = 'media' AND namespace = ? AND external_id = ?)", namespace, id)
 	}
 	if q.PersonID > 0 {
 		w.Add("m.id IN (SELECT media_id FROM credits WHERE person_id = ?)", q.PersonID)
