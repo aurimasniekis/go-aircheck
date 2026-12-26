@@ -33,7 +33,7 @@ COPY --from=build /out/aircheck /usr/local/bin/aircheck
 # An empty /data owned by the nonroot user: a new named volume copies this
 # ownership, so the server can write its database there.
 COPY --from=build --chown=65532:65532 /out/data /data
-COPY LICENSE /usr/share/doc/aircheck/
+COPY LICENSE NOTICE /usr/share/doc/aircheck/
 ENV AIRCHECK_HTTP_LISTEN=0.0.0.0:8090 \
     AIRCHECK_DATA_DIR=/data
 VOLUME /data

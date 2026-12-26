@@ -14,6 +14,8 @@ all gone when you stop it.
 
 ## Run it
 
+[Installation](installation.md) has the details and the first steps.
+
 ```sh
 make web build
 ./bin/aircheck serve
@@ -26,7 +28,7 @@ With Docker, run `make docker` and start from `compose.yaml`.
 
 ## Configure it
 
-Use the file `aircheck.yaml` or environment variables. `./bin/aircheck config`
+See [configuration](configuration.md). Use the file `aircheck.yaml` or environment variables. `./bin/aircheck config`
 prints an example file, and all variables are in the
 [reference](reference/environment.md).
 
@@ -34,6 +36,8 @@ Set `AIRCHECK_HTTP_EXTERNAL_URL` to the address people open when the server is
 behind a reverse proxy.
 
 ## Back it up
+
+See [backup and restore](backup-restore.md).
 
 ```sh
 make backup

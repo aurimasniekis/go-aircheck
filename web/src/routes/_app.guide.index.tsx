@@ -13,6 +13,7 @@ import { asFlag, asList, joined, listOf, orNone } from '@/shared/search'
 import { GuideTabs } from '@/shared/tabs'
 import { clock, useZone } from '@/shared/time'
 import { Toggle } from '@/shared/toggle'
+import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/guide/')({ validateSearch: searchParams({ channels: asList, favorites: asFlag }), component: NowAndNext })
 
@@ -85,6 +86,7 @@ function NowAndNext() {
           )
         }
       </QueryBoundary>
+      <Credits of="program_schedule" />
     </ListLayout>
   )
 }

@@ -5,9 +5,11 @@ package musicbrainz
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/aurimasniekis/go-aircheck/internal/metadata"
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
@@ -19,6 +21,7 @@ const (
 	// MusicBrainz asks for at most one request a second.
 	perSecond, burst = 0.9, 1
 	limit            = "15"
+	tries            = 5
 )
 
 // Client is a MusicBrainz client.
@@ -52,8 +55,17 @@ func quote(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
-func (c *Client) search(ctx context.Context, what, query string, out any) error {
-	return c.api.Do(ctx, http.MethodGet, "/"+what, url.Values{"query": {query}, "fmt": {"json"}, "limit": {limit}}, nil, out, nil)
+// search asks again a few times while MusicBrainz is busy. It refuses many
+// searches when all its users together ask too much, and wants the next try a
+// second later, which the limit of the API sees to.
+func (c *Client) search(ctx context.Context, what, query string, out any) (err error) {
+	for range tries {
+		err = c.api.Do(ctx, http.MethodGet, "/"+what, url.Values{"query": {query}, "fmt": {"json"}, "limit": {limit}}, nil, out, nil)
+		if wait := provider.RetryAfter(err); !errors.Is(err, provider.ErrUnavailable) || wait <= 0 || wait > 2*time.Second {
+			return err
+		}
+	}
+	return err
 }
 
 type release struct {

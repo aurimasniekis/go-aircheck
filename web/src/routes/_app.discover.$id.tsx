@@ -14,6 +14,7 @@ import { Artwork, kindName, Poster, RatingMark, sourceName } from '@/shared/medi
 import { airingsQuery, mediaQuery, seasonQuery, type Media } from '@/shared/queries'
 import { minutesText } from '@/shared/time'
 import { WatchButton } from '@/shared/watchlist-dialog'
+import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/discover/$id')({ component: MediaPage })
 
@@ -166,6 +167,7 @@ function MediaPage() {
             <Page.Section title="Was on">
               <Times query={past} none="It was not on while Aircheck was collecting." />
             </Page.Section>
+            <Credits of="movies" />
             {editing && <CorrectDialog media={m} etag={etag} onClose={() => setEditing(false)} />}
             </div>
           </DetailLayout>

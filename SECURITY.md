@@ -26,5 +26,9 @@ Of particular interest:
   permissions allow,
 - operations of a disabled module that still answer,
 - exposure of stored secrets, tokens or webhook signing secrets,
-- server-side request forgery through webhook or identity provider URLs,
+- server-side request forgery through webhook, provider, artwork or identity
+  provider URLs,
+- text of broadcasters or metadata services that is run as code in the interface
+  or an export,
+- a limited token reading other channels or older history,
 - tampering with the audit log going undetected.

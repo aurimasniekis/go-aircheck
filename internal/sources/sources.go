@@ -140,6 +140,9 @@ func New(st *store.Store, log *slog.Logger, types []Type) *Service {
 	return &Service{st: st, log: log, types: types, now: time.Now, clients: map[string]client{}}
 }
 
+// SetClock replaces the clock, for tests.
+func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
 // Types lists what can be configured.
 func (s *Service) Types() []Type { return s.types }
 

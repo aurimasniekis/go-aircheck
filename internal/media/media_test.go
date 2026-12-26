@@ -1,6 +1,7 @@
 package media_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -84,6 +85,7 @@ func setup(t *testing.T) (*apptest.Server, *apptest.Client, *tmdb) {
 	}
 	s.Guide.SetClock(func() time.Time { return now })
 	s.Media.SetClock(func() time.Time { return now })
+	s.Sources.SetClock(func() time.Time { return now })
 	admin := s.Admin()
 	admin.Want(http.StatusCreated, "POST", "/api/v1/providers", map[string]any{"type": "tmdb", "enabled": true, "endpoint": up.URL, "secret": "a.b.c"}, nil)
 	return s, admin, f
@@ -201,6 +203,7 @@ func TestOutage(t *testing.T) {
 	}
 	f.down.Store(false)
 	s.Media.SetClock(func() time.Time { return now.Add(5 * time.Minute) })
+	s.Sources.SetClock(func() time.Time { return now.Add(5 * time.Minute) })
 	drain(t, s)
 	if a := airings(admin)["one20"]; a.Match != "automatic" {
 		t.Errorf("afterwards: %+v", a)
@@ -367,10 +370,40 @@ func TestWaitingEnds(t *testing.T) {
 		}
 		for try := range 20 { // past the last attempt, and before it is on
 			s.Media.SetClock(func() time.Time { return now.Add(time.Duration(try) * 30 * time.Minute) })
+			s.Sources.SetClock(func() time.Time { return now.Add(time.Duration(try) * 30 * time.Minute) })
 			drain(t, s)
 		}
 		if n := waiting(); n != 0 {
 			t.Errorf("down %v: %d still wait", down, n)
+		}
+	}
+}
+
+// TestWake: work for either worker is taken up at once, not at its next look.
+func TestWake(t *testing.T) {
+	s, _, _ := setup(t)
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); s.Media.Work(ctx) }()
+	defer func() { stop(); <-done }()
+	for i := 1; i <= 8; i++ {
+		if _, err := s.Store.Write().ExecContext(t.Context(), `INSERT INTO tracks (id, identity_key, title, title_key, search_key, kind, first_observed_at, last_observed_at) VALUES (?1, 'k' || ?1, 'Song', 'song', 'song', 'music', 0, 0)`, i); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Media.Backfill(t.Context(), "track"); err != nil {
+			t.Fatal(err)
+		}
+		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+			var waiting int
+			if err := s.Store.Read().QueryRowContext(t.Context(), `SELECT count(*) FROM enrich_jobs WHERE kind = 'track' AND last_error = ''`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting == 0 { // done, or put off because there is no music provider
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("track %d still waits", i)
+			}
 		}
 	}
 }

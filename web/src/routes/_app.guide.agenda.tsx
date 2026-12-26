@@ -14,6 +14,7 @@ import type { Airing } from '@/shared/queries'
 import { asDay, asFlag, asList, joined, listOf, orNone } from '@/shared/search'
 import { GuideTabs } from '@/shared/tabs'
 import { addDays, dayLabel, dayOf, startOf, useZone } from '@/shared/time'
+import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/guide/agenda')({
   validateSearch: searchParams({ q: asText, day: asDay, channels: asList, category: asOneOf(categoryValues), rating: asNumber, live: asFlag, premiere: asFlag }),
@@ -103,6 +104,7 @@ function Agenda() {
           </div>
         )}
       </QueryBoundary>
+      <Credits of="program_schedule" />
     </ListLayout>
   )
 }

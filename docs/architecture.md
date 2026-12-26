@@ -6,8 +6,32 @@ browser ── HTTPS ──▶ one Go process ──▶ one SQLite file (WAL)
                      ├─ /api/v1      JSON API, described by api/openapi.yaml
                      ├─ /mcp         the same operations as tools (optional)
                      ├─ /terralink   the same resources for Terraform (optional)
-                     └─ workers      jobs, webhooks, Pulse
+                     └─ workers      jobs, webhooks, Pulse,
+                                     radio, schedules, metadata, reminders
 ```
+
+What Aircheck does with broadcasts:
+
+```text
+station, TV24 ──▶ collectors ──▶ history ──▶ guide, statistics, exports
+                                    │
+                                    ├──▶ metadata queue ──▶ TMDB, TheTVDB, MusicBrainz
+                                    │          │
+                                    └──▶ watchlists ◀──┘ ──▶ events: Pulse, webhooks
+```
+
+| Package | What |
+| ------- | ---- |
+| `provider`, `metadata` | What a source can do, and one package for each source |
+| `sources` | Configured providers, their keys, health and clients |
+| `channels` | Channels, their state, and which token may read which |
+| `radio`, `guide` | Collecting and reading playbacks and schedules |
+| `media` | Matching, the catalogue, pictures |
+| `watch` | Watchlists and reminders |
+| `analytics` | Periods and buckets of local time |
+| `pwrimport` | The history of the former tracker |
+
+See [the broadcast model](broadcast-model.md) and [the event model](event-model.md).
 
 ## Who owns what
 
@@ -41,6 +65,11 @@ repository.
   and the interface fetches what it shows, so permissions are checked once.
 - **SQLite with one writer.** Enough for one server and simple to back up. An
   application that needs several servers needs another store.
+
+- **Collecting does not wait for metadata.** They have separate workers. See
+  [collection](collection.md).
+- **What was observed is not rewritten.** Matches and corrections are kept beside
+  it.
 
 ## A request
 

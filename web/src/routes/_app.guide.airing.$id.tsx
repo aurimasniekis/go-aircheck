@@ -12,6 +12,7 @@ import { MatchDialog } from '@/shared/match-dialog'
 import { MatchBadge, matchStates, Poster, RatingMark } from '@/shared/media'
 import { airingQuery } from '@/shared/queries'
 import { clock, dayClock, lengthOf, minutesText, useZone } from '@/shared/time'
+import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/guide/airing/$id')({ component: AiringPage })
 
@@ -133,6 +134,7 @@ function AiringPage() {
                 <Timeline items={changeItems(a.revisions, zone)} />
               </Collapsible>
             )}
+            <Credits of="program_schedule" />
             {matching && <MatchDialog listing={a.listing_id} airing={a.id} onClose={() => setMatching(false)} />}
             </div>
           </DetailLayout>

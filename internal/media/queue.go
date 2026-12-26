@@ -148,13 +148,13 @@ func (s *Service) Work(ctx context.Context) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		s.work(ctx, jobArtist, jobTrack)
+		s.work(ctx, s.wakeMusic, jobArtist, jobTrack)
 	}()
-	s.work(ctx, jobListing, jobMedia, jobSeason)
+	s.work(ctx, s.wakeVideo, jobListing, jobMedia, jobSeason)
 	<-done
 }
 
-func (s *Service) work(ctx context.Context, kinds ...string) {
+func (s *Service) work(ctx context.Context, wake <-chan struct{}, kinds ...string) {
 	for ctx.Err() == nil {
 		n, err := s.step(ctx, kinds)
 		if err != nil && ctx.Err() == nil {
@@ -165,10 +165,24 @@ func (s *Service) work(ctx context.Context, kinds ...string) {
 		}
 		select {
 		case <-ctx.Done():
-		case <-s.wake:
-		case <-time.After(idle):
+		case <-wake:
+		case <-time.After(s.untilNext(ctx, kinds)):
 		}
 	}
+}
+
+// untilNext is how long to wait for the next job, at most idle.
+func (s *Service) untilNext(ctx context.Context, kinds []string) time.Duration {
+	var next sql.NullInt64
+	args := make([]any, len(kinds))
+	for i, k := range kinds {
+		args[i] = k
+	}
+	err := s.st.Read().QueryRowContext(ctx, `SELECT min(next_at) FROM enrich_jobs WHERE state = 'queued' AND kind IN (?`+strings.Repeat(", ?", len(kinds)-1)+`)`, args...).Scan(&next)
+	if err != nil || !next.Valid {
+		return idle
+	}
+	return min(max(time.UnixMilli(next.Int64).Sub(s.now()), 100*time.Millisecond), idle)
 }
 
 // Drain does everything that is due now, for tests and the demo.
@@ -244,7 +258,14 @@ func (s *Service) finish(ctx context.Context, j job, cause error) error {
 			_, err := tx.ExecContext(ctx, `UPDATE enrich_jobs SET next_at = ?, last_error = ? WHERE id = ?`, s.now().Add(6*time.Hour).UnixMilli(), cause.Error(), j.id)
 			return err
 		case errors.As(cause, &wait):
-			_, err := tx.ExecContext(ctx, `UPDATE enrich_jobs SET next_at = ?, last_error = ? WHERE id = ?`, wait.until.UnixMilli(), cause.Error(), j.id)
+			until := wait.until.UnixMilli()
+			if j.kind == jobTrack || j.kind == jobArtist {
+				// All of a kind ask the same providers, and an imported history
+				// is thousands of them.
+				_, err := tx.ExecContext(ctx, `UPDATE enrich_jobs SET next_at = ? WHERE kind = ? AND state = 'queued' AND next_at < ?`, until, j.kind, until)
+				return err
+			}
+			_, err := tx.ExecContext(ctx, `UPDATE enrich_jobs SET next_at = ?, last_error = ? WHERE id = ?`, until, cause.Error(), j.id)
 			return err
 		}
 		s.log.WarnContext(ctx, "metadata job failed", "kind", j.kind, "subject", j.subject, "attempt", j.attempts+1, "error", cause)

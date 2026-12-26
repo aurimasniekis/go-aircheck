@@ -14,6 +14,7 @@ import { asList, joined, listOf, orNone } from '@/shared/search'
 import { useSearchText } from '@/shared/search-text'
 import { DiscoverTabs } from '@/shared/tabs'
 import { dayClock, useZone } from '@/shared/time'
+import { Credits } from '@/shared/credits'
 
 const whens = [
   { value: 'tonight', label: 'Tonight' },
@@ -110,6 +111,7 @@ function Discover() {
           </div>
         )}
       </QueryBoundary>
+      <Credits of="movies" />
     </ListLayout>
   )
 }

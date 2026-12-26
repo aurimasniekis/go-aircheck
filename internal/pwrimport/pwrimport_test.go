@@ -3,14 +3,19 @@ package pwrimport_test
 import (
 	"database/sql"
 	"fmt"
+	"maps"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-aircheck/internal/normalize"
 	"github.com/aurimasniekis/go-aircheck/internal/pwrimport"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // tracker is an artificial database with the tracker's schema.
@@ -159,5 +164,115 @@ func TestProductionCopy(t *testing.T) {
 	rep, err := pwrimport.Run(t.Context(), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: path})
 	if err != nil || !rep.OK() {
 		t.Fatalf("%+v, %v", rep, err)
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	for _, p := range [][2]string{
+		{"2026-10-18T00:00:00+03:00", "2027-01-01T00:00:00+02:00"}, // everything
+		{"2026-10-24T00:00:00+03:00", "2026-10-31T00:00:00+02:00"}, // the week clocks went back
+		{"2026-12-14T00:00:00+02:00", "2026-12-21T00:00:00+02:00"},
+	} {
+		sameStatistics(t, s, db, p[0], p[1])
+	}
+}
+
+// sameStatistics asks the tracker's own questions of its database, and
+// compares the answers with Aircheck's.
+func sameStatistics(t *testing.T, s *apptest.Server, db *sql.DB, from, to string) {
+	t.Helper()
+	utc := func(v string) string {
+		at, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return text(at)
+	}
+	const tables = ` FROM plays p JOIN tracks t ON t.id = p.track_id LEFT JOIN artists a ON a.id = t.artist_id WHERE t.kind = 'music' AND p.start_at >= ? AND p.start_at < ?`
+	query := "from=" + url.QueryEscape(from) + "&to=" + url.QueryEscape(to)
+	admin := s.Admin()
+
+	var want, got struct {
+		Plays   int `json:"plays"`
+		Tracks  int `json:"tracks"`
+		Artists int `json:"artists"`
+	}
+	if err := db.QueryRowContext(t.Context(), `SELECT count(*), count(DISTINCT p.track_id), count(DISTINCT t.artist_id)`+tables, utc(from), utc(to)).Scan(&want.Plays, &want.Tracks, &want.Artists); err != nil {
+		t.Fatal(err)
+	}
+	admin.Want(http.StatusOK, "GET", "/api/v1/stats/radio/summary?"+query, nil, &got)
+	if got != want || got.Plays == 0 {
+		t.Errorf("%s: summary %+v, the tracker has %+v", from, got, want)
+	}
+
+	// Ties can be in another order, so counts are compared by name.
+	for by, column := range map[string]string{"track": "a.name || ' - ' || t.title", "artist": "a.name"} {
+		rows, err := db.QueryContext(t.Context(), `SELECT `+column+`, count(*)`+tables+` GROUP BY 1`, utc(from), utc(to))
+		counts := map[string]int{}
+		if _, err := store.Collect(rows, err, func(r *sql.Rows) (x struct{}, err error) {
+			var name string
+			var n int
+			err = r.Scan(&name, &n)
+			counts[name] = n
+			return x, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		ordered := slices.Sorted(maps.Values(counts))
+		slices.Reverse(ordered)
+		var top struct {
+			Items []struct {
+				Plays  int `json:"plays"`
+				Artist struct {
+					Name string `json:"name"`
+				} `json:"artist"`
+				Track struct {
+					Title  string `json:"title"`
+					Artist struct {
+						Name string `json:"name"`
+					} `json:"artist"`
+				} `json:"track"`
+			} `json:"items"`
+		}
+		admin.Want(http.StatusOK, "GET", "/api/v1/stats/radio/top?limit=100&by="+by+"&"+query, nil, &top)
+		if len(top.Items) != 100 {
+			t.Errorf("%s: %d in the top of %s", from, len(top.Items), by)
+		}
+		for i, r := range top.Items {
+			name := r.Artist.Name
+			if by == "track" {
+				name = r.Track.Artist.Name + " - " + r.Track.Title
+			}
+			if r.Plays != ordered[i] || r.Plays != counts[name] {
+				t.Errorf("%s: number %d of %s has %d plays; the tracker has %d for it, and %d at that place", from, i+1, by, r.Plays, counts[name], ordered[i])
+			}
+		}
+	}
+
+	var hours struct {
+		Hours [24]int `json:"hours"`
+	}
+	admin.Want(http.StatusOK, "GET", "/api/v1/stats/radio/distribution?tz=Europe/Vilnius&"+query, nil, &hours)
+	zone, err := time.LoadLocation("Europe/Vilnius")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.QueryContext(t.Context(), `SELECT p.start_at`+tables, utc(from), utc(to))
+	var byHour [24]int
+	if _, err := store.Collect(rows, err, func(r *sql.Rows) (x struct{}, err error) {
+		var at string
+		if err := r.Scan(&at); err != nil {
+			return x, err
+		}
+		v, err := time.Parse(time.RFC3339, at)
+		byHour[v.In(zone).Hour()]++
+		return x, err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if hours.Hours != byHour {
+		t.Errorf("%s: by hour %v, the tracker has %v", from, hours.Hours, byHour)
 	}
 }

@@ -11,12 +11,16 @@ hero:
     - { theme: brand, text: Getting started, link: /getting-started }
     - { theme: alt, text: Try it with demo data, link: /getting-started#try-it }
 features:
-  - title: Easy to run
-    details: The interface is inside the binary, and all data is in one directory. Back up by copying it.
-  - title: Accounts and roles
-    details: Two-factor sign-in, single sign-on with OpenID Connect, API tokens and a tamper-evident audit log.
-  - title: Live
-    details: Changes appear in every open window at once.
+  - title: Radio, remembered
+    details: What a station plays now, what was on at any moment, and what is played most. Counted by the station's own numbers.
+  - title: A television guide
+    details: Now and next, a timeline and an agenda for the channels you choose, with every change of the schedule.
+  - title: Films you recognise
+    details: Posters, casts, ratings and original titles, matched carefully, with reasons, and yours to correct.
+  - title: Tells you
+    details: Watchlists for a series, an actor or well-rated films in the evening, with reminders that move with the schedule.
   - title: Connected
-    details: A JSON API, webhooks, an MCP server for assistants, and Terraform. Turn off what you do not need.
+    details: Tools for assistants over MCP, events on Pulse and webhooks, a JSON API, exports and Terraform.
+  - title: Easy to run
+    details: One program and one directory. Accounts, two-factor sign-in, roles and an audit log are included.
 ---

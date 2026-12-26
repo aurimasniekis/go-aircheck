@@ -83,8 +83,9 @@ type Service struct {
 	channels *channels.Service
 	log      *slog.Logger
 	now      func() time.Time
-	wake     chan struct{}
-	art      *artwork
+	// Each worker has its own: with one for both, one takes the other's.
+	wakeVideo, wakeMusic chan struct{}
+	art                  *artwork
 
 	// OnMedia, when set, runs in the transaction that gives airings their
 	// film or series, or takes it away. OnMusic is the same for a track.
@@ -94,17 +95,19 @@ type Service struct {
 
 // New returns the service. Pictures are kept below dir.
 func New(st *store.Store, src *sources.Service, ch *channels.Service, dir string, log *slog.Logger) *Service {
-	return &Service{st: st, sources: src, channels: ch, log: log, now: time.Now, wake: make(chan struct{}, 1), art: newArtwork(dir)}
+	return &Service{st: st, sources: src, channels: ch, log: log, now: time.Now, wakeVideo: make(chan struct{}, 1), wakeMusic: make(chan struct{}, 1), art: newArtwork(dir)}
 }
 
 // SetClock replaces the clock, for tests.
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
 
-// Wake makes the worker look for work now.
+// Wake makes the workers look for work now.
 func (s *Service) Wake() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
+	for _, c := range []chan struct{}{s.wakeVideo, s.wakeMusic} {
+		select {
+		case c <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -122,6 +125,20 @@ func (errWait) Error() string { return "every provider for this is waiting or fa
 // errNone says that nothing is configured for a kind of content.
 var errNone = errors.New("no provider is set up for this")
 
+// askAgain is when a provider that failed may be asked again: when it said, but
+// later each time. So an outage costs a few requests, and not a try of every
+// job that waits.
+func askAgain(h sources.Health) time.Time {
+	if h.Failures == 0 {
+		return h.RetryAt
+	}
+	at := h.LastErrorAt.Add(min(2*time.Second<<min(h.Failures-1, 10), 5*time.Minute))
+	if h.RetryAt.After(at) {
+		return h.RetryAt
+	}
+	return at
+}
+
 // usable opens the enabled providers of the chosen types, in that order.
 func (s *Service) usable(ctx context.Context, types []string) ([]source, error) {
 	list, err := s.sources.List(ctx, sources.Metadata)
@@ -135,7 +152,7 @@ func (s *Service) usable(ctx context.Context, types []string) ([]source, error) 
 			if p.Type != t || !p.Enabled {
 				continue
 			}
-			if at := p.Health.RetryAt; at.After(s.now()) {
+			if at := askAgain(p.Health); at.After(s.now()) {
 				if until.IsZero() || at.Before(until) {
 					until = at
 				}

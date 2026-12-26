@@ -15,7 +15,7 @@ import (
 
 // UserAgent is sent to every provider. It names the software, never whoever
 // runs it.
-func UserAgent() string { return config.Title + "/1.0 (+https://github.com/aurimasniekis/go-aircheck)" }
+func UserAgent() string { return config.Title + "/1.0" }
 
 // Endpoint checks an address an administrator configured and returns the
 // policy to reach it with. Public addresses need https; the machine's own and

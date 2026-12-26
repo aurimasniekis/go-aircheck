@@ -13,6 +13,7 @@ import { addDays, dayOf, startOf, useZone } from '@/shared/time'
 import { Timeline } from '@/shared/timeline'
 import { Toggle } from '@/shared/toggle'
 import { NoChannels } from './_app.guide.index'
+import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/guide/timeline')({ validateSearch: searchParams({ day: asDay, channels: asList, favorites: asFlag, category: asOneOf(categoryValues) }), component: GuideTimeline })
 
@@ -57,6 +58,7 @@ function GuideTimeline() {
           )
         }
       </QueryBoundary>
+      <Credits of="program_schedule" />
     </ListLayout>
   )
 }

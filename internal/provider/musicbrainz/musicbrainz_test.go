@@ -73,3 +73,19 @@ func TestArtistsAndErrors(t *testing.T) {
 		t.Errorf("busy: %v", err)
 	}
 }
+
+// TestBusy: while it is busy for everybody, a second later is often enough.
+func TestBusy(t *testing.T) {
+	asked := 0
+	c := client(t, func(w http.ResponseWriter, _ *http.Request) {
+		if asked++; asked < 3 {
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = fmt.Fprint(w, recordings)
+	})
+	if list, err := c.SearchRecordings(t.Context(), "Neon Harbour", "Tide of Light"); err != nil || len(list) != 2 || asked != 3 {
+		t.Errorf("%d results after %d requests, %v", len(list), asked, err)
+	}
+}

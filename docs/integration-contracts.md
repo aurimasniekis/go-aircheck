@@ -36,6 +36,12 @@ what is stable and why. Everything is below `/api/v1`.
 | `GET /pulse/status`, `POST /pulse/test` | pulse | |
 | `/webhooks`, `/webhooks/{id}`, `/webhooks/{id}/test`, `/webhooks/{id}/rotate-secret`, `/webhook-deliveries`, `/webhook-deliveries/{id}/retry`, `/event-types` | webhooks | versioned; create and rotate-secret answer with `secret`, which is shown only then |
 | `GET /terralink` | terralink | what the Link serves, its resource types and their attributes |
-| `/resources`, `/resources/{id}` | example | the removable example: server-side `q`, `tag`, `enabled`, `sort`, `limit`, `cursor` |
+| `/provider-types`, `/providers`, `/providers/{id}`, `…/test`, `…/discover` | sources | versioned; the key is never returned |
+| `/channels`, `/channels/{id}`, `/channels/bulk`, `DELETE /channels/{id}/history`, `/token-limits` | channels | versioned; by ID or short name, also a former one |
+| `/now-playing`, `/playbacks`, `/playbacks/at`, `/tracks`, `/artists`, `/radio-programs`, `/stats/radio/*` | radio | paged; `from` and `to` are local dates or times with an offset |
+| `/guide/*`, `/airings`, `/schedule-changes`, `/stats/television` | guide | paged |
+| `/media`, `/people`, `/genres`, `/matches`, `/music/{kind}/{id}`, `/metadata/*`, `/artwork` | media | decisions are `POST …/decision` |
+| `/watchlists`, `/watchlists/try`, `/watchlist-matches` | watch | versioned |
+| `/exports/playbacks`, `/exports/airings` | radio, guide | CSV or JSON, streamed |
 
 A disabled module's endpoints are not registered and answer 404 as a problem.
