@@ -19,6 +19,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/provider/tvdb"
 	"github.com/aurimasniekis/go-aircheck/internal/radio"
 	"github.com/aurimasniekis/go-aircheck/internal/sources"
+	"github.com/aurimasniekis/go-aircheck/internal/watch"
 )
 
 // product makes Aircheck's own services. The modules of modules.go offer
@@ -35,8 +36,15 @@ func (a *App) product() {
 		a.Media.Reset()
 	}
 	a.Guide.OnListing = a.Media.Listing
-	a.Guide.OnAiring = func(ctx context.Context, tx *sqlitedb.Tx, id int64, _ bool) error { return a.Media.Airing(ctx, tx, id) }
-	a.Radio.OnTrack = a.Media.Track
+	a.Watch = watch.New(a.Store, a.Channels, a.Guide, a.Radio, a.log)
+	a.Guide.OnAiring = func(ctx context.Context, tx *sqlitedb.Tx, id int64, _ bool) error {
+		if err := a.Media.Airing(ctx, tx, id); err != nil {
+			return err
+		}
+		return a.Watch.Airing(ctx, tx, id)
+	}
+	a.Radio.OnTrack, a.Radio.OnPlayback = a.Media.Track, a.Watch.Playback
+	a.Media.OnMedia = a.Watch.Airings
 }
 
 // providerTypes are the providers of this version. A new one is a package

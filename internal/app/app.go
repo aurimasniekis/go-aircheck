@@ -56,6 +56,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/storage"
 	"github.com/aurimasniekis/go-aircheck/internal/store"
 	"github.com/aurimasniekis/go-aircheck/internal/terralink"
+	"github.com/aurimasniekis/go-aircheck/internal/watch"
 	"github.com/aurimasniekis/go-aircheck/internal/webui"
 )
 
@@ -79,6 +80,7 @@ type App struct {
 	Radio    *radio.Service
 	Guide    *guide.Service
 	Media    *media.Service
+	Watch    *watch.Service
 
 	// Webhooks and Pulse are nil while their module is off.
 	Webhooks *publish.Webhooks
@@ -597,6 +599,8 @@ func (a *App) retain(ctx context.Context) error {
 		}
 	}
 	remove(keep.MCPDays, `DELETE FROM mcp_calls WHERE at < ?`)
+	remove(keep.ObservationsDays, `DELETE FROM observations WHERE observed_at < ?`)
+	remove(keep.ChangesDays, `DELETE FROM schedule_revisions WHERE detected_at < ?`)
 	remove(keep.DeliveriesDays, `DELETE FROM webhook_deliveries WHERE status IN ('succeeded', 'dead') AND created_at < ?`)
 	if keep.DeliveriesDays > 0 && a.relay != nil {
 		_, err := a.relay.Purge(ctx, time.Duration(keep.DeliveriesDays)*24*time.Hour)

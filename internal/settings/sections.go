@@ -35,9 +35,11 @@ var General = Define("general", "General", func() GeneralValues { return General
 
 // RetentionValues say after how many days history is deleted. 0 keeps it.
 type RetentionValues struct {
-	AuditDays      int `json:"audit_days" minimum:"0" maximum:"36500" doc:"Audit events; 0: keep forever"`
-	MCPDays        int `json:"mcp_days" minimum:"0" maximum:"36500" doc:"The log of MCP tool calls; 0: keep forever"`
-	DeliveriesDays int `json:"deliveries_days" minimum:"0" maximum:"36500" doc:"Finished webhook deliveries and published events; 0: keep forever"`
+	AuditDays        int `json:"audit_days" minimum:"0" maximum:"36500" doc:"Audit events; 0: keep forever"`
+	MCPDays          int `json:"mcp_days" minimum:"0" maximum:"36500" doc:"The log of MCP tool calls; 0: keep forever"`
+	DeliveriesDays   int `json:"deliveries_days" minimum:"0" maximum:"36500" doc:"Finished webhook deliveries and published events; 0: keep forever"`
+	ObservationsDays int `json:"observations_days" minimum:"0" maximum:"36500" doc:"Every single answer of a radio station; playbacks stay. 0: keep forever"`
+	ChangesDays      int `json:"schedule_changes_days" minimum:"0" maximum:"36500" doc:"How television schedules changed; the schedules stay. 0: keep forever"`
 }
 
 // Retention is the section of RetentionValues.
@@ -49,6 +51,8 @@ var Retention = Define("retention", "Retention",
 		v.Check(s.AuditDays >= 0, "audit_days", "must not be negative")
 		v.Check(s.MCPDays >= 0, "mcp_days", "must not be negative")
 		v.Check(s.DeliveriesDays >= 0, "deliveries_days", "must not be negative")
+		v.Check(s.ObservationsDays >= 0, "observations_days", "must not be negative")
+		v.Check(s.ChangesDays >= 0, "schedule_changes_days", "must not be negative")
 	}, nil)
 
 // MCPValues limit what MCP clients may do, below what their token may.

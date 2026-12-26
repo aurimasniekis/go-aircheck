@@ -47,6 +47,7 @@ func (a *App) optional() []switchable {
 		{"radio", true, a.Radio.Module},
 		{"guide", true, a.Guide.Module},
 		{"media", true, a.Media.Module},
+		{"watchlists", true, a.Watch.Module},
 		{"users", f.Users, a.usersModule},
 		{"api_tokens", f.APITokens, func() modules.Module { return modules.Module{ID: "api_tokens"} }}, // part of go-x auth/webapi, see wire
 		{"audit", f.Audit, a.auditModule},

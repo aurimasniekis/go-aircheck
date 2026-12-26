@@ -21,6 +21,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/airings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search television schedules
+         * @description What is scheduled, soonest first: by title, category, genre, person, rating or time. Past schedules are kept too.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-airings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/airings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a scheduled programme with its changes and other airings
+         * @description Requires `history:read`.
+         */
+        get: operations["get-airing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/artists": {
         parameters: {
             query?: never;
@@ -53,6 +95,28 @@ export interface paths {
          * @description Requires `history:read`.
          */
         get: operations["get-artist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a poster or cover
+         * @description Only of the metadata providers' own picture hosts. A copy is kept.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-artwork"];
         put?: never;
         post?: never;
         delete?: never;
@@ -591,6 +655,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exports/airings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download schedules as CSV or JSON
+         * @description At most a million rows.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["export-airings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exports/playbacks": {
         parameters: {
             query?: never;
@@ -622,6 +708,90 @@ export interface paths {
         };
         /** What this installation has */
         get: operations["get-features"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the genres of the films and series
+         * @description Requires `history:read`.
+         */
+        get: operations["list-genres"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guide/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which days of which channels were collected
+         * @description Requires `history:read`.
+         */
+        get: operations["list-schedule-coverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guide/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The schedule of several channels between two times
+         * @description Without descriptions. A programme that is on at from is part of it.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-tv-grid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guide/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What television channels have on now, and what is next
+         * @description By the schedule: it does not say what was really broadcast. With at, for another moment, past or future.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-tv-now"];
         put?: never;
         post?: never;
         delete?: never;
@@ -692,6 +862,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List programmes with how they were identified
+         * @description Ambiguous ones with their candidates.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explain how a programme was identified
+         * @description The evidence, what speaks against it, and the other candidates. id is the listing_id of an airing.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-match"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what a programme is, or that a match is wrong
+         * @description Every decision can be undone with reset.
+         *
+         *     Requires `metadata:correct`.
+         */
+        post: operations["decide-match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcp-activity": {
         parameters: {
             query?: never;
@@ -736,6 +972,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Films and series on the tracked channels
+         * @description Each once, with its first airing in the time asked for. Only what was identified; list_airings has everything.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a film or series
+         * @description Its airings: list_airings with media_id.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-media"];
+        /**
+         * Correct the title, text, year or poster of a film or series
+         * @description A refresh leaves these alone. A field left out goes back to the provider's.
+         *
+         *     Requires `metadata:correct`.
+         */
+        put: operations["override-media"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch a film or series again
+         * @description Queued; the answer does not wait for it.
+         *
+         *     Requires `metadata:correct`.
+         */
+        post: operations["refresh-media"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{id}/seasons/{season}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the episodes of a season
+         * @description Requires `history:read`.
+         */
+        get: operations["list-episodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metadata/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up everything that never was
+         * @description For what an import brought, or after setting up a provider. It runs after everything else.
+         *
+         *     Requires `metadata:correct`.
+         */
+        post: operations["backfill-metadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metadata/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far identifying films, series and music is
+         * @description Requires `settings:read`.
+         */
+        get: operations["get-metadata-queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metadata/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the metadata providers for a film or series
+         * @description For decide_match.
+         *
+         *     Requires `metadata:correct`.
+         */
+        get: operations["find-candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What MusicBrainz knows about a track or artist
+         * @description Album, release date, length, country and how sure that is.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-music-match"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/{kind}/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept or refuse what was found for a track or artist
+         * @description The name and the history stay as they were played.
+         *
+         *     Requires `metadata:correct`.
+         */
+        post: operations["decide-music-match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/now-playing": {
         parameters: {
             query?: never;
@@ -750,6 +1186,48 @@ export interface paths {
          *     Requires `history:read`.
          */
         get: operations["get-now-playing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find actors, directors and writers
+         * @description Then list_airings with person_id says when they are on.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["search-people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a person with their films and series
+         * @description Requires `history:read`.
+         */
+        get: operations["get-person"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1042,6 +1520,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/schedule-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How television schedules changed
+         * @description Latest first.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["list-schedule-changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Television schedules settings
+         * @description Requires `settings:read`.
+         */
+        get: operations["get-settings-collection"];
+        /**
+         * Change the television schedules settings
+         * @description Requires `settings:manage`.
+         */
+        put: operations["update-settings-collection"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/general": {
         parameters: {
             query?: never;
@@ -1083,6 +1607,30 @@ export interface paths {
          * @description Requires `settings:manage`.
          */
         put: operations["update-settings-mcp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metadata settings
+         * @description Requires `settings:read`.
+         */
+        get: operations["get-settings-metadata"];
+        /**
+         * Change the metadata settings
+         * @description Requires `settings:manage`.
+         */
+        put: operations["update-settings-metadata"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1289,6 +1837,28 @@ export interface paths {
          *     Requires `history:read`.
          */
         get: operations["get-radio-top"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/television": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What television channels schedule: categories, hours, most aired
+         * @description About schedules, not about viewers.
+         *
+         *     Requires `history:read`.
+         */
+        get: operations["get-tv-stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1529,6 +2099,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/watchlist-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What watchlists matched
+         * @description Upcoming airings soonest first, or everything, latest first.
+         *
+         *     Requires `watchlists:read`.
+         */
+        get: operations["list-watchlist-matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List watchlists
+         * @description Requires `watchlists:read`.
+         */
+        get: operations["list-watchlists"];
+        put?: never;
+        /**
+         * Create a watchlist
+         * @description What is scheduled already is matched at once, without events. Try the rule first with try_watchlist.
+         *
+         *     Requires `watchlists:manage`.
+         */
+        post: operations["create-watchlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watchlists/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what a rule would match
+         * @description Nothing is saved and nobody is told.
+         *
+         *     Requires `watchlists:read`.
+         */
+        post: operations["try-watchlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watchlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a watchlist
+         * @description Requires `watchlists:read`.
+         */
+        get: operations["get-watchlist"];
+        /**
+         * Change a watchlist
+         * @description Requires `watchlists:manage`.
+         */
+        put: operations["update-watchlist"];
+        post?: never;
+        /**
+         * Delete a watchlist with its matches
+         * @description Requires `watchlists:manage`.
+         */
+        delete: operations["delete-watchlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhook-deliveries": {
         parameters: {
             query?: never;
@@ -1729,6 +2397,14 @@ export interface components {
             /** Format: int64 */
             pruned_through?: number;
         };
+        "Backfill-metadataRequest": {
+            /** @enum {string} */
+            kind: "listing" | "track" | "artist";
+        };
+        "BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body": {
+            /** Format: int64 */
+            queued: number;
+        };
         BuildinfoInfo: {
             commit?: string;
             date?: string;
@@ -1871,6 +2547,317 @@ export interface components {
              * @enum {string}
              */
             status: "off" | "waiting" | "current" | "stale" | "failing";
+        };
+        "Decide-music-matchRequest": {
+            /** @enum {string} */
+            action: "accept" | "reject" | "ignore" | "reset";
+        };
+        GuideAiring: {
+            age_rating?: string;
+            /** @enum {string} */
+            category: "movie" | "series" | "news" | "sports" | "documentary" | "entertainment" | "music" | "children" | "off_air" | "unknown";
+            channel: components["schemas"]["ChannelsRef"];
+            description?: string;
+            /** Format: date-time */
+            end_at: string;
+            /** Format: int64 */
+            episode?: number;
+            episode_name?: string;
+            genre?: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description The same for every airing of one programme
+             */
+            listing_id: number;
+            live?: boolean;
+            /**
+             * @description Whether its film or series is known
+             * @enum {string}
+             */
+            match: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+            media?: components["schemas"]["GuideMediaRef"];
+            premiere?: boolean;
+            /** @description No longer in the schedule */
+            removed?: boolean;
+            repeat?: boolean;
+            /**
+             * Format: int64
+             * @description 1: never changed since it was first seen
+             */
+            revision: number;
+            /**
+             * Format: int64
+             * @description The broadcaster's numbering
+             */
+            season?: number;
+            /** @description As the broadcaster wrote it, when that differs */
+            source_title?: string;
+            /** Format: date-time */
+            start_at: string;
+            title: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        GuideChange: {
+            after: string;
+            before: string;
+            field: string;
+        };
+        GuideChannelStats: {
+            /** Format: int64 */
+            airings: number;
+            /**
+             * Format: int64
+             * @description Schedule changes noticed in the period
+             */
+            changes: number;
+            channel: components["schemas"]["ChannelsRef"];
+            /** Format: double */
+            hours: number;
+            /**
+             * Format: int64
+             * @description Different programmes
+             */
+            programs: number;
+            shares: components["schemas"]["GuideShare"][] | null;
+        };
+        GuideDayStatus: {
+            /** Format: int64 */
+            airings: number;
+            /** Format: date-time */
+            attempted_at: string;
+            channel: components["schemas"]["ChannelsRef"];
+            /**
+             * Format: date-time
+             * @description Absent: never
+             */
+            collected_at?: string;
+            day: string;
+            error?: string;
+        };
+        GuideDetail: {
+            actors: string[] | null;
+            age_rating?: string;
+            /** @enum {string} */
+            category: "movie" | "series" | "news" | "sports" | "documentary" | "entertainment" | "music" | "children" | "off_air" | "unknown";
+            channel: components["schemas"]["ChannelsRef"];
+            countries: string[] | null;
+            description?: string;
+            /** @description As the broadcaster says */
+            directors: string[] | null;
+            /** Format: date-time */
+            end_at: string;
+            /** Format: int64 */
+            episode?: number;
+            episode_name?: string;
+            /** Format: date-time */
+            first_seen_at: string;
+            genre?: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            last_seen_at: string;
+            /**
+             * Format: int64
+             * @description The same for every airing of one programme
+             */
+            listing_id: number;
+            live?: boolean;
+            /**
+             * @description Whether its film or series is known
+             * @enum {string}
+             */
+            match: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+            media?: components["schemas"]["GuideMediaRef"];
+            /** @description Other airings of the same programme or film, the nearest first */
+            others: components["schemas"]["GuideAiring"][] | null;
+            premiere?: boolean;
+            /** @description No longer in the schedule */
+            removed?: boolean;
+            repeat?: boolean;
+            /**
+             * Format: int64
+             * @description 1: never changed since it was first seen
+             */
+            revision: number;
+            revisions: components["schemas"]["GuideRevision"][] | null;
+            /**
+             * Format: int64
+             * @description The broadcaster's numbering
+             */
+            season?: number;
+            /** @description As the broadcaster wrote it, when that differs */
+            source_title?: string;
+            /** Format: date-time */
+            start_at: string;
+            title: string;
+            /** @description The provider's page */
+            url?: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        GuideGrid: {
+            /** Format: date-time */
+            from: string;
+            rows: components["schemas"]["GuideRow"][] | null;
+            /** Format: date-time */
+            to: string;
+        };
+        GuideMediaRef: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "movie" | "series";
+            original_title?: string;
+            poster_url?: string;
+            /** @description Absent: no source has one */
+            rating?: components["schemas"]["GuideRating"];
+            title: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        GuideNowNext: {
+            channel: components["schemas"]["ChannelsRef"];
+            favorite: boolean;
+            next: components["schemas"]["GuideAiring"][] | null;
+            /** @description Scheduled at that moment; whether it was really on is not known */
+            now?: components["schemas"]["GuideAiring"];
+            /** @enum {string} */
+            status: "off" | "waiting" | "current" | "stale" | "failing";
+            /**
+             * Format: date-time
+             * @description When the schedule was last fetched
+             */
+            updated_at?: string;
+        };
+        GuideRating: {
+            /** Format: double */
+            scale: number;
+            /** @description Such as tmdb or tvdb. Scores of different sources do not compare */
+            source: string;
+            /** Format: double */
+            value: number;
+            /** Format: int64 */
+            votes?: number;
+        };
+        GuideRepeated: {
+            /** Format: int64 */
+            airings: number;
+            category: string;
+            /** Format: int64 */
+            channels: number;
+            /** Format: double */
+            hours: number;
+            /** Format: int64 */
+            listing_id: number;
+            media?: components["schemas"]["GuideMediaRef"];
+            title: string;
+        };
+        GuideRevision: {
+            airing?: components["schemas"]["GuideAiring"];
+            changes: components["schemas"]["GuideChange"][] | null;
+            /** Format: date-time */
+            detected_at: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "rescheduled" | "updated" | "removed" | "restored";
+        };
+        GuideRow: {
+            airings: components["schemas"]["GuideAiring"][] | null;
+            channel: components["schemas"]["ChannelsRef"];
+            favorite: boolean;
+            /** @enum {string} */
+            status: "off" | "waiting" | "current" | "stale" | "failing";
+            /**
+             * Format: date-time
+             * @description When the schedule was last fetched
+             */
+            updated_at?: string;
+        };
+        GuideShare: {
+            /** Format: int64 */
+            airings: number;
+            category: string;
+            /** Format: double */
+            hours: number;
+        };
+        GuideTelevision: {
+            /** Format: int64 */
+            airings: number;
+            categories: components["schemas"]["GuideShare"][] | null;
+            channels: components["schemas"]["GuideChannelStats"][] | null;
+            /**
+             * Format: int64
+             * @description Days of channels in the period without a collected schedule
+             */
+            days_missing: number;
+            /** Format: date-time */
+            from: string;
+            /** @description Films and series by local hour of the start */
+            hourly: number[] | null;
+            /** Format: double */
+            hours: number;
+            /**
+             * Format: int64
+             * @description Airings of films and series
+             */
+            matchable: number;
+            /**
+             * Format: int64
+             * @description Airings of films and series whose identity is known
+             */
+            matched: number;
+            most_aired: components["schemas"]["GuideRepeated"][] | null;
+            /**
+             * Format: int64
+             * @description Different films, as far as they were recognized
+             */
+            movies: number;
+            /** Format: int64 */
+            programs: number;
+            timezone: string;
+            /** Format: date-time */
+            to: string;
+        };
+        GuideValues: {
+            /**
+             * @description For which channels to publish that a programme is about to start, starts and ends
+             * @enum {string}
+             */
+            announce: "off" | "favorites" | "all";
+            /**
+             * Format: int64
+             * @description Days ahead to keep up to date, as far as the provider has them
+             */
+            future_days: number;
+            /**
+             * Format: int64
+             * @description How often to refresh later days
+             */
+            later_hours: number;
+            /**
+             * Format: int64
+             * @description Days back to fetch once for a channel, as far as the provider has them
+             */
+            past_days: number;
+            /**
+             * Format: int64
+             * @description How long before the start a programme counts as starting soon
+             */
+            soon_minutes: number;
+            /**
+             * Format: int64
+             * @description How often to refresh today
+             */
+            today_minutes: number;
+            /**
+             * Format: int64
+             * @description How often to refresh tomorrow
+             */
+            tomorrow_minutes: number;
         };
         HealthCheckResult: {
             code?: string;
@@ -2128,8 +3115,14 @@ export interface components {
             updated_at: string;
             username: string;
         };
+        ListCandidateBody: {
+            items: components["schemas"]["MediaCandidate"][] | null;
+        };
         ListChannelBody: {
             items: components["schemas"]["ChannelsChannel"][] | null;
+        };
+        ListDayStatusBody: {
+            items: components["schemas"]["GuideDayStatus"][] | null;
         };
         ListEventTypeBody: {
             items: components["schemas"]["PublishEventType"][] | null;
@@ -2140,8 +3133,14 @@ export interface components {
         ListMCPToolBody: {
             items: components["schemas"]["HttpapiMCPTool"][] | null;
         };
+        ListNowNextBody: {
+            items: components["schemas"]["GuideNowNext"][] | null;
+        };
         ListNowPlayingBody: {
             items: components["schemas"]["RadioNowPlaying"][] | null;
+        };
+        ListPersonBody: {
+            items: components["schemas"]["MediaPerson"][] | null;
         };
         ListProgramBody: {
             items: components["schemas"]["RadioProgram"][] | null;
@@ -2152,14 +3151,371 @@ export interface components {
         ListStatusBody: {
             items: components["schemas"]["SchedulerStatus"][] | null;
         };
+        ListStringBody: {
+            items: string[] | null;
+        };
         ListTypeBody: {
             items: components["schemas"]["SourcesType"][] | null;
         };
         ListUserBody: {
             items: components["schemas"]["IdentityUser"][] | null;
         };
+        ListWatchlistBody: {
+            items: components["schemas"]["Watchlist"][] | null;
+        };
         ListWebhookBody: {
             items: components["schemas"]["PublishWebhook"][] | null;
+        };
+        Media: {
+            anime?: boolean;
+            backdrop_url?: string;
+            certification?: string;
+            companies: string[] | null;
+            countries: string[] | null;
+            credits: components["schemas"]["MediaCredit"][] | null;
+            /** @description Entity tag of this version: send it as If-Match when updating */
+            etag?: string;
+            external_ids: components["schemas"]["MediaExternalID"][] | null;
+            genres: string[] | null;
+            /** Format: int64 */
+            id: number;
+            keywords: string[] | null;
+            /** @enum {string} */
+            kind: "movie" | "series";
+            original_language?: string;
+            original_title?: string;
+            /** @description What a person set; a refresh leaves it alone */
+            overrides: components["schemas"]["MediaOverrides"];
+            overview?: string;
+            poster_url?: string;
+            /** @description Where the details are from */
+            provider: string;
+            /** @description Absent: no source has one */
+            rating?: components["schemas"]["GuideRating"];
+            /** @description Empty: no source has one, which is not a rating of zero */
+            ratings: components["schemas"]["GuideRating"][] | null;
+            /** Format: date-time */
+            refreshed_at: string;
+            released_on?: string;
+            /** Format: int64 */
+            runtime_minutes?: number;
+            seasons: components["schemas"]["MediaSeason"][] | null;
+            status?: string;
+            tagline?: string;
+            title: string;
+            /** @description Other titles it is known by */
+            titles: string[] | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            year?: number;
+        };
+        MediaCandidate: {
+            /** Format: double */
+            confidence: number;
+            /** @description Each keeps it from being accepted without a person */
+            conflicts: string[] | null;
+            evidence: components["schemas"]["MediaEvidence"][] | null;
+            external_id: string;
+            /** @enum {string} */
+            kind: "movie" | "series";
+            original_title?: string;
+            overview?: string;
+            poster_url?: string;
+            provider: string;
+            rejected?: boolean;
+            title: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        MediaCredit: {
+            character?: string;
+            image_url?: string;
+            name: string;
+            /** Format: int64 */
+            person_id: number;
+            /** @enum {string} */
+            role: "actor" | "director" | "writer" | "creator" | "producer";
+        };
+        MediaDecision: {
+            /**
+             * @description set: it is this one. reject: it is not the one that was found; look no further. ignore: it needs none. reset: forget all that and look again
+             * @enum {string}
+             */
+            action: "set" | "reject" | "ignore" | "reset";
+            /** Format: int64 */
+            airing_id?: number;
+            external_id?: string;
+            /** @enum {string} */
+            kind?: "movie" | "series";
+            /**
+             * Format: int64
+             * @description For set: an entry of the catalogue instead
+             */
+            media_id?: number;
+            /**
+             * @description For set: whose number external_id is
+             * @enum {string}
+             */
+            provider?: "tmdb" | "tvdb";
+            /**
+             * @description What it is for: airing, one broadcast (needs airing_id); channel, this programme on one channel (needs airing_id); listing, the programme everywhere at this provider; equivalent, also programmes of the same title and category at other providers. Default: listing
+             * @enum {string}
+             */
+            scope?: "airing" | "channel" | "listing" | "equivalent";
+        };
+        MediaEntry: {
+            /**
+             * Format: int64
+             * @description In the time asked for
+             */
+            airings: number;
+            anime?: boolean;
+            /** @description Where that is */
+            channel?: components["schemas"]["ChannelsRef"];
+            genres: string[] | null;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "movie" | "series";
+            /**
+             * Format: date-time
+             * @description Its first airing in the time asked for
+             */
+            next_at?: string;
+            original_title?: string;
+            overview?: string;
+            poster_url?: string;
+            /** @description Absent: no source has one */
+            rating?: components["schemas"]["GuideRating"];
+            title: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        MediaEpisode: {
+            air_date?: string;
+            /**
+             * Format: int64
+             * @description How often it was scheduled on the tracked channels
+             */
+            airings: number;
+            image_url?: string;
+            /** Format: int64 */
+            number: number;
+            overview?: string;
+            /** Format: int64 */
+            runtime_minutes?: number;
+            /** Format: int64 */
+            season: number;
+            title?: string;
+        };
+        MediaEpisodes: {
+            items: components["schemas"]["MediaEpisode"][] | null;
+            /** @description false: the episodes are being fetched; ask again in a moment */
+            ready: boolean;
+        };
+        MediaEvidence: {
+            detail: string;
+            /** @description Such as title, original_title, year, director, actors or country */
+            signal: string;
+            /**
+             * Format: double
+             * @description What it adds to the confidence
+             */
+            weight: number;
+        };
+        MediaExternalID: {
+            /** @description The same number of a movie and of a series are different entries */
+            entity: string;
+            namespace: string;
+            value: string;
+        };
+        MediaListing: {
+            /** Format: int64 */
+            airings: number;
+            candidates: components["schemas"]["MediaCandidate"][] | null;
+            category: string;
+            /** Format: double */
+            confidence: number;
+            /** Format: date-time */
+            decided_at?: string;
+            /** @description Entity tag of this version: send it as If-Match when updating */
+            etag?: string;
+            evidence: components["schemas"]["MediaEvidence"][] | null;
+            /** Format: int64 */
+            id: number;
+            /** @description The metadata provider that identified it */
+            matched_with?: string;
+            media?: components["schemas"]["GuideMediaRef"];
+            /**
+             * Format: date-time
+             * @description Its next airing
+             */
+            next_at?: string;
+            /** @description As the broadcaster's own database says */
+            original_title?: string;
+            /** @description Why it is still waiting */
+            problem?: string;
+            /** @description The broadcast provider */
+            provider: string;
+            /** @enum {string} */
+            status: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+            title: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            year?: number;
+        };
+        MediaMusicMatch: {
+            album?: string;
+            artwork_url?: string;
+            /** Format: double */
+            confidence: number;
+            country?: string;
+            evidence: components["schemas"]["MediaEvidence"][] | null;
+            /** @description In MusicBrainz: a recording or an artist */
+            external_id?: string;
+            isrc?: string;
+            /** Format: int64 */
+            length_ms?: number;
+            name?: string;
+            released_on?: string;
+            /** @enum {string} */
+            status: "pending" | "unmatched" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+        };
+        MediaOverrides: {
+            overview?: string;
+            /** @description Of TMDB, TheTVDB or the Cover Art Archive */
+            poster_url?: string;
+            title?: string;
+            /** Format: int64 */
+            year?: number;
+        };
+        MediaPart: {
+            character?: string;
+            media: components["schemas"]["GuideMediaRef"];
+            /**
+             * Format: date-time
+             * @description The next airing
+             */
+            next_at?: string;
+            role: string;
+        };
+        MediaPerson: {
+            /** Format: int64 */
+            id: number;
+            image_url?: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Films and series of the catalogue with a part
+             */
+            titles: number;
+        };
+        MediaPersonDetail: {
+            /** Format: int64 */
+            id: number;
+            image_url?: string;
+            name: string;
+            parts: components["schemas"]["MediaPart"][] | null;
+            /**
+             * Format: int64
+             * @description Films and series of the catalogue with a part
+             */
+            titles: number;
+        };
+        MediaQueue: {
+            /** @description The latest that were given up */
+            failed: components["schemas"]["MediaQueueFailure"][] | null;
+            /** @description Entries of the catalogue by kind */
+            media: {
+                [key: string]: number;
+            };
+            /** @description Tracks by the state of their match */
+            music: {
+                [key: string]: number;
+            };
+            /** @description Films and series among the programmes, by the state of their match */
+            statuses: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description Music tracks in all
+             */
+            tracks: number;
+            waiting: components["schemas"]["MediaQueueCount"][] | null;
+        };
+        MediaQueueCount: {
+            /** Format: int64 */
+            count: number;
+            /** @description Why some of it is waiting */
+            error?: string;
+            /** @enum {string} */
+            kind: "listing" | "media" | "season" | "artist" | "track";
+            /** Format: date-time */
+            next_at: string;
+        };
+        MediaQueueFailure: {
+            error: string;
+            kind: string;
+            subject: string;
+        };
+        MediaSeason: {
+            air_date?: string;
+            /** Format: int64 */
+            episodes?: number;
+            name?: string;
+            /**
+             * Format: int64
+             * @description 0: specials
+             */
+            number: number;
+            overview?: string;
+            poster_url?: string;
+        };
+        MediaValues: {
+            /**
+             * Format: double
+             * @description The least confidence to accept a match without asking
+             */
+            accept: number;
+            /** @description Provider types for the details of anime, once a series is known to be one */
+            anime: string[] | null;
+            /** @description Provider types to ask about artists */
+            artists: string[] | null;
+            /** @description Provider types whose pictures are used */
+            artwork: string[] | null;
+            /** @description Languages of titles and texts such as lt-LT, the first one first */
+            languages: string[] | null;
+            /** @description Provider types to ask about films, the first one first; empty: none */
+            movies: string[] | null;
+            /** @description Provider types whose credits are kept */
+            people: string[] | null;
+            /** @description Provider types to ask about tracks */
+            recordings: string[] | null;
+            /**
+             * Format: int64
+             * @description How long details of what is still scheduled are good for
+             */
+            refresh_days: number;
+            /**
+             * Format: int64
+             * @description When to ask again about what was not found
+             */
+            retry_days: number;
+            /**
+             * Format: double
+             * @description How far the best match must be ahead of the next
+             */
+            separation: number;
+            /** @description Provider types to ask about series */
+            series: string[] | null;
+        };
+        PageAiring: {
+            items: components["schemas"]["GuideAiring"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
         };
         PageArtist: {
             items: components["schemas"]["RadioArtist"][] | null;
@@ -2176,13 +3532,33 @@ export interface components {
             /** @description Cursor of the next page; absent on the last page */
             next_cursor?: string;
         };
+        PageEntry: {
+            items: components["schemas"]["MediaEntry"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
+        PageListing: {
+            items: components["schemas"]["MediaListing"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
         PageMCPCall: {
             items: components["schemas"]["HttpapiMCPCall"][] | null;
             /** @description Cursor of the next page; absent on the last page */
             next_cursor?: string;
         };
+        PageMatch: {
+            items: components["schemas"]["WatchMatch"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
         PagePlayback: {
             items: components["schemas"]["RadioPlayback"][] | null;
+            /** @description Cursor of the next page; absent on the last page */
+            next_cursor?: string;
+        };
+        PageRevision: {
+            items: components["schemas"]["GuideRevision"][] | null;
             /** @description Cursor of the next page; absent on the last page */
             next_cursor?: string;
         };
@@ -2754,6 +4130,16 @@ export interface components {
              * @description The log of MCP tool calls; 0: keep forever
              */
             mcp_days: number;
+            /**
+             * Format: int64
+             * @description Every single answer of a radio station; playbacks stay. 0: keep forever
+             */
+            observations_days: number;
+            /**
+             * Format: int64
+             * @description How television schedules changed; the schedules stay. 0: keep forever
+             */
+            schedule_changes_days: number;
         };
         SettingsWebhooksValues: {
             /** @description Allow http:// addresses, not only https:// */
@@ -2905,6 +4291,125 @@ export interface components {
             database: components["schemas"]["ReportDatabaseStruct"];
             disk: components["schemas"]["ReportDiskStruct"];
         };
+        "Try-watchlistRequest": {
+            rule: components["schemas"]["WatchRule"];
+        };
+        WatchCondition: {
+            /**
+             * @description media: the ID of a film or series. rating: of 10. time: local, such as 18:00-23:30. weekday: 1 is Monday. tag: of the channel. artist and track: for radio
+             * @enum {string}
+             */
+            field: "title" | "category" | "genre" | "person" | "media" | "rating" | "year" | "live" | "premiere" | "time" | "weekday" | "tag" | "artist" | "track";
+            /** @description The opposite */
+            not?: boolean;
+            /**
+             * @description Default: is
+             * @enum {string}
+             */
+            op?: "is" | "contains" | "at_least" | "at_most";
+            /** @description Any of these; none for live and premiere */
+            values?: string[] | null;
+        };
+        WatchInput: {
+            enabled: boolean;
+            name: string;
+            rule: components["schemas"]["WatchRule"];
+            /** @description Unique; default: from the name */
+            slug?: string;
+        };
+        WatchMatch: {
+            airing?: components["schemas"]["GuideAiring"];
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            matched_at: string;
+            playback?: components["schemas"]["RadioPlayback"];
+            reminders: components["schemas"]["WatchReminder"][] | null;
+            /**
+             * @description withdrawn: it was moved or changed and no longer matches
+             * @enum {string}
+             */
+            state: "matched" | "pending_metadata" | "withdrawn";
+            watchlist: components["schemas"]["WatchRef"];
+        };
+        WatchRef: {
+            id: string;
+            name: string;
+            slug: string;
+        };
+        WatchReminder: {
+            /** Format: date-time */
+            due_at: string;
+            /** Format: int64 */
+            lead_minutes: number;
+            /** @enum {string} */
+            state: "waiting" | "sent" | "missed" | "obsolete";
+        };
+        WatchRule: {
+            /** @description Only these channels, by slug or ID; empty: every one */
+            channels?: string[] | null;
+            conditions: components["schemas"]["WatchCondition"][] | null;
+            /**
+             * Format: int64
+             * @description After a match, stay quiet about the same programme or track this long
+             */
+            cooldown_minutes?: number;
+            /** @description Television: remind this long before the start, such as 60 and 10 */
+            lead_minutes?: number[] | null;
+            /**
+             * @description Whether all conditions must hold, or one is enough. Default: all
+             * @enum {string}
+             */
+            match?: "all" | "any";
+            /** @enum {string} */
+            target: "television" | "radio";
+        };
+        WatchTrial: {
+            /** @description The first that match */
+            airings: components["schemas"]["GuideAiring"][] | null;
+            /**
+             * Format: int64
+             * @description Airings to come, or tracks played in the last 7 days
+             */
+            considered: number;
+            /**
+             * Format: int64
+             * @description Nobody can say: no source knows what the rule asks for
+             */
+            insufficient_information: number;
+            /** Format: int64 */
+            matched: number;
+            /** Format: int64 */
+            pending_metadata: number;
+            playbacks: components["schemas"]["RadioPlayback"][] | null;
+        };
+        Watchlist: {
+            /** Format: date-time */
+            created_at: string;
+            enabled: boolean;
+            /** @description Entity tag of this version: send it as If-Match when updating */
+            etag?: string;
+            id: string;
+            /** Format: date-time */
+            last_match_at?: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Airings that may match once their metadata is known
+             */
+            pending: number;
+            rule: components["schemas"]["WatchRule"];
+            slug: string;
+            /**
+             * Format: int64
+             * @description Matched airings that are still to come
+             */
+            upcoming: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            version: number;
+        };
         WebapiConfirmation: {
             me?: components["schemas"]["WebapiMe"];
             recovery_codes: string[] | null;
@@ -3022,6 +4527,100 @@ export interface operations {
             };
         };
     };
+    "list-airings": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later */
+                from?: string;
+                /** @description Starts before; the same forms as from */
+                to?: string;
+                /** @description Time zone of dates; default: the channel's */
+                tz?: string;
+                /** @description Words of the title, also of its original or translated title; accents do not matter */
+                q?: string;
+                category?: "movie" | "series" | "news" | "sports" | "documentary" | "entertainment" | "music" | "children" | "off_air" | "unknown";
+                genre?: string;
+                /** @description Airings of one film or series */
+                media_id?: number;
+                /** @description Airings with one person in the credits */
+                person_id?: number;
+                /** @description Airings of one programme */
+                listing_id?: number;
+                /** @description Whether the film or series is known */
+                matched?: "true" | "false";
+                match?: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+                /** @description Of 10. Leaves out what has no rating */
+                min_rating?: number;
+                year?: number;
+                live?: boolean;
+                premiere?: boolean;
+                /** @description Also what left the schedule */
+                include_removed?: boolean;
+                order?: "soonest" | "latest";
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAiring"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-airing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "list-artists": {
         parameters: {
             query?: {
@@ -3086,6 +4685,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RadioArtist"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-artwork": {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -4023,6 +5651,64 @@ export interface operations {
             };
         };
     };
+    "export-airings": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later */
+                from?: string;
+                /** @description Starts before; the same forms as from */
+                to?: string;
+                /** @description Time zone of dates; default: the channel's */
+                tz?: string;
+                /** @description Words of the title, also of its original or translated title; accents do not matter */
+                q?: string;
+                category?: "movie" | "series" | "news" | "sports" | "documentary" | "entertainment" | "music" | "children" | "off_air" | "unknown";
+                genre?: string;
+                /** @description Airings of one film or series */
+                media_id?: number;
+                /** @description Airings with one person in the credits */
+                person_id?: number;
+                /** @description Airings of one programme */
+                listing_id?: number;
+                /** @description Whether the film or series is known */
+                matched?: "true" | "false";
+                match?: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+                /** @description Of 10. Leaves out what has no rating */
+                min_rating?: number;
+                year?: number;
+                live?: boolean;
+                premiere?: boolean;
+                /** @description Also what left the schedule */
+                include_removed?: boolean;
+                order?: "soonest" | "latest";
+                format?: "csv" | "json";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "export-playbacks": {
         parameters: {
             query?: {
@@ -4084,6 +5770,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpapiFeatures"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListStringBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-schedule-coverage": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Default: two weeks ago */
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListDayStatusBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-tv-grid": {
+        parameters: {
+            query: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Only channels with this tag */
+                tag?: string;
+                /** @description Only favorite channels */
+                favorites?: boolean;
+                from: string;
+                /** @description At most three days after from */
+                to: string;
+                category?: "movie" | "series" | "news" | "sports" | "documentary" | "entertainment" | "music" | "children" | "off_air" | "unknown";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideGrid"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-tv-now": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Only channels with this tag */
+                tag?: string;
+                /** @description Only favorite channels */
+                favorites?: boolean;
+                /** @description A time with its offset; default: now */
+                at?: string;
+                /** @description How many following programmes */
+                next?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListNowNextBody"];
                 };
             };
             /** @description Error */
@@ -4186,6 +6016,111 @@ export interface operations {
             };
         };
     };
+    "list-matches": {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                status?: "unmatched" | "pending" | "automatic" | "ambiguous" | "manual" | "rejected" | "ignored" | "failed";
+                q?: string;
+                category?: "movie" | "series" | "documentary" | "entertainment" | "children" | "unknown";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageListing"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaListing"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "decide-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaListing"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "list-mcp-activity": {
         parameters: {
             query?: {
@@ -4252,6 +6187,351 @@ export interface operations {
             };
         };
     };
+    "list-media": {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                kind?: "movie" | "series";
+                /** @description Words of a title in any language */
+                q?: string;
+                genre?: string;
+                year?: number;
+                /** @description Of 10. Leaves out what has no rating */
+                min_rating?: number;
+                person_id?: number;
+                /** @description When it is scheduled; tonight is 18:00 to 02:00 */
+                when?: "upcoming" | "today" | "tonight" | "week" | "any";
+                tz?: string;
+                sort?: "soonest" | "rating" | "title" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEntry"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "override-media": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaOverrides"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "refresh-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                season: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaEpisodes"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "backfill-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Backfill-metadataRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-metadata-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaQueue"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "find-candidates": {
+        parameters: {
+            query: {
+                q: string;
+                kind: "movie" | "series";
+                year?: number;
+                /** @description Default: the first one set up */
+                provider?: "tmdb" | "tvdb";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCandidateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-music-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "track" | "artist";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaMusicMatch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "decide-music-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "track" | "artist";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decide-music-matchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaMusicMatch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-now-playing": {
         parameters: {
             query?: {
@@ -4271,6 +6551,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListNowPlayingBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "search-people": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPersonBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaPersonDetail"];
                 };
             };
             /** @description Error */
@@ -4847,6 +7189,114 @@ export interface operations {
             };
         };
     };
+    "list-schedule-changes": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                /** @description Noticed since: a local date, or a time with its offset */
+                from?: string;
+                to?: string;
+                tz?: string;
+                kind?: "rescheduled" | "updated" | "removed" | "restored";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRevision"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-settings-collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideValues"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-settings-collection": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideValues"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideValues"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-settings-general": {
         parameters: {
             query?: never;
@@ -4968,6 +7418,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsMCPValues"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-settings-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaValues"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-settings-metadata": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaValues"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaValues"];
                 };
             };
             /** @description Error */
@@ -5453,6 +7970,43 @@ export interface operations {
             };
         };
     };
+    "get-tv-stats": {
+        parameters: {
+            query?: {
+                /** @description Channels by slug or ID; leave out for every one */
+                channel?: string[] | null;
+                /** @description A local date, or a time with its offset; default: the last 7 days */
+                from?: string;
+                /** @description Not included */
+                to?: string;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideTelevision"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
     "get-storage": {
         parameters: {
             query?: never;
@@ -5895,6 +8449,241 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BuildinfoInfo"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-watchlist-matches": {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from the next_cursor of a previous page */
+                cursor?: string;
+                /** @description Maximum number of items */
+                limit?: number;
+                /** @description ID or slug */
+                watchlist?: string;
+                state?: "matched" | "pending_metadata" | "withdrawn";
+                /** @description Only what has not started */
+                upcoming?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMatch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListWatchlistBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "create-watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "try-watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Try-watchlistRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchTrial"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-watchlist": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "delete-watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

@@ -124,6 +124,27 @@ components:
         - ok
         - events
       type: object
+    Backfill-metadataRequest:
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - listing
+            - track
+            - artist
+          type: string
+      required:
+        - kind
+      type: object
+    BodyStruct { Queued int64 "json:\"queued\"" }Body:
+      additionalProperties: false
+      properties:
+        queued:
+          format: int64
+          type: integer
+      required:
+        - queued
+      type: object
     BuildinfoInfo:
       additionalProperties: false
       properties:
@@ -472,6 +493,666 @@ components:
         - status
         - last_error
         - failures
+      type: object
+    Decide-music-matchRequest:
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+            - accept
+            - reject
+            - ignore
+            - reset
+          type: string
+      required:
+        - action
+      type: object
+    GuideAiring:
+      additionalProperties: false
+      properties:
+        age_rating:
+          type: string
+        category:
+          enum:
+            - movie
+            - series
+            - news
+            - sports
+            - documentary
+            - entertainment
+            - music
+            - children
+            - off_air
+            - unknown
+          type: string
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        description:
+          type: string
+        end_at:
+          format: date-time
+          type: string
+        episode:
+          format: int64
+          type: integer
+        episode_name:
+          type: string
+        genre:
+          type: string
+        id:
+          format: int64
+          type: integer
+        listing_id:
+          description: The same for every airing of one programme
+          format: int64
+          type: integer
+        live:
+          type: boolean
+        match:
+          description: Whether its film or series is known
+          enum:
+            - unmatched
+            - pending
+            - automatic
+            - ambiguous
+            - manual
+            - rejected
+            - ignored
+            - failed
+          type: string
+        media:
+          $ref: "#/components/schemas/GuideMediaRef"
+        premiere:
+          type: boolean
+        removed:
+          description: No longer in the schedule
+          type: boolean
+        repeat:
+          type: boolean
+        revision:
+          description: "1: never changed since it was first seen"
+          format: int64
+          type: integer
+        season:
+          description: The broadcaster's numbering
+          format: int64
+          type: integer
+        source_title:
+          description: As the broadcaster wrote it, when that differs
+          type: string
+        start_at:
+          format: date-time
+          type: string
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - id
+        - channel
+        - listing_id
+        - title
+        - start_at
+        - end_at
+        - category
+        - revision
+        - match
+      type: object
+    GuideChange:
+      additionalProperties: false
+      properties:
+        after:
+          type: string
+        before:
+          type: string
+        field:
+          type: string
+      required:
+        - field
+        - before
+        - after
+      type: object
+    GuideChannelStats:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        changes:
+          description: Schedule changes noticed in the period
+          format: int64
+          type: integer
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        hours:
+          format: double
+          type: number
+        programs:
+          description: Different programmes
+          format: int64
+          type: integer
+        shares:
+          items:
+            $ref: "#/components/schemas/GuideShare"
+          type:
+            - array
+            - "null"
+      required:
+        - channel
+        - airings
+        - hours
+        - programs
+        - changes
+        - shares
+      type: object
+    GuideDayStatus:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        attempted_at:
+          format: date-time
+          type: string
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        collected_at:
+          description: "Absent: never"
+          format: date-time
+          type: string
+        day:
+          type: string
+        error:
+          type: string
+      required:
+        - channel
+        - day
+        - attempted_at
+        - airings
+      type: object
+    GuideDetail:
+      additionalProperties: false
+      properties:
+        actors:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        age_rating:
+          type: string
+        category:
+          enum:
+            - movie
+            - series
+            - news
+            - sports
+            - documentary
+            - entertainment
+            - music
+            - children
+            - off_air
+            - unknown
+          type: string
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        countries:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        description:
+          type: string
+        directors:
+          description: As the broadcaster says
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        end_at:
+          format: date-time
+          type: string
+        episode:
+          format: int64
+          type: integer
+        episode_name:
+          type: string
+        first_seen_at:
+          format: date-time
+          type: string
+        genre:
+          type: string
+        id:
+          format: int64
+          type: integer
+        last_seen_at:
+          format: date-time
+          type: string
+        listing_id:
+          description: The same for every airing of one programme
+          format: int64
+          type: integer
+        live:
+          type: boolean
+        match:
+          description: Whether its film or series is known
+          enum:
+            - unmatched
+            - pending
+            - automatic
+            - ambiguous
+            - manual
+            - rejected
+            - ignored
+            - failed
+          type: string
+        media:
+          $ref: "#/components/schemas/GuideMediaRef"
+        others:
+          description: Other airings of the same programme or film, the nearest first
+          items:
+            $ref: "#/components/schemas/GuideAiring"
+          type:
+            - array
+            - "null"
+        premiere:
+          type: boolean
+        removed:
+          description: No longer in the schedule
+          type: boolean
+        repeat:
+          type: boolean
+        revision:
+          description: "1: never changed since it was first seen"
+          format: int64
+          type: integer
+        revisions:
+          items:
+            $ref: "#/components/schemas/GuideRevision"
+          type:
+            - array
+            - "null"
+        season:
+          description: The broadcaster's numbering
+          format: int64
+          type: integer
+        source_title:
+          description: As the broadcaster wrote it, when that differs
+          type: string
+        start_at:
+          format: date-time
+          type: string
+        title:
+          type: string
+        url:
+          description: The provider's page
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - countries
+        - directors
+        - actors
+        - first_seen_at
+        - last_seen_at
+        - revisions
+        - others
+        - id
+        - channel
+        - listing_id
+        - title
+        - start_at
+        - end_at
+        - category
+        - revision
+        - match
+      type: object
+    GuideGrid:
+      additionalProperties: false
+      properties:
+        from:
+          format: date-time
+          type: string
+        rows:
+          items:
+            $ref: "#/components/schemas/GuideRow"
+          type:
+            - array
+            - "null"
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - rows
+      type: object
+    GuideMediaRef:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          type: integer
+        kind:
+          enum:
+            - movie
+            - series
+          type: string
+        original_title:
+          type: string
+        poster_url:
+          type: string
+        rating:
+          $ref: "#/components/schemas/GuideRating"
+          description: "Absent: no source has one"
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - id
+        - kind
+        - title
+      type: object
+    GuideNowNext:
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        favorite:
+          type: boolean
+        next:
+          items:
+            $ref: "#/components/schemas/GuideAiring"
+          type:
+            - array
+            - "null"
+        now:
+          $ref: "#/components/schemas/GuideAiring"
+          description: Scheduled at that moment; whether it was really on is not known
+        status:
+          enum:
+            - "off"
+            - waiting
+            - current
+            - stale
+            - failing
+          type: string
+        updated_at:
+          description: When the schedule was last fetched
+          format: date-time
+          type: string
+      required:
+        - channel
+        - favorite
+        - next
+        - status
+      type: object
+    GuideRating:
+      additionalProperties: false
+      properties:
+        scale:
+          format: double
+          type: number
+        source:
+          description: Such as tmdb or tvdb. Scores of different sources do not compare
+          type: string
+        value:
+          format: double
+          type: number
+        votes:
+          format: int64
+          type: integer
+      required:
+        - source
+        - value
+        - scale
+      type: object
+    GuideRepeated:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        category:
+          type: string
+        channels:
+          format: int64
+          type: integer
+        hours:
+          format: double
+          type: number
+        listing_id:
+          format: int64
+          type: integer
+        media:
+          $ref: "#/components/schemas/GuideMediaRef"
+        title:
+          type: string
+      required:
+        - listing_id
+        - title
+        - category
+        - airings
+        - channels
+        - hours
+      type: object
+    GuideRevision:
+      additionalProperties: false
+      properties:
+        airing:
+          $ref: "#/components/schemas/GuideAiring"
+        changes:
+          items:
+            $ref: "#/components/schemas/GuideChange"
+          type:
+            - array
+            - "null"
+        detected_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          type: integer
+        kind:
+          enum:
+            - rescheduled
+            - updated
+            - removed
+            - restored
+          type: string
+      required:
+        - id
+        - detected_at
+        - kind
+        - changes
+      type: object
+    GuideRow:
+      additionalProperties: false
+      properties:
+        airings:
+          items:
+            $ref: "#/components/schemas/GuideAiring"
+          type:
+            - array
+            - "null"
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+        favorite:
+          type: boolean
+        status:
+          enum:
+            - "off"
+            - waiting
+            - current
+            - stale
+            - failing
+          type: string
+        updated_at:
+          description: When the schedule was last fetched
+          format: date-time
+          type: string
+      required:
+        - channel
+        - favorite
+        - airings
+        - status
+      type: object
+    GuideShare:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        category:
+          type: string
+        hours:
+          format: double
+          type: number
+      required:
+        - category
+        - airings
+        - hours
+      type: object
+    GuideTelevision:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        categories:
+          items:
+            $ref: "#/components/schemas/GuideShare"
+          type:
+            - array
+            - "null"
+        channels:
+          items:
+            $ref: "#/components/schemas/GuideChannelStats"
+          type:
+            - array
+            - "null"
+        days_missing:
+          description: Days of channels in the period without a collected schedule
+          format: int64
+          type: integer
+        from:
+          format: date-time
+          type: string
+        hourly:
+          description: Films and series by local hour of the start
+          items:
+            format: double
+            type: number
+          maxItems: 24
+          minItems: 24
+          type:
+            - array
+            - "null"
+        hours:
+          format: double
+          type: number
+        matchable:
+          description: Airings of films and series
+          format: int64
+          type: integer
+        matched:
+          description: Airings of films and series whose identity is known
+          format: int64
+          type: integer
+        most_aired:
+          items:
+            $ref: "#/components/schemas/GuideRepeated"
+          type:
+            - array
+            - "null"
+        movies:
+          description: Different films, as far as they were recognized
+          format: int64
+          type: integer
+        programs:
+          format: int64
+          type: integer
+        timezone:
+          type: string
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - timezone
+        - airings
+        - hours
+        - programs
+        - movies
+        - matched
+        - matchable
+        - categories
+        - channels
+        - most_aired
+        - hourly
+        - days_missing
+      type: object
+    GuideValues:
+      additionalProperties: false
+      properties:
+        announce:
+          description: For which channels to publish that a programme is about to start, starts and ends
+          enum:
+            - "off"
+            - favorites
+            - all
+          type: string
+        future_days:
+          description: Days ahead to keep up to date, as far as the provider has them
+          format: int64
+          maximum: 30
+          minimum: 0
+          type: integer
+        later_hours:
+          description: How often to refresh later days
+          format: int64
+          maximum: 168
+          minimum: 1
+          type: integer
+        past_days:
+          description: Days back to fetch once for a channel, as far as the provider has them
+          format: int64
+          maximum: 30
+          minimum: 0
+          type: integer
+        soon_minutes:
+          description: How long before the start a programme counts as starting soon
+          format: int64
+          maximum: 120
+          minimum: 1
+          type: integer
+        today_minutes:
+          description: How often to refresh today
+          format: int64
+          maximum: 1440
+          minimum: 15
+          type: integer
+        tomorrow_minutes:
+          description: How often to refresh tomorrow
+          format: int64
+          maximum: 2880
+          minimum: 15
+          type: integer
+      required:
+        - past_days
+        - future_days
+        - today_minutes
+        - tomorrow_minutes
+        - later_hours
+        - announce
+        - soon_minutes
       type: object
     HealthCheckResult:
       additionalProperties: false
@@ -1079,12 +1760,36 @@ components:
         - created_at
         - updated_at
       type: object
+    ListCandidateBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MediaCandidate"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListChannelBody:
       additionalProperties: false
       properties:
         items:
           items:
             $ref: "#/components/schemas/ChannelsChannel"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListDayStatusBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/GuideDayStatus"
           type:
             - array
             - "null"
@@ -1127,12 +1832,36 @@ components:
       required:
         - items
       type: object
+    ListNowNextBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/GuideNowNext"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListNowPlayingBody:
       additionalProperties: false
       properties:
         items:
           items:
             $ref: "#/components/schemas/RadioNowPlaying"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListPersonBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MediaPerson"
           type:
             - array
             - "null"
@@ -1175,6 +1904,18 @@ components:
       required:
         - items
       type: object
+    ListStringBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListTypeBody:
       additionalProperties: false
       properties:
@@ -1199,6 +1940,18 @@ components:
       required:
         - items
       type: object
+    ListWatchlistBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Watchlist"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ListWebhookBody:
       additionalProperties: false
       properties:
@@ -1208,6 +1961,819 @@ components:
           type:
             - array
             - "null"
+      required:
+        - items
+      type: object
+    Media:
+      additionalProperties: false
+      properties:
+        anime:
+          type: boolean
+        backdrop_url:
+          type: string
+        certification:
+          type: string
+        companies:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        countries:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        credits:
+          items:
+            $ref: "#/components/schemas/MediaCredit"
+          type:
+            - array
+            - "null"
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        external_ids:
+          items:
+            $ref: "#/components/schemas/MediaExternalID"
+          type:
+            - array
+            - "null"
+        genres:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        id:
+          format: int64
+          type: integer
+        keywords:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        kind:
+          enum:
+            - movie
+            - series
+          type: string
+        original_language:
+          type: string
+        original_title:
+          type: string
+        overrides:
+          $ref: "#/components/schemas/MediaOverrides"
+          description: What a person set; a refresh leaves it alone
+        overview:
+          type: string
+        poster_url:
+          type: string
+        provider:
+          description: Where the details are from
+          type: string
+        rating:
+          $ref: "#/components/schemas/GuideRating"
+          description: "Absent: no source has one"
+        ratings:
+          description: "Empty: no source has one, which is not a rating of zero"
+          items:
+            $ref: "#/components/schemas/GuideRating"
+          type:
+            - array
+            - "null"
+        refreshed_at:
+          format: date-time
+          type: string
+        released_on:
+          type: string
+        runtime_minutes:
+          format: int64
+          type: integer
+        seasons:
+          items:
+            $ref: "#/components/schemas/MediaSeason"
+          type:
+            - array
+            - "null"
+        status:
+          type: string
+        tagline:
+          type: string
+        title:
+          type: string
+        titles:
+          description: Other titles it is known by
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        version:
+          format: int64
+          type: integer
+        year:
+          format: int64
+          type: integer
+      required:
+        - genres
+        - keywords
+        - countries
+        - companies
+        - ratings
+        - titles
+        - external_ids
+        - credits
+        - seasons
+        - provider
+        - refreshed_at
+        - overrides
+        - version
+        - id
+        - kind
+        - title
+      type: object
+    MediaCandidate:
+      additionalProperties: false
+      properties:
+        confidence:
+          format: double
+          type: number
+        conflicts:
+          description: Each keeps it from being accepted without a person
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        evidence:
+          items:
+            $ref: "#/components/schemas/MediaEvidence"
+          type:
+            - array
+            - "null"
+        external_id:
+          type: string
+        kind:
+          enum:
+            - movie
+            - series
+          type: string
+        original_title:
+          type: string
+        overview:
+          type: string
+        poster_url:
+          type: string
+        provider:
+          type: string
+        rejected:
+          type: boolean
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - provider
+        - kind
+        - external_id
+        - title
+        - confidence
+        - evidence
+        - conflicts
+      type: object
+    MediaCredit:
+      additionalProperties: false
+      properties:
+        character:
+          type: string
+        image_url:
+          type: string
+        name:
+          type: string
+        person_id:
+          format: int64
+          type: integer
+        role:
+          enum:
+            - actor
+            - director
+            - writer
+            - creator
+            - producer
+          type: string
+      required:
+        - person_id
+        - name
+        - role
+      type: object
+    MediaDecision:
+      additionalProperties: false
+      properties:
+        action:
+          description: "set: it is this one. reject: it is not the one that was found; look no further. ignore: it needs none. reset: forget all that and look again"
+          enum:
+            - set
+            - reject
+            - ignore
+            - reset
+          type: string
+        airing_id:
+          format: int64
+          type: integer
+        external_id:
+          maxLength: 30
+          pattern: ^[0-9]*$
+          type: string
+        kind:
+          enum:
+            - movie
+            - series
+          type: string
+        media_id:
+          description: "For set: an entry of the catalogue instead"
+          format: int64
+          type: integer
+        provider:
+          description: "For set: whose number external_id is"
+          enum:
+            - tmdb
+            - tvdb
+          type: string
+        scope:
+          description: "What it is for: airing, one broadcast (needs airing_id); channel, this programme on one channel (needs airing_id); listing, the programme everywhere at this provider; equivalent, also programmes of the same title and category at other providers. Default: listing"
+          enum:
+            - airing
+            - channel
+            - listing
+            - equivalent
+          type: string
+      required:
+        - action
+      type: object
+    MediaEntry:
+      additionalProperties: false
+      properties:
+        airings:
+          description: In the time asked for
+          format: int64
+          type: integer
+        anime:
+          type: boolean
+        channel:
+          $ref: "#/components/schemas/ChannelsRef"
+          description: Where that is
+        genres:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        id:
+          format: int64
+          type: integer
+        kind:
+          enum:
+            - movie
+            - series
+          type: string
+        next_at:
+          description: Its first airing in the time asked for
+          format: date-time
+          type: string
+        original_title:
+          type: string
+        overview:
+          type: string
+        poster_url:
+          type: string
+        rating:
+          $ref: "#/components/schemas/GuideRating"
+          description: "Absent: no source has one"
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - genres
+        - airings
+        - id
+        - kind
+        - title
+      type: object
+    MediaEpisode:
+      additionalProperties: false
+      properties:
+        air_date:
+          type: string
+        airings:
+          description: How often it was scheduled on the tracked channels
+          format: int64
+          type: integer
+        image_url:
+          type: string
+        number:
+          format: int64
+          type: integer
+        overview:
+          type: string
+        runtime_minutes:
+          format: int64
+          type: integer
+        season:
+          format: int64
+          type: integer
+        title:
+          type: string
+      required:
+        - season
+        - number
+        - airings
+      type: object
+    MediaEpisodes:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MediaEpisode"
+          type:
+            - array
+            - "null"
+        ready:
+          description: "false: the episodes are being fetched; ask again in a moment"
+          type: boolean
+      required:
+        - items
+        - ready
+      type: object
+    MediaEvidence:
+      additionalProperties: false
+      properties:
+        detail:
+          type: string
+        signal:
+          description: Such as title, original_title, year, director, actors or country
+          type: string
+        weight:
+          description: What it adds to the confidence
+          format: double
+          type: number
+      required:
+        - signal
+        - detail
+        - weight
+      type: object
+    MediaExternalID:
+      additionalProperties: false
+      properties:
+        entity:
+          description: The same number of a movie and of a series are different entries
+          type: string
+        namespace:
+          type: string
+        value:
+          type: string
+      required:
+        - namespace
+        - entity
+        - value
+      type: object
+    MediaListing:
+      additionalProperties: false
+      properties:
+        airings:
+          format: int64
+          type: integer
+        candidates:
+          items:
+            $ref: "#/components/schemas/MediaCandidate"
+          type:
+            - array
+            - "null"
+        category:
+          type: string
+        confidence:
+          format: double
+          type: number
+        decided_at:
+          format: date-time
+          type: string
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        evidence:
+          items:
+            $ref: "#/components/schemas/MediaEvidence"
+          type:
+            - array
+            - "null"
+        id:
+          format: int64
+          type: integer
+        matched_with:
+          description: The metadata provider that identified it
+          type: string
+        media:
+          $ref: "#/components/schemas/GuideMediaRef"
+        next_at:
+          description: Its next airing
+          format: date-time
+          type: string
+        original_title:
+          description: As the broadcaster's own database says
+          type: string
+        problem:
+          description: Why it is still waiting
+          type: string
+        provider:
+          description: The broadcast provider
+          type: string
+        status:
+          enum:
+            - unmatched
+            - pending
+            - automatic
+            - ambiguous
+            - manual
+            - rejected
+            - ignored
+            - failed
+          type: string
+        title:
+          type: string
+        version:
+          format: int64
+          type: integer
+        year:
+          format: int64
+          type: integer
+      required:
+        - id
+        - title
+        - category
+        - provider
+        - status
+        - confidence
+        - evidence
+        - airings
+        - candidates
+        - version
+      type: object
+    MediaMusicMatch:
+      additionalProperties: false
+      properties:
+        album:
+          type: string
+        artwork_url:
+          type: string
+        confidence:
+          format: double
+          type: number
+        country:
+          type: string
+        evidence:
+          items:
+            $ref: "#/components/schemas/MediaEvidence"
+          type:
+            - array
+            - "null"
+        external_id:
+          description: "In MusicBrainz: a recording or an artist"
+          type: string
+        isrc:
+          type: string
+        length_ms:
+          format: int64
+          type: integer
+        name:
+          type: string
+        released_on:
+          type: string
+        status:
+          enum:
+            - pending
+            - unmatched
+            - automatic
+            - ambiguous
+            - manual
+            - rejected
+            - ignored
+            - failed
+          type: string
+      required:
+        - status
+        - confidence
+        - evidence
+      type: object
+    MediaOverrides:
+      additionalProperties: false
+      properties:
+        overview:
+          maxLength: 10000
+          type: string
+        poster_url:
+          description: Of TMDB, TheTVDB or the Cover Art Archive
+          maxLength: 1000
+          type: string
+        title:
+          maxLength: 500
+          type: string
+        year:
+          format: int64
+          maximum: 2200
+          minimum: 1870
+          type: integer
+      type: object
+    MediaPart:
+      additionalProperties: false
+      properties:
+        character:
+          type: string
+        media:
+          $ref: "#/components/schemas/GuideMediaRef"
+        next_at:
+          description: The next airing
+          format: date-time
+          type: string
+        role:
+          type: string
+      required:
+        - media
+        - role
+      type: object
+    MediaPerson:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          type: integer
+        image_url:
+          type: string
+        name:
+          type: string
+        titles:
+          description: Films and series of the catalogue with a part
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - titles
+      type: object
+    MediaPersonDetail:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          type: integer
+        image_url:
+          type: string
+        name:
+          type: string
+        parts:
+          items:
+            $ref: "#/components/schemas/MediaPart"
+          type:
+            - array
+            - "null"
+        titles:
+          description: Films and series of the catalogue with a part
+          format: int64
+          type: integer
+      required:
+        - parts
+        - id
+        - name
+        - titles
+      type: object
+    MediaQueue:
+      additionalProperties: false
+      properties:
+        failed:
+          description: The latest that were given up
+          items:
+            $ref: "#/components/schemas/MediaQueueFailure"
+          type:
+            - array
+            - "null"
+        media:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: Entries of the catalogue by kind
+          type: object
+        music:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: Tracks by the state of their match
+          type: object
+        statuses:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: Films and series among the programmes, by the state of their match
+          type: object
+        tracks:
+          description: Music tracks in all
+          format: int64
+          type: integer
+        waiting:
+          items:
+            $ref: "#/components/schemas/MediaQueueCount"
+          type:
+            - array
+            - "null"
+      required:
+        - waiting
+        - failed
+        - statuses
+        - media
+        - music
+        - tracks
+      type: object
+    MediaQueueCount:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        error:
+          description: Why some of it is waiting
+          type: string
+        kind:
+          enum:
+            - listing
+            - media
+            - season
+            - artist
+            - track
+          type: string
+        next_at:
+          format: date-time
+          type: string
+      required:
+        - kind
+        - count
+        - next_at
+      type: object
+    MediaQueueFailure:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        kind:
+          type: string
+        subject:
+          type: string
+      required:
+        - kind
+        - subject
+        - error
+      type: object
+    MediaSeason:
+      additionalProperties: false
+      properties:
+        air_date:
+          type: string
+        episodes:
+          format: int64
+          type: integer
+        name:
+          type: string
+        number:
+          description: "0: specials"
+          format: int64
+          type: integer
+        overview:
+          type: string
+        poster_url:
+          type: string
+      required:
+        - number
+      type: object
+    MediaValues:
+      additionalProperties: false
+      properties:
+        accept:
+          description: The least confidence to accept a match without asking
+          format: double
+          maximum: 1
+          minimum: 0.5
+          type: number
+        anime:
+          description: Provider types for the details of anime, once a series is known to be one
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        artists:
+          description: Provider types to ask about artists
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        artwork:
+          description: Provider types whose pictures are used
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        languages:
+          description: Languages of titles and texts such as lt-LT, the first one first
+          items:
+            type: string
+          maxItems: 5
+          minItems: 1
+          type:
+            - array
+            - "null"
+        movies:
+          description: "Provider types to ask about films, the first one first; empty: none"
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        people:
+          description: Provider types whose credits are kept
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        recordings:
+          description: Provider types to ask about tracks
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        refresh_days:
+          description: How long details of what is still scheduled are good for
+          format: int64
+          maximum: 365
+          minimum: 1
+          type: integer
+        retry_days:
+          description: When to ask again about what was not found
+          format: int64
+          maximum: 365
+          minimum: 1
+          type: integer
+        separation:
+          description: How far the best match must be ahead of the next
+          format: double
+          maximum: 0.5
+          minimum: 0
+          type: number
+        series:
+          description: Provider types to ask about series
+          items:
+            type: string
+          maxItems: 5
+          type:
+            - array
+            - "null"
+      required:
+        - movies
+        - series
+        - anime
+        - people
+        - artists
+        - recordings
+        - artwork
+        - languages
+        - accept
+        - separation
+        - refresh_days
+        - retry_days
+      type: object
+    PageAiring:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/GuideAiring"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
       required:
         - items
       type: object
@@ -1256,6 +2822,36 @@ components:
       required:
         - items
       type: object
+    PageEntry:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MediaEntry"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
+    PageListing:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MediaListing"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
     PageMCPCall:
       additionalProperties: false
       properties:
@@ -1271,12 +2867,42 @@ components:
       required:
         - items
       type: object
+    PageMatch:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WatchMatch"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
     PagePlayback:
       additionalProperties: false
       properties:
         items:
           items:
             $ref: "#/components/schemas/RadioPlayback"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
+    PageRevision:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/GuideRevision"
           type:
             - array
             - "null"
@@ -2385,10 +4011,24 @@ components:
           maximum: 36500
           minimum: 0
           type: integer
+        observations_days:
+          description: "Every single answer of a radio station; playbacks stay. 0: keep forever"
+          format: int64
+          maximum: 36500
+          minimum: 0
+          type: integer
+        schedule_changes_days:
+          description: "How television schedules changed; the schedules stay. 0: keep forever"
+          format: int64
+          maximum: 36500
+          minimum: 0
+          type: integer
       required:
         - audit_days
         - mcp_days
         - deliveries_days
+        - observations_days
+        - schedule_changes_days
       type: object
     SettingsWebhooksValues:
       additionalProperties: false
@@ -2727,6 +4367,283 @@ components:
         - categories
         - checked_at
       type: object
+    Try-watchlistRequest:
+      additionalProperties: false
+      properties:
+        rule:
+          $ref: "#/components/schemas/WatchRule"
+      required:
+        - rule
+      type: object
+    WatchCondition:
+      additionalProperties: false
+      properties:
+        field:
+          description: "media: the ID of a film or series. rating: of 10. time: local, such as 18:00-23:30. weekday: 1 is Monday. tag: of the channel. artist and track: for radio"
+          enum:
+            - title
+            - category
+            - genre
+            - person
+            - media
+            - rating
+            - year
+            - live
+            - premiere
+            - time
+            - weekday
+            - tag
+            - artist
+            - track
+          type: string
+        not:
+          description: The opposite
+          type: boolean
+        op:
+          description: "Default: is"
+          enum:
+            - is
+            - contains
+            - at_least
+            - at_most
+          type: string
+        values:
+          description: Any of these; none for live and premiere
+          items:
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+      required:
+        - field
+      type: object
+    WatchInput:
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        rule:
+          $ref: "#/components/schemas/WatchRule"
+        slug:
+          description: "Unique; default: from the name"
+          maxLength: 64
+          pattern: ^[a-z0-9-]*$
+          type: string
+      required:
+        - name
+        - enabled
+        - rule
+      type: object
+    WatchMatch:
+      additionalProperties: false
+      properties:
+        airing:
+          $ref: "#/components/schemas/GuideAiring"
+        id:
+          format: int64
+          type: integer
+        matched_at:
+          format: date-time
+          type: string
+        playback:
+          $ref: "#/components/schemas/RadioPlayback"
+        reminders:
+          items:
+            $ref: "#/components/schemas/WatchReminder"
+          type:
+            - array
+            - "null"
+        state:
+          description: "withdrawn: it was moved or changed and no longer matches"
+          enum:
+            - matched
+            - pending_metadata
+            - withdrawn
+          type: string
+        watchlist:
+          $ref: "#/components/schemas/WatchRef"
+      required:
+        - id
+        - watchlist
+        - state
+        - matched_at
+        - reminders
+      type: object
+    WatchRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+        - id
+        - slug
+        - name
+      type: object
+    WatchReminder:
+      additionalProperties: false
+      properties:
+        due_at:
+          format: date-time
+          type: string
+        lead_minutes:
+          format: int64
+          type: integer
+        state:
+          enum:
+            - waiting
+            - sent
+            - missed
+            - obsolete
+          type: string
+      required:
+        - lead_minutes
+        - due_at
+        - state
+      type: object
+    WatchRule:
+      additionalProperties: false
+      properties:
+        channels:
+          description: "Only these channels, by slug or ID; empty: every one"
+          items:
+            type: string
+          maxItems: 200
+          type:
+            - array
+            - "null"
+        conditions:
+          items:
+            $ref: "#/components/schemas/WatchCondition"
+          maxItems: 20
+          minItems: 1
+          type:
+            - array
+            - "null"
+        cooldown_minutes:
+          description: After a match, stay quiet about the same programme or track this long
+          format: int64
+          maximum: 525600
+          minimum: 0
+          type: integer
+        lead_minutes:
+          description: "Television: remind this long before the start, such as 60 and 10"
+          items:
+            format: int64
+            type: integer
+          maxItems: 5
+          type:
+            - array
+            - "null"
+        match:
+          description: "Whether all conditions must hold, or one is enough. Default: all"
+          enum:
+            - all
+            - any
+          type: string
+        target:
+          enum:
+            - television
+            - radio
+          type: string
+      required:
+        - target
+        - conditions
+      type: object
+    WatchTrial:
+      additionalProperties: false
+      properties:
+        airings:
+          description: The first that match
+          items:
+            $ref: "#/components/schemas/GuideAiring"
+          type:
+            - array
+            - "null"
+        considered:
+          description: Airings to come, or tracks played in the last 7 days
+          format: int64
+          type: integer
+        insufficient_information:
+          description: "Nobody can say: no source knows what the rule asks for"
+          format: int64
+          type: integer
+        matched:
+          format: int64
+          type: integer
+        pending_metadata:
+          format: int64
+          type: integer
+        playbacks:
+          items:
+            $ref: "#/components/schemas/RadioPlayback"
+          type:
+            - array
+            - "null"
+      required:
+        - considered
+        - matched
+        - pending_metadata
+        - insufficient_information
+        - airings
+        - playbacks
+      type: object
+    Watchlist:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        enabled:
+          type: boolean
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        id:
+          type: string
+        last_match_at:
+          format: date-time
+          type: string
+        name:
+          type: string
+        pending:
+          description: Airings that may match once their metadata is known
+          format: int64
+          type: integer
+        rule:
+          $ref: "#/components/schemas/WatchRule"
+        slug:
+          type: string
+        upcoming:
+          description: Matched airings that are still to come
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - name
+        - enabled
+        - rule
+        - upcoming
+        - pending
+        - created_at
+        - updated_at
+        - version
+      type: object
     WebapiConfirmation:
       additionalProperties: false
       properties:
@@ -2999,6 +4916,238 @@ paths:
       tags:
         - System
       x-mcp-class: read
+  /airings:
+    get:
+      description: |-
+        What is scheduled, soonest first: by title, category, genre, person, rating or time. Past schedules are kept too.
+
+        Requires `history:read`.
+      operationId: list-airings
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: "Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later"
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later"
+            type: string
+        - description: Starts before; the same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Starts before; the same forms as from
+            type: string
+        - description: "Time zone of dates; default: the channel's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates; default: the channel's"
+            type: string
+        - description: Words of the title, also of its original or translated title; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the title, also of its original or translated title; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: category
+          schema:
+            enum:
+              - movie
+              - series
+              - news
+              - sports
+              - documentary
+              - entertainment
+              - music
+              - children
+              - off_air
+              - unknown
+            type: string
+        - explode: false
+          in: query
+          name: genre
+          schema:
+            maxLength: 100
+            type: string
+        - description: Airings of one film or series
+          explode: false
+          in: query
+          name: media_id
+          schema:
+            description: Airings of one film or series
+            format: int64
+            type: integer
+        - description: Airings with one person in the credits
+          explode: false
+          in: query
+          name: person_id
+          schema:
+            description: Airings with one person in the credits
+            format: int64
+            type: integer
+        - description: Airings of one programme
+          explode: false
+          in: query
+          name: listing_id
+          schema:
+            description: Airings of one programme
+            format: int64
+            type: integer
+        - description: Whether the film or series is known
+          explode: false
+          in: query
+          name: matched
+          schema:
+            description: Whether the film or series is known
+            enum:
+              - "true"
+              - "false"
+            type: string
+        - explode: false
+          in: query
+          name: match
+          schema:
+            enum:
+              - unmatched
+              - pending
+              - automatic
+              - ambiguous
+              - manual
+              - rejected
+              - ignored
+              - failed
+            type: string
+        - description: Of 10. Leaves out what has no rating
+          explode: false
+          in: query
+          name: min_rating
+          schema:
+            description: Of 10. Leaves out what has no rating
+            format: double
+            maximum: 10
+            minimum: 0
+            type: number
+        - explode: false
+          in: query
+          name: year
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: live
+          schema:
+            type: boolean
+        - explode: false
+          in: query
+          name: premiere
+          schema:
+            type: boolean
+        - description: Also what left the schedule
+          explode: false
+          in: query
+          name: include_removed
+          schema:
+            description: Also what left the schedule
+            type: boolean
+        - explode: false
+          in: query
+          name: order
+          schema:
+            default: soonest
+            enum:
+              - soonest
+              - latest
+            type: string
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAiring"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Search television schedules
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /airings/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-airing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuideDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a scheduled programme with its changes and other airings
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /artists:
     get:
       description: Requires `history:read`.
@@ -3130,6 +5279,38 @@ paths:
       tags:
         - Radio
       x-mcp-class: read
+      x-mcp-permission: history:read
+  /artwork:
+    get:
+      description: |-
+        Only of the metadata providers' own picture hosts. A copy is kept.
+
+        Requires `history:read`.
+      operationId: get-artwork
+      parameters:
+        - explode: false
+          in: query
+          name: url
+          required: true
+          schema:
+            maxLength: 1000
+            type: string
+      responses:
+        "200":
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a poster or cover
+      tags:
+        - Metadata
+      x-mcp-class: excluded
       x-mcp-permission: history:read
   /audit-events:
     get:
@@ -4082,6 +6263,193 @@ paths:
         - Webhooks
       x-mcp-class: read
       x-mcp-permission: webhooks:read
+  /exports/airings:
+    get:
+      description: |-
+        At most a million rows.
+
+        Requires `history:read`.
+      operationId: export-airings
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: "Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later"
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "Still on or later: a local date such as 2026-12-24, or a time with its offset. Leave out from and to for what is on now and later"
+            type: string
+        - description: Starts before; the same forms as from
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Starts before; the same forms as from
+            type: string
+        - description: "Time zone of dates; default: the channel's"
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: "Time zone of dates; default: the channel's"
+            type: string
+        - description: Words of the title, also of its original or translated title; accents do not matter
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of the title, also of its original or translated title; accents do not matter
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: category
+          schema:
+            enum:
+              - movie
+              - series
+              - news
+              - sports
+              - documentary
+              - entertainment
+              - music
+              - children
+              - off_air
+              - unknown
+            type: string
+        - explode: false
+          in: query
+          name: genre
+          schema:
+            maxLength: 100
+            type: string
+        - description: Airings of one film or series
+          explode: false
+          in: query
+          name: media_id
+          schema:
+            description: Airings of one film or series
+            format: int64
+            type: integer
+        - description: Airings with one person in the credits
+          explode: false
+          in: query
+          name: person_id
+          schema:
+            description: Airings with one person in the credits
+            format: int64
+            type: integer
+        - description: Airings of one programme
+          explode: false
+          in: query
+          name: listing_id
+          schema:
+            description: Airings of one programme
+            format: int64
+            type: integer
+        - description: Whether the film or series is known
+          explode: false
+          in: query
+          name: matched
+          schema:
+            description: Whether the film or series is known
+            enum:
+              - "true"
+              - "false"
+            type: string
+        - explode: false
+          in: query
+          name: match
+          schema:
+            enum:
+              - unmatched
+              - pending
+              - automatic
+              - ambiguous
+              - manual
+              - rejected
+              - ignored
+              - failed
+            type: string
+        - description: Of 10. Leaves out what has no rating
+          explode: false
+          in: query
+          name: min_rating
+          schema:
+            description: Of 10. Leaves out what has no rating
+            format: double
+            maximum: 10
+            minimum: 0
+            type: number
+        - explode: false
+          in: query
+          name: year
+          schema:
+            format: int64
+            type: integer
+        - explode: false
+          in: query
+          name: live
+          schema:
+            type: boolean
+        - explode: false
+          in: query
+          name: premiere
+          schema:
+            type: boolean
+        - description: Also what left the schedule
+          explode: false
+          in: query
+          name: include_removed
+          schema:
+            description: Also what left the schedule
+            type: boolean
+        - explode: false
+          in: query
+          name: order
+          schema:
+            default: soonest
+            enum:
+              - soonest
+              - latest
+            type: string
+        - explode: false
+          in: query
+          name: format
+          schema:
+            default: csv
+            enum:
+              - csv
+              - json
+            type: string
+      responses:
+        "200":
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Download schedules as CSV or JSON
+      tags:
+        - Television
+      x-mcp-class: excluded
+      x-mcp-permission: history:read
   /exports/playbacks:
     get:
       description: |-
@@ -4214,6 +6582,243 @@ paths:
       tags:
         - System
       x-mcp-class: read
+  /genres:
+    get:
+      description: Requires `history:read`.
+      operationId: list-genres
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListStringBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the genres of the films and series
+      tags:
+        - Films and series
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /guide/coverage:
+    get:
+      description: Requires `history:read`.
+      operationId: list-schedule-coverage
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: "Default: two weeks ago"
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "Default: two weeks ago"
+            format: date
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDayStatusBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Which days of which channels were collected
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /guide/grid:
+    get:
+      description: |-
+        Without descriptions. A programme that is on at from is part of it.
+
+        Requires `history:read`.
+      operationId: get-tv-grid
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: Only channels with this tag
+          explode: false
+          in: query
+          name: tag
+          schema:
+            description: Only channels with this tag
+            type: string
+        - description: Only favorite channels
+          explode: false
+          in: query
+          name: favorites
+          schema:
+            description: Only favorite channels
+            type: boolean
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - description: At most three days after from
+          explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            description: At most three days after from
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: category
+          schema:
+            enum:
+              - movie
+              - series
+              - news
+              - sports
+              - documentary
+              - entertainment
+              - music
+              - children
+              - off_air
+              - unknown
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuideGrid"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: The schedule of several channels between two times
+      tags:
+        - Television
+      x-mcp-class: excluded
+      x-mcp-permission: history:read
+  /guide/now:
+    get:
+      description: |-
+        By the schedule: it does not say what was really broadcast. With at, for another moment, past or future.
+
+        Requires `history:read`.
+      operationId: get-tv-now
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: Only channels with this tag
+          explode: false
+          in: query
+          name: tag
+          schema:
+            description: Only channels with this tag
+            type: string
+        - description: Only favorite channels
+          explode: false
+          in: query
+          name: favorites
+          schema:
+            description: Only favorite channels
+            type: boolean
+        - description: "A time with its offset; default: now"
+          explode: false
+          in: query
+          name: at
+          schema:
+            description: "A time with its offset; default: now"
+            type: string
+        - description: How many following programmes
+          explode: false
+          in: query
+          name: next
+          schema:
+            default: 1
+            description: How many following programmes
+            format: int64
+            maximum: 10
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListNowNextBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What television channels have on now, and what is next
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /health:
     get:
       description: Requires `system:read`.
@@ -4298,6 +6903,169 @@ paths:
         - Jobs
       x-mcp-class: write
       x-mcp-permission: jobs:run
+  /matches:
+    get:
+      description: |-
+        Ambiguous ones with their candidates.
+
+        Requires `history:read`.
+      operationId: list-matches
+      parameters:
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - unmatched
+              - pending
+              - automatic
+              - ambiguous
+              - manual
+              - rejected
+              - ignored
+              - failed
+            type: string
+        - explode: false
+          in: query
+          name: q
+          schema:
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: category
+          schema:
+            enum:
+              - movie
+              - series
+              - documentary
+              - entertainment
+              - children
+              - unknown
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageListing"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List programmes with how they were identified
+      tags:
+        - Metadata
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /matches/{id}:
+    get:
+      description: |-
+        The evidence, what speaks against it, and the other candidates. id is the listing_id of an airing.
+
+        Requires `history:read`.
+      operationId: get-match
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaListing"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Explain how a programme was identified
+      tags:
+        - Metadata
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /matches/{id}/decision:
+    post:
+      description: |-
+        Every decision can be undone with reset.
+
+        Requires `metadata:correct`.
+      operationId: decide-match
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaDecision"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaListing"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Say what a programme is, or that a match is wrong
+      tags:
+        - Metadata
+      x-mcp-class: write
+      x-mcp-permission: metadata:correct
   /mcp-activity:
     get:
       description: |-
@@ -4388,6 +7156,514 @@ paths:
         - MCP
       x-mcp-class: excluded
       x-mcp-permission: mcp:read
+  /media:
+    get:
+      description: |-
+        Each once, with its first airing in the time asked for. Only what was identified; list_airings has everything.
+
+        Requires `history:read`.
+      operationId: list-media
+      parameters:
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - explode: false
+          in: query
+          name: kind
+          schema:
+            enum:
+              - movie
+              - series
+            type: string
+        - description: Words of a title in any language
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words of a title in any language
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: genre
+          schema:
+            maxLength: 100
+            type: string
+        - explode: false
+          in: query
+          name: year
+          schema:
+            format: int64
+            type: integer
+        - description: Of 10. Leaves out what has no rating
+          explode: false
+          in: query
+          name: min_rating
+          schema:
+            description: Of 10. Leaves out what has no rating
+            format: double
+            maximum: 10
+            minimum: 0
+            type: number
+        - explode: false
+          in: query
+          name: person_id
+          schema:
+            format: int64
+            type: integer
+        - description: When it is scheduled; tonight is 18:00 to 02:00
+          explode: false
+          in: query
+          name: when
+          schema:
+            default: upcoming
+            description: When it is scheduled; tonight is 18:00 to 02:00
+            enum:
+              - upcoming
+              - today
+              - tonight
+              - week
+              - any
+            type: string
+        - explode: false
+          in: query
+          name: tz
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: sort
+          schema:
+            default: soonest
+            enum:
+              - soonest
+              - rating
+              - title
+              - year
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageEntry"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Films and series on the tracked channels
+      tags:
+        - Films and series
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /media/{id}:
+    get:
+      description: |-
+        Its airings: list_airings with media_id.
+
+        Requires `history:read`.
+      operationId: get-media
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a film or series
+      tags:
+        - Films and series
+      x-mcp-class: read
+      x-mcp-permission: history:read
+    put:
+      description: |-
+        A refresh leaves these alone. A field left out goes back to the provider's.
+
+        Requires `metadata:correct`.
+      operationId: override-media
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaOverrides"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Correct the title, text, year or poster of a film or series
+      tags:
+        - Films and series
+      x-mcp-class: write
+      x-mcp-permission: metadata:correct
+  /media/{id}/refresh:
+    post:
+      description: |-
+        Queued; the answer does not wait for it.
+
+        Requires `metadata:correct`.
+      operationId: refresh-media
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Fetch a film or series again
+      tags:
+        - Films and series
+      x-mcp-class: write
+      x-mcp-permission: metadata:correct
+  /media/{id}/seasons/{season}:
+    get:
+      description: Requires `history:read`.
+      operationId: list-episodes
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - in: path
+          name: season
+          required: true
+          schema:
+            format: int64
+            maximum: 5000
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEpisodes"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the episodes of a season
+      tags:
+        - Films and series
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /metadata/backfill:
+    post:
+      description: |-
+        For what an import brought, or after setting up a provider. It runs after everything else.
+
+        Requires `metadata:correct`.
+      operationId: backfill-metadata
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Backfill-metadataRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyStruct { Queued int64 \"json:\\\"queued\\\"\" }Body"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Look up everything that never was
+      tags:
+        - Metadata
+      x-mcp-class: excluded
+      x-mcp-permission: history:read
+  /metadata/queue:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-metadata-queue
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaQueue"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: How far identifying films, series and music is
+      tags:
+        - Metadata
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+  /metadata/search:
+    get:
+      description: |-
+        For decide_match.
+
+        Requires `metadata:correct`.
+      operationId: find-candidates
+      parameters:
+        - explode: false
+          in: query
+          name: q
+          required: true
+          schema:
+            maxLength: 200
+            minLength: 1
+            type: string
+        - explode: false
+          in: query
+          name: kind
+          required: true
+          schema:
+            enum:
+              - movie
+              - series
+            type: string
+        - explode: false
+          in: query
+          name: year
+          schema:
+            format: int64
+            maximum: 2200
+            minimum: 0
+            type: integer
+        - description: "Default: the first one set up"
+          explode: false
+          in: query
+          name: provider
+          schema:
+            description: "Default: the first one set up"
+            enum:
+              - tmdb
+              - tvdb
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListCandidateBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Search the metadata providers for a film or series
+      tags:
+        - Metadata
+      x-mcp-class: read
+      x-mcp-permission: metadata:correct
+  /music/{kind}/{id}:
+    get:
+      description: |-
+        Album, release date, length, country and how sure that is.
+
+        Requires `history:read`.
+      operationId: get-music-match
+      parameters:
+        - in: path
+          name: kind
+          required: true
+          schema:
+            enum:
+              - track
+              - artist
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaMusicMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What MusicBrainz knows about a track or artist
+      tags:
+        - Metadata
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /music/{kind}/{id}/decision:
+    post:
+      description: |-
+        The name and the history stay as they were played.
+
+        Requires `metadata:correct`.
+      operationId: decide-music-match
+      parameters:
+        - in: path
+          name: kind
+          required: true
+          schema:
+            enum:
+              - track
+              - artist
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Decide-music-matchRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaMusicMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Accept or refuse what was found for a track or artist
+      tags:
+        - Metadata
+      x-mcp-class: write
+      x-mcp-permission: metadata:correct
   /now-playing:
     get:
       description: |-
@@ -4427,6 +7703,75 @@ paths:
       summary: What radio stations play now
       tags:
         - Radio
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /people:
+    get:
+      description: |-
+        Then list_airings with person_id says when they are on.
+
+        Requires `history:read`.
+      operationId: search-people
+      parameters:
+        - explode: false
+          in: query
+          name: q
+          required: true
+          schema:
+            maxLength: 200
+            minLength: 1
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPersonBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Find actors, directors and writers
+      tags:
+        - Films and series
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /people/{id}:
+    get:
+      description: Requires `history:read`.
+      operationId: get-person
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaPersonDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a person with their films and series
+      tags:
+        - Films and series
       x-mcp-class: read
       x-mcp-permission: history:read
   /playbacks:
@@ -5109,6 +8454,162 @@ paths:
         - Radio
       x-mcp-class: read
       x-mcp-permission: history:read
+  /schedule-changes:
+    get:
+      description: |-
+        Latest first.
+
+        Requires `history:read`.
+      operationId: list-schedule-changes
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: "Noticed since: a local date, or a time with its offset"
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "Noticed since: a local date, or a time with its offset"
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: tz
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: kind
+          schema:
+            enum:
+              - rescheduled
+              - updated
+              - removed
+              - restored
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageRevision"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: How television schedules changed
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
+  /settings/collection:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-collection
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuideValues"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Television schedules settings
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-collection
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuideValues"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuideValues"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change the television schedules settings
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
   /settings/general:
     get:
       description: Requires `settings:read`.
@@ -5245,6 +8746,76 @@ paths:
         - session: []
         - token: []
       summary: Change the mCP settings
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /settings/metadata:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-metadata
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaValues"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Metadata settings
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-metadata
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaValues"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaValues"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change the metadata settings
       tags:
         - Settings
       x-mcp-class: write
@@ -5941,6 +9512,66 @@ paths:
         - Radio
       x-mcp-class: read
       x-mcp-permission: history:read
+  /stats/television:
+    get:
+      description: |-
+        About schedules, not about viewers.
+
+        Requires `history:read`.
+      operationId: get-tv-stats
+      parameters:
+        - description: Channels by slug or ID; leave out for every one
+          explode: false
+          in: query
+          name: channel
+          schema:
+            description: Channels by slug or ID; leave out for every one
+            items:
+              type: string
+            maxItems: 200
+            type:
+              - array
+              - "null"
+        - description: "A local date, or a time with its offset; default: the last 7 days"
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "A local date, or a time with its offset; default: the last 7 days"
+            type: string
+        - description: Not included
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Not included
+            type: string
+        - explode: false
+          in: query
+          name: tz
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuideTelevision"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: "What television channels schedule: categories, hours, most aired"
+      tags:
+        - Television
+      x-mcp-class: read
+      x-mcp-permission: history:read
   /storage:
     get:
       description: Requires `storage:read`.
@@ -6445,6 +10076,279 @@ paths:
       tags:
         - System
       x-mcp-class: read
+  /watchlist-matches:
+    get:
+      description: |-
+        Upcoming airings soonest first, or everything, latest first.
+
+        Requires `watchlists:read`.
+      operationId: list-watchlist-matches
+      parameters:
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: ID or slug
+          explode: false
+          in: query
+          name: watchlist
+          schema:
+            description: ID or slug
+            type: string
+        - explode: false
+          in: query
+          name: state
+          schema:
+            enum:
+              - matched
+              - pending_metadata
+              - withdrawn
+            type: string
+        - description: Only what has not started
+          explode: false
+          in: query
+          name: upcoming
+          schema:
+            description: Only what has not started
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What watchlists matched
+      tags:
+        - Watchlists
+      x-mcp-class: read
+      x-mcp-permission: watchlists:read
+  /watchlists:
+    get:
+      description: Requires `watchlists:read`.
+      operationId: list-watchlists
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListWatchlistBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List watchlists
+      tags:
+        - Watchlists
+      x-mcp-class: read
+      x-mcp-permission: watchlists:read
+    post:
+      description: |-
+        What is scheduled already is matched at once, without events. Try the rule first with try_watchlist.
+
+        Requires `watchlists:manage`.
+      operationId: create-watchlist
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Watchlist"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Create a watchlist
+      tags:
+        - Watchlists
+      x-mcp-class: write
+      x-mcp-permission: watchlists:manage
+  /watchlists/try:
+    post:
+      description: |-
+        Nothing is saved and nobody is told.
+
+        Requires `watchlists:read`.
+      operationId: try-watchlist
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Try-watchlistRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchTrial"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: See what a rule would match
+      tags:
+        - Watchlists
+      x-mcp-class: write
+      x-mcp-permission: watchlists:read
+  /watchlists/{id}:
+    delete:
+      description: Requires `watchlists:manage`.
+      operationId: delete-watchlist
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Delete a watchlist with its matches
+      tags:
+        - Watchlists
+      x-mcp-class: destructive
+      x-mcp-permission: watchlists:manage
+    get:
+      description: Requires `watchlists:read`.
+      operationId: get-watchlist
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Watchlist"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a watchlist
+      tags:
+        - Watchlists
+      x-mcp-class: read
+      x-mcp-permission: watchlists:read
+    put:
+      description: Requires `watchlists:manage`.
+      operationId: update-watchlist
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Watchlist"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a watchlist
+      tags:
+        - Watchlists
+      x-mcp-class: write
+      x-mcp-permission: watchlists:manage
   /webhook-deliveries:
     get:
       description: Requires `webhooks:read`.

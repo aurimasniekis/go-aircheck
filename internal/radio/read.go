@@ -78,7 +78,9 @@ func (t *trackScan) done() {
 const playbackColumns = `p.id, p.start_at, p.start_authoritative, p.first_observed_at, p.last_observed_at, p.observation_count, p.uncertain, p.reason, coalesce(p.upstream_uid, ''),
 	r.id, r.name, r.presenter, ` + channels.RefColumns + `, ` + trackColumns
 
-const playbackFrom = ` FROM playbacks p JOIN channels c ON c.id = p.channel_id JOIN tracks t ON t.id = p.track_id LEFT JOIN radio_programs r ON r.id = p.program_id` + trackJoins
+// CROSS JOIN keeps SQLite from starting with the tracks: it would sort the
+// whole history to show one page of it.
+const playbackFrom = ` FROM playbacks p CROSS JOIN channels c ON c.id = p.channel_id CROSS JOIN tracks t ON t.id = p.track_id LEFT JOIN radio_programs r ON r.id = p.program_id` + trackJoins
 
 func scanPlayback(row func(...any) error) (Playback, error) {
 	var p Playback
@@ -125,7 +127,7 @@ func (q PlaybackQuery) where(sc channels.Scope) *sqlq.Where {
 		w.Add("p.track_id = ?", q.TrackID)
 	}
 	if q.ArtistID != 0 {
-		w.Add("t.artist_id = ?", q.ArtistID)
+		w.Add("p.track_id IN (SELECT id FROM tracks WHERE artist_id = ?)", q.ArtistID)
 	}
 	if q.ProgramID != 0 {
 		w.Add("p.program_id = ?", q.ProgramID)
@@ -133,7 +135,11 @@ func (q PlaybackQuery) where(sc channels.Scope) *sqlq.Where {
 	if !q.Segments {
 		w.Add("t.kind = 'music'")
 	}
-	w.Words("t.search_key", normalize.Search(q.Search))
+	if key := normalize.Search(q.Search); key != "" {
+		var found sqlq.Where
+		found.Words("search_key", key)
+		w.Add("p.track_id IN (SELECT id FROM tracks"+found.SQL()+")", found.Args...)
+	}
 	return &w
 }
 

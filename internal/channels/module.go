@@ -41,6 +41,7 @@ func (s *Service) Module() modules.Module {
 			{Permission: LimitTokens, Label: "Limit API tokens and MCP clients to channels", From: identity.RoleAdmin},
 		},
 		Operations: s.operations,
+		TerraLink:  s.terralink,
 		Kinds:      map[string]rbac.Permission{kind: Read, "collection": Read, "token_limit": LimitTokens},
 		Jobs:       []scheduler.Job{{Name: "discover-channels", Description: "Asks broadcast providers which channels they have. New channels stay off.", Every: 12 * time.Hour, Run: s.DiscoverAll}},
 		Events: []publish.EventType{

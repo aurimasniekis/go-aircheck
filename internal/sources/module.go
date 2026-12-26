@@ -32,6 +32,7 @@ func (s *Service) Module() modules.Module {
 			{Permission: Manage, Label: "Add, change and test providers", From: identity.RoleAdmin},
 		},
 		Operations: s.operations,
+		TerraLink:  s.terralink,
 		Kinds:      map[string]rbac.Permission{kind: Read},
 		Events: []publish.EventType{
 			{Name: "provider.created", Description: "A provider was added."},
