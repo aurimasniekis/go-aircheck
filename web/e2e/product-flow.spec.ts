@@ -106,7 +106,7 @@ test('a provider that does not work says why', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Add a provider' })
   await dialog.getByLabel('Service').selectOption({ label: 'TheTVDB' })
   await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(dialog.getByText(/key/i).first()).toBeVisible()
+  await expect(dialog.getByText(/does not answer without a key/)).toBeVisible()
   await expect(dialog).toBeVisible()
   await goodPage(page)
   await picture(page, 'flow-provider')

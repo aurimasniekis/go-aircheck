@@ -274,6 +274,9 @@ func (s *Service) Create(ctx context.Context, in Input) (p Provider, err error) 
 	if err != nil {
 		return p, err
 	}
+	if err := needsKey(t, in.Enabled, in.Secret != ""); err != nil {
+		return p, err
+	}
 	id, err := ulid.NewPrefixed("prv")
 	if err != nil {
 		return p, err
@@ -295,6 +298,13 @@ func (s *Service) Create(ctx context.Context, in Input) (p Provider, err error) 
 		return s.record(ctx, tx, "create", p)
 	})
 	return p, err
+}
+
+// needsKey refuses to turn on what cannot work.
+func needsKey(t Type, enabled, has bool) error {
+	var check apperr.Validation
+	check.Check(!enabled || has || t.Secret != "required", "secret", "is needed: %s does not answer without a key", t.Name)
+	return check.Err()
 }
 
 // Update replaces a provider that check, which may be nil, accepts. Without a
@@ -325,6 +335,9 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(P
 			if sealed, err = s.seal(old.ID, in.Secret); err != nil {
 				return err
 			}
+		}
+		if err := needsKey(t, in.Enabled, len(sealed) > 0); err != nil {
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE providers SET slug = ?, name = ?, description = ?, enabled = ?, endpoint = ?, regions = ?, interval_s = ?, secret = ?,
 			updated_at = ?, version = version + 1 WHERE id = ?`, in.Slug, in.Name, in.Description, in.Enabled, in.Endpoint, sqlq.JSON(in.Regions), in.IntervalSeconds, sealed,
