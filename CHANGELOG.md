@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-27
+
 ### Added
 
 - A link to IMDb on the page of a matched programme, and at the top of the page
@@ -18,12 +20,10 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
-- **Guide → Timeline** opens another day in the evening, not where the day
-  before it was. A day change by button replaces the history entry, so Back does
-  not walk through the days. Going back from a programme returns to your place
-  while the guide is still loaded, not after a reload.
-- Today's timeline follows the time only until you move it. It no longer jumps
-  back to the present while you read another time.
+- **Guide → Timeline** opens another day in the evening, not where the day before
+  it was.
+- Today's timeline follows the time until you move it. It no longer jumps back to
+  the present while you read another time.
 
 ## 0.1.3 - 2026-12-27
 
