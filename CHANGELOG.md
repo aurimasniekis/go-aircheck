@@ -20,6 +20,11 @@ follow [Semantic Versioning](https://semver.org).
   it has no weekday.
 - The interface uses ts-x-ui 0.3.0.
 
+### Fixed
+
+- A channel that was just turned on no longer stays "Waiting" in an open list
+  after its first successful collection.
+
 ## 0.1.2 - 2026-12-27
 
 ### Changed
