@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.3 - 2026-12-27
+
 ### Changed
 
 - With a time zone set under **Settings → General**, the Time field on the Radio
@@ -13,7 +15,9 @@ follow [Semantic Versioning](https://semver.org).
   another zone now finds what was played at that time as the page shows it.
 - The Time field on the Radio page and the two days of an own period have a
   button inside that empties them.
-- Other open tabs go on after a password change, without a reload.
+- Other open tabs go on without a reload after a password change, after you
+  confirm your password or second factor again and after you turn two-factor
+  sign-in on.
 - The page always has its scrollbar, so it does not move sideways between short
   and long pages.
 - On a phone, playback lists no longer leave a gap after the time: the day under
@@ -22,6 +26,8 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- On a phone, the covers under "What was that song?" line up and the titles have
+  more room: the day is under the time.
 - A channel that was just turned on no longer stays "Waiting" in an open list
   after its first successful collection.
 
