@@ -11,6 +11,11 @@ follow [Semantic Versioning](https://semver.org).
   of a film or series, when its IMDb number is known. On the page of a title it
   replaces the IMDb button under **Elsewhere**.
 
+### Changed
+
+- On a phone, the covers in playback lists are closer to the time, about as far
+  from it as from the title. The titles have more room.
+
 ### Fixed
 
 - **Guide → Timeline** opens another day in the evening, not where the day

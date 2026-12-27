@@ -28,6 +28,7 @@ for (const [name, paths] of Object.entries(pages))
   })
 
 // The time column of a playback list is as wide with older days in it as with today only, on the track page too.
+// On a phone the cover is about as far from the time as from the title.
 test('the time column is as wide with older days as with today', async ({ page }, info) => {
   const api = async (path: string) => (await (await page.context().request.get(`/api/v1${path}`)).json()) as { items: { id: number; title: string; plays: number; first_play_at: string; last_play_at: string }[] }
   // Plays on the last day and on earlier ones, so that one list holds both.
@@ -45,8 +46,8 @@ test('the time column is as wide with older days as with today', async ({ page }
     const cells = page.locator('tbody tr td:first-child')
     const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^([A-Z][a-z]{2} )?\d{1,2} [A-Z][a-z]{2,3},?$/.test((s.textContent ?? '').trim()))).length)
     const box = await page.getByRole('table').boundingBox()
-    // On a phone: the room from a time of today to its cover, and whether every
-    // day and time fits the box on one line.
+    // On a phone: the room from a time to its cover and from the cover to the
+    // title, and whether every day and time fits the box on one line.
     const fit = await page.locator('tbody tr').evaluateAll((list) =>
       list.map((row) => {
         const started = row.querySelector('td')!.firstElementChild as HTMLElement
@@ -63,13 +64,25 @@ test('the time column is as wide with older days as with today', async ({ page }
         return {
           today: !shown,
           gap: cover ? cover.getBoundingClientRect().left - text(time).right : undefined,
-          padding: parseFloat(getComputedStyle(row.querySelector('td')!).paddingRight) + parseFloat(getComputedStyle(row.children[1]!).paddingLeft),
+          titleGap: cover ? cover.nextElementSibling!.getBoundingClientRect().left - cover.getBoundingClientRect().right : undefined,
           over: Math.max(...[...(shown ? [day.lastElementChild!] : []), time].map((e) => text(e).width - started.getBoundingClientRect().width)),
           lines: shown ? text(day.lastElementChild!).height / parseFloat(getComputedStyle(day).lineHeight) : 1,
         }
       }),
     )
+    // Between the words of the first two headings.
+    const headings = await page.locator('thead th').evaluateAll((list) => {
+      const [first, second] = list
+        .filter((e) => e.checkVisibility() && e.textContent)
+        .map((e) => {
+          const r = document.createRange()
+          r.selectNodeContents(e)
+          return r.getBoundingClientRect()
+        })
+      return second ? second.left - first!.right : undefined
+    })
     return {
+      headings,
       fit,
       rows: await cells.count(),
       withDay,
@@ -85,10 +98,14 @@ test('the time column is as wide with older days as with today', async ({ page }
       expect(row.over, 'day and time fit their box').toBeLessThanOrEqual(0)
       expect(row.lines, 'the day is on one line').toBeLessThan(1.5)
     }
-    for (const row of todayOnly.fit) {
-      expect(row.today, 'a row of today').toBe(true)
-      expect(row.gap!, 'room between the time and the cover').toBeLessThanOrEqual(row.padding + 8)
+    for (const row of todayOnly.fit) expect(row.today, 'a row of today').toBe(true)
+    // The track page has no cover and no second column here.
+    for (const row of [...todayOnly.fit, ...mixed.fit]) {
+      expect(Math.round(row.gap!), 'room between the time and the cover').toBeGreaterThanOrEqual(11)
+      expect(Math.round(row.gap!), 'room between the time and the cover').toBeLessThanOrEqual(13)
+      expect(Math.round(row.titleGap!), 'room between the cover and the title').toBeGreaterThanOrEqual(11)
     }
+    for (const o of [todayOnly, mixed]) expect(o.headings, 'room between the headings').toBeGreaterThanOrEqual(8)
     // Pictures with rows of both kinds.
     await page.goto(`/history?q=${title}`)
     await expect(page.locator('tbody tr').first()).toBeVisible()
