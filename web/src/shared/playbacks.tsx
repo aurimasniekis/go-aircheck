@@ -44,7 +44,9 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
   })
   const columns = React.useMemo<Column<Playback>[]>(
     () => [
-      { id: 'at', header: 'Started', width: '10.5rem', cell: (p) => <Started at={p.started_at} zone={zone} /> },
+      // On a phone the time's box has room to spare for the widest day, so the two
+      // cells around the cover pad less: it is then as far from the time as from the title.
+      { id: 'at', header: 'Started', width: '10.5rem', className: 'max-sm:pr-0', cell: (p) => <Started at={p.started_at} zone={zone} /> },
       ...(track
         ? [
             {
@@ -52,7 +54,7 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
               header: 'Track',
               rowHeader: true,
               // Takes the room the others leave, and cuts long names off.
-              className: 'w-full max-w-0',
+              className: 'w-full max-w-0 max-sm:pl-1.5',
               cell: (p: Playback) => (
                 <span className="flex min-w-0 items-center gap-3">
                   <Cover playback={p} className="size-8" />

@@ -5,6 +5,11 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- On a phone, the covers in playback lists are closer to the time, about as far
+  from it as from the title. The titles have more room.
+
 ## 0.1.3 - 2026-12-27
 
 ### Changed
