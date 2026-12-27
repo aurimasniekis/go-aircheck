@@ -5,6 +5,12 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- A link to IMDb on the page of a matched programme, and at the top of the page
+  of a film or series, when its IMDb number is known. On the page of a title it
+  replaces the IMDb button under **Elsewhere**.
+
 ## 0.1.3 - 2026-12-27
 
 ### Changed

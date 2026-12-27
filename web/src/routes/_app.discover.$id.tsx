@@ -10,19 +10,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { UserRound } from 'lucide-react'
 import { api, type Schemas } from '@/api'
 import { AiringRow, Rows, useNow } from '@/shared/broadcast'
-import { Artwork, kindName, Poster, RatingMark, sourceName } from '@/shared/media'
+import { Artwork, ImdbLink, kindName, pages, Poster, RatingMark, sourceName } from '@/shared/media'
 import { airingsQuery, mediaQuery, seasonQuery, type Media } from '@/shared/queries'
 import { minutesText } from '@/shared/time'
 import { WatchButton } from '@/shared/watchlist-dialog'
 import { Credits } from '@/shared/credits'
 
 export const Route = createFileRoute('/_app/discover/$id')({ component: MediaPage })
-
-const pages: Record<string, (m: Media, id: string) => string> = {
-  tmdb: (m, id) => `https://www.themoviedb.org/${m.kind === 'series' ? 'tv' : 'movie'}/${id}`,
-  imdb: (_, id) => `https://www.imdb.com/title/${id}`,
-  tvdb: (m, id) => `https://thetvdb.com/dereferrer/${m.kind === 'series' ? 'series' : 'movie'}/${id}`,
-}
 
 function MediaPage() {
   const id = Number(Route.useParams().id)
@@ -40,6 +34,8 @@ function MediaPage() {
         const cast = m.credits?.filter((c) => c.role === 'actor') ?? []
         const crew = m.credits?.filter((c) => c.role !== 'actor') ?? []
         const by = (role: string) => crew.filter((c) => c.role === role)
+        // IMDb has its link at the top of the page.
+        const elsewhere = m.external_ids?.filter((x) => pages[x.namespace] && x.namespace !== 'imdb') ?? []
         return (
           <DetailLayout
             header={
@@ -52,6 +48,7 @@ function MediaPage() {
                   <span className="flex flex-wrap items-center gap-2">
                     {[kindName(m.kind), m.year, m.runtime_minutes && minutesText(m.runtime_minutes), m.original_title !== m.title && m.original_title].filter(Boolean).join(' · ')}
                     <RatingMark rating={m.rating} />
+                    <ImdbLink media={m} />
                     {m.certification && <Badge>{m.certification}</Badge>}
                     {m.anime && <Badge tone="info">Anime</Badge>}
                   </span>
@@ -88,11 +85,10 @@ function MediaPage() {
                     ]}
                   />
                 </Card>
-                <Card title="Elsewhere">
-                  <ul className="flex flex-wrap gap-2">
-                    {m.external_ids
-                      ?.filter((x) => pages[x.namespace])
-                      .map((x) => (
+                {!!elsewhere.length && (
+                  <Card title="Elsewhere">
+                    <ul className="flex flex-wrap gap-2">
+                      {elsewhere.map((x) => (
                         <li key={`${x.namespace} ${x.entity} ${x.value}`}>
                           <Button asChild size="sm">
                             <a href={pages[x.namespace]!(m, x.value)} target="_blank" rel="noreferrer">
@@ -101,8 +97,9 @@ function MediaPage() {
                           </Button>
                         </li>
                       ))}
-                  </ul>
-                </Card>
+                    </ul>
+                  </Card>
+                )}
               </>
             }
           >

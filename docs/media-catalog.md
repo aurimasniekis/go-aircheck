@@ -8,6 +8,8 @@ requested or downloaded from it.
   votes, channel, year. Sort by time, rating, title or year.
 - **A film or series**: description, cast and crew, ratings with source and votes,
   seasons and episodes, IDs elsewhere, and every broadcast, past and future.
+  When the IMDb number is known, a link to IMDb is at the top of the page and on
+  the page of each programme matched to it.
 - **People**: what an actor or director had on your channels.
 - **Watch for it** makes a [watchlist](watchlists.md).
 
