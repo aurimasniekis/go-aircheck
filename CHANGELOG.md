@@ -8,9 +8,11 @@ follow [Semantic Versioning](https://semver.org).
 ### Fixed
 
 - **Guide → Timeline** opens another day in the evening, not where the day
-  before it was. Going back in the browser still returns to where you were.
-- Today's timeline no longer jumps back to the present every half hour while you
-  read another time.
+  before it was. A day change by button replaces the history entry, so Back does
+  not walk through the days. Going back from a programme returns to your place
+  while the guide is still loaded, not after a reload.
+- Today's timeline follows the time only until you move it. It no longer jumps
+  back to the present while you read another time.
 
 ## 0.1.3 - 2026-12-27
 

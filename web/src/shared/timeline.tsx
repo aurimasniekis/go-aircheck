@@ -26,7 +26,7 @@ const looks: Partial<Record<Airing['category'], string>> = {
  * and the hours in view are in the page, so hundreds of channels stay quick.
  * Both axes stay in place while it scrolls.
  */
-export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readonly Schemas['GuideRow'][]; from: number; to: number; zone: string; now: number; /** The time shown first. */ scrollTo: number }) {
+export function Timeline({ rows, from, to, zone, now, scrollTo, opened }: { rows: readonly Schemas['GuideRow'][]; from: number; to: number; zone: string; now: number; /** The time shown first. */ scrollTo: number; /** The day the reader asked for. "today" stays the same one over midnight. */ opened: string }) {
   const mobile = useIsMobile()
   const side = mobile ? 88 : 200
   const hourWidth = mobile ? 180 : 240
@@ -45,17 +45,19 @@ export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readon
     setView((v) => (v.left === left && v.right === right ? v : { left, right }))
   }, [hourWidth])
 
-  // The time is shown on opening a day. Later ones, as now moves on, leave the
-  // reader where they are.
-  const placed = React.useRef('')
+  // On opening, the grid goes to the time. It follows later ones only while it
+  // stands where it put itself, so a reader who has moved it is left there.
+  const placed = React.useRef({ opened: '', left: 0 })
   React.useLayoutEffect(() => {
-    const opened = `${from} ${hourWidth}`
-    if (box.current && placed.current !== opened) {
-      placed.current = opened
-      box.current.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+    const e = box.current
+    const key = `${opened} ${hourWidth}`
+    // Compared with what was read back, which the browser may have rounded or cut off.
+    if (e && (placed.current.opened !== key || e.scrollLeft === placed.current.left)) {
+      e.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+      placed.current = { opened: key, left: e.scrollLeft }
     }
     look()
-  }, [scrollTo, from, hourWidth, look])
+  }, [opened, scrollTo, from, hourWidth, look])
 
   const hours: number[] = []
   for (let t = Math.ceil(from / HOUR) * HOUR; t < to; t += HOUR / 2) if (x(t) >= view.left - hourWidth && x(t) <= view.right) hours.push(t)
