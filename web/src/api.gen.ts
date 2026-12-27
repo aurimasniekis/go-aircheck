@@ -2073,7 +2073,9 @@ export interface paths {
         put?: never;
         /**
          * Turn a user's second factor off
-         * @description Requires `users:manage`.
+         * @description Also ends the user's sessions. API tokens keep working.
+         *
+         *     Requires `users:manage`.
          */
         post: operations["reset-user-two-factor"];
         delete?: never;

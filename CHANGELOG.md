@@ -10,6 +10,18 @@ follow [Semantic Versioning](https://semver.org).
 - The storage page estimates the size of the audit log from the length of each
   stored column. The total and the cleanup preview use the same measure. The count
   of events is exact.
+- Resetting a user's two-factor sign-in ends their sessions and live updates, as
+  a new password or disabling the account does. API tokens keep working. If the
+  sessions cannot be ended, nothing changes and the request fails.
+- The audit log names how someone acted: `via` is `session` or `token`, and
+  `run` is the ID of that session or token. Older entries keep `token <id>`, so
+  a search for one form does not find the other.
+- Live updates close when their session or API token ends: at once after a
+  sign-out, otherwise within 30 seconds. The connection closes without an `end`
+  event. The interface reconnects by itself; other clients must handle a closed
+  connection. After a password change, other open tabs may need a reload.
+- `Authorization: Bearer` without a token answers 401. With another scheme, such
+  as a proxy's `Basic`, the browser session counts.
 
 ## 0.1.1 - 2026-12-27
 

@@ -10,12 +10,13 @@ what is stable and why. Everything is below `/api/v1`.
 | ----- | -------- |
 | Errors | RFC 9457 `application/problem+json` from go-x `apperr`: `status`, `code`, `title`, `detail`, `errors: [{field, message}]`; request ID in `X-Request-ID`; `Retry-After` on 429 |
 | Sessions | HttpOnly cookie from go-x `auth/webapi`; unsafe requests need `X-CSRF-Token`, whose value `GET /auth/me` returns |
-| Tokens | `Authorization: Bearer …`, same permissions model |
+| Tokens | `Authorization: Bearer …`, same permissions model. With it the cookie is not read, and a bad or empty token is 401; other schemes leave the session |
+| Audit actor | `via` is `session` or `token`, `run` the session's or the token's ID |
 | Permissions | `object:action`; `*` matches anything |
 | Lists | complete: `{items: []}`; paged: `{items: [], next_cursor?}` with `limit` and `cursor` |
 | Versions | `ETag` on resources that can be edited, `If-Match` on `PUT`; 412 when someone else was faster |
 | Secrets | never returned. `has_<secret>` says one is stored; leaving the field out keeps it; `clear_<secret>: true` removes it |
-| Live changes | SSE `GET /changes` (go-x `changefeed`): `position`, `change {seq,type,id,action}`, `gap`, `end` |
+| Live changes | SSE `GET /changes` (go-x `changefeed`): `position`, `change {seq,type,id,action}`, `gap`. The connection closes, with no last event, when the session or token ends (checked every 30 s, at once after a sign-out) and when the server shuts down: reconnect |
 
 ## Endpoints
 
@@ -28,7 +29,7 @@ what is stable and why. Everything is below `/api/v1`.
 | `GET/PUT /preferences` | core | the caller's own interface preferences: `{value: object}`, at most 64 KiB |
 | `GET /version`, `GET /health` | core | go-x `buildinfo`, `health` |
 | `GET/PUT /settings/{section}` | core | versioned; sections `general`, `retention`, and `mcp`, `pulse`, `webhooks` while their module is on |
-| `/users`, `/users/{id}`, `/users/{id}/reset-two-factor` | users | versioned |
+| `/users`, `/users/{id}`, `/users/{id}/reset-two-factor` | users | versioned. A new password, disabling and a two-factor reset end the user's sessions; API tokens are not revoked, those of a disabled user are refused while it lasts |
 | `GET /audit-events`, `POST /audit-events/verify` | audit | filters `action, actor_id, target_kind, target_id, outcome, since, until` |
 | `GET /jobs`, `POST /jobs/{name}/run` | jobs | `{name, description, interval_seconds, running, last_run_at, last_duration_ms, last_error, next_run_at, runs, failures}`; run answers 202 at once, 409 while the job is running |
 | `GET /storage`, `POST /storage/{category}/cleanup` | storage | `{database: {size_bytes, wal_bytes}, disk: {total_bytes, free_bytes}, categories: [{id,label,description,count,bytes,oldest_at,cleanable}], checked_at}`; cleanup takes `{older_than_days, dry_run}`, both required, and answers `{count, bytes, dry_run}` |
