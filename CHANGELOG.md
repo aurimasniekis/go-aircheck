@@ -70,6 +70,10 @@ follow [Semantic Versioning](https://semver.org).
   On an iPhone, the Reset of the picker did not empty the field.
 - On a phone, the time column of a playback list keeps one width. The day of an
   older play is now under its time, in small text.
+- `aircheck backup` works with a relative data directory, such as the default
+  `data`, and with a relative `-dir`. Before, it failed with "invalid uri
+  authority", wrote no file and exited 1. Anyone who ran it with a relative path
+  had no copies. An absolute path always worked.
 
 ## 0.1.1 - 2026-12-27
 
