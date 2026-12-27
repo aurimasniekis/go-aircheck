@@ -61,7 +61,7 @@ type demoChannel struct{ id, name, lean string }
 //nolint:gochecknoglobals // read-only table
 var stations = []demoChannel{
 	{"d1", "Kanalas Vienas", "news"}, {"d2", "Kanalas Du", "series"}, {"d3", "Kino Vakaras", "movie"}, {"d4", "Sporto Arena", "sports"},
-	{"d5", "Gamta TV", "documentary"}, {"d6", "Vaikų Pasaulis", "children"}, {"d7", "Miesto TV", "news"}, {"d8", "Serialų Kanalas", "series"},
+	{"d5", "Gamta TV", "documentary"}, {"d6", "Vaikų Pasaulis", "children"}, {"d7", "Miesto TV", "regional"}, {"d8", "Serialų Kanalas", "series"},
 	{"d9", "Kino Plius", "movie"}, {"d10", "Muzikos TV", "music"}, {"d11", "Žinios 24", "news"}, {"d12", "Laisvalaikis", "entertainment"},
 }
 
@@ -101,6 +101,9 @@ func day(c demoChannel, date string, loc *time.Location, moved bool) []map[strin
 		entry := map[string]any{}
 		var minutes int
 		switch f := films[x%8]; {
+		case c.lean == "regional": // the longest titles a phone has to hold, all day
+			minutes = 35
+			entry["title"] = "Savaitės apžvalga su pokalbiais studijoje ir reportažais iš visų apylinkių miestelių"
 		case c.lean == "movie", evening && c.lean != "news" && c.lean != "children" && c.lean != "sports" && x%3 == 0:
 			minutes = f.minutes + int(x/16%3)*5
 			entry["title"] = f.title
@@ -139,7 +142,7 @@ type song struct{ artist, title string }
 
 //nolint:gochecknoglobals // read-only table
 var songs = []song{
-	{"Neon Harbour", "Tide of Light"}, {"Mira Vale", "Paper Moons"}, {"The Quiet Engines", "Low Gear"}, {"Kasparas & Lina", "Vasara be tavęs"}, {"Oda Field", "Glass Houses"},
+	{"Neon Harbour", "Tide of Light"}, {"Mira Vale", "Paper Moons"}, {"The Quiet Engines", "Low Gear (the long night drive version, recorded live at the old harbour warehouse)"}, {"Kasparas & Lina", "Vasara be tavęs"}, {"Oda Field", "Glass Houses"},
 	{"Neon Harbour", "Satellite Heart"}, {"DJ Ferro", "Midnight Lines"}, {"Mira Vale", "Hold the Door"}, {"Polar Tape", "Rewind"}, {"Saulė Ray", "Golden Hour Drive"},
 	{"The Quiet Engines", "Copper Sky"}, {"Tomo", "Gatvės šviesos"}, {"Oda Field", "Second Summer"}, {"DJ Ferro", "Pulse Theory"}, {"Isla North", "Avalanche"},
 	{"Kasparas & Lina", "Namo"}, {"Isla North", "Letters Home"}, {"Polar Tape", "Analog Dreams"}, {"Saulė Ray", "Baltic Blue"}, {"Tomo", "Dar vienas šokis"},
