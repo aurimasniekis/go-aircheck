@@ -16,6 +16,8 @@ follow [Semantic Versioning](https://semver.org).
 - Other open tabs go on after a password change, without a reload.
 - The page always has its scrollbar, so it does not move sideways between short
   and long pages.
+- On a phone, playback lists no longer leave a gap after the time: the day under
+  it has no weekday.
 - The interface uses ts-x-ui 0.3.0.
 
 ## 0.1.2 - 2026-12-27

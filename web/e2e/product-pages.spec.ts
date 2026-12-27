@@ -43,9 +43,34 @@ test('the time column is as wide with older days as with today', async ({ page }
     await expect(page.locator('tbody tr').first()).toBeVisible()
     await goodPage(page)
     const cells = page.locator('tbody tr td:first-child')
-    const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2},?$/.test((s.textContent ?? '').trim()))).length)
+    const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^([A-Z][a-z]{2} )?\d{1,2} [A-Z][a-z]{2,3},?$/.test((s.textContent ?? '').trim()))).length)
     const box = await page.getByRole('table').boundingBox()
+    // On a phone: the room from a time of today to its cover, and whether every
+    // day and time fits the box on one line.
+    const fit = await page.locator('tbody tr').evaluateAll((list) =>
+      list.map((row) => {
+        const started = row.querySelector('td')!.firstElementChild as HTMLElement
+        const text = (e: Element) => {
+          const r = document.createRange()
+          r.selectNodeContents(e)
+          return r.getBoundingClientRect()
+        }
+        const [day, time] = [started.firstElementChild as HTMLElement, started.lastElementChild!]
+        const cover = row.children[1]!.firstElementChild?.firstElementChild
+        // The widest a day gets: no other month is as long as Sept.
+        const shown = day.checkVisibility()
+        if (shown) day.lastElementChild!.textContent = '28 Sept'
+        return {
+          today: !shown,
+          gap: cover ? cover.getBoundingClientRect().left - text(time).right : undefined,
+          padding: parseFloat(getComputedStyle(row.querySelector('td')!).paddingRight) + parseFloat(getComputedStyle(row.children[1]!).paddingLeft),
+          over: Math.max(...[...(shown ? [day.lastElementChild!] : []), time].map((e) => text(e).width - started.getBoundingClientRect().width)),
+          lines: shown ? text(day.lastElementChild!).height / parseFloat(getComputedStyle(day).lineHeight) : 1,
+        }
+      }),
+    )
     return {
+      fit,
       rows: await cells.count(),
       withDay,
       width: await page.getByRole('columnheader', { name: 'Started', exact: true }).evaluate((e) => e.getBoundingClientRect().width),
@@ -55,6 +80,26 @@ test('the time column is as wide with older days as with today', async ({ page }
   const todayOnly = await open(`/history?q=${title}&period=day`)
   const mixed = await open(`/history?q=${title}`)
   const withoutTrack = await open(`/radio/tracks/${track!.id}`)
+  if (info.project.name === 'phone') {
+    for (const row of [...todayOnly.fit, ...mixed.fit, ...withoutTrack.fit]) {
+      expect(row.over, 'day and time fit their box').toBeLessThanOrEqual(0)
+      expect(row.lines, 'the day is on one line').toBeLessThan(1.5)
+    }
+    for (const row of todayOnly.fit) {
+      expect(row.today, 'a row of today').toBe(true)
+      expect(row.gap!, 'room between the time and the cover').toBeLessThanOrEqual(row.padding + 8)
+    }
+    // Pictures with rows of both kinds.
+    await page.goto(`/history?q=${title}`)
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    const older = todayOnly.rows - 1 // the last rows of today, and earlier ones below
+    await page.locator('tbody tr').nth(older).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await picture(page, 'demo-phone-history-days-and-today')
+    await page.goto('/radio')
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await page.getByRole('heading', { name: 'Just played' }).evaluate((e) => e.scrollIntoView())
+    await picture(page, 'demo-phone-just-played')
+  }
   expect(todayOnly.rows, 'rows of today').toBeGreaterThan(0)
   expect(mixed.rows, 'rows of today and earlier').toBeGreaterThan(todayOnly.rows)
   // A desktop sizes the column to its text, as before. A phone has one width.
