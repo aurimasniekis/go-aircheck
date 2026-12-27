@@ -13,6 +13,30 @@ test('the sign-in page', async ({ page }, info) => {
   await picture(page, `${info.project.name}-sign-in`)
 })
 
+test('the icons and the manifest are served without sign-in', async ({ page, request }) => {
+  const files = {
+    '/favicon.svg': 'image/svg+xml',
+    '/favicon.ico': 'image/vnd.microsoft.icon',
+    '/apple-touch-icon.png': 'image/png',
+    '/icon-192.png': 'image/png',
+    '/icon-512.png': 'image/png',
+    '/manifest.webmanifest': 'application/manifest+json',
+  }
+  for (const [path, type] of Object.entries(files)) {
+    const r = await request.get(path)
+    expect(r.status(), path).toBe(200)
+    expect(r.headers()['content-type'], path).toContain(type)
+  }
+  // The browser itself reads the manifest, under the content security policy.
+  // A refusal shows up as an error in the console, which fails the test.
+  await page.goto('/sign-in')
+  await expect(page.getByLabel('Username')).toBeVisible()
+  const browser = await page.context().newCDPSession(page)
+  const manifest = await browser.send('Page.getAppManifest')
+  expect(manifest.errors).toEqual([])
+  expect(JSON.parse(manifest.data!)).toMatchObject({ name: 'AirCheck' })
+})
+
 for (const half of [0, 1])
   test(`every page works, part ${half + 1}`, async ({ page }, info) => {
     await signIn(page)

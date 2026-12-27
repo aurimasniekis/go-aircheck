@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- On a phone, pages with long titles are no longer wider than the screen: the
+  guide, radio, statistics and home. An empty time field stays inside its card
+  on iOS, and Just played shows today's songs with the time only.
+- Browsers and phones that do not read an SVG icon now show one: added
+  `favicon.ico`, an icon for the iOS home screen and a web app manifest.
+
 ## 0.1.0 - 2026-12-26
 
 The first release.
