@@ -1,5 +1,5 @@
 // Package pwrimport brings the history of the Power Hit Radio tracker
-// (go-pwr-tracker) into Aircheck. The source is only read. Running it again
+// (go-pwr-tracker) into AirCheck. The source is only read. Running it again
 // adds what is new; nothing is published and no watchlist hears of it.
 package pwrimport
 
@@ -53,7 +53,7 @@ type Options struct {
 type Count struct {
 	Source  int `json:"source"`
 	Added   int `json:"added"`
-	Merged  int `json:"merged"` // Aircheck had it already, from its own collection
+	Merged  int `json:"merged"` // AirCheck had it already, from its own collection
 	Known   int `json:"known"`  // imported before
 	Updated int `json:"updated"`
 }
@@ -76,13 +76,13 @@ type Report struct {
 	FirstPlayback    time.Time `json:"first_playback"`
 	LastPlayback     time.Time `json:"last_playback"`
 	RawPayloads      int       `json:"raw_payloads_left_out"`
-	ChangedKeys      int       `json:"changed_keys"` // names whose key Aircheck computes differently
+	ChangedKeys      int       `json:"changed_keys"` // names whose key AirCheck computes differently
 	Checked          int       `json:"checked"`      // playbacks compared field by field after the import
 	Mismatches       int       `json:"mismatches"`
 	MismatchExamples []string  `json:"mismatch_examples"`
 }
 
-// OK reports whether everything of the source is in Aircheck as it was.
+// OK reports whether everything of the source is in AirCheck as it was.
 func (r Report) OK() bool {
 	return r.Mismatches == 0 && r.Checked == r.Playbacks.Source && r.Observations.Source == r.Observations.Added+r.Observations.Known
 }
@@ -103,6 +103,7 @@ var errDryRun = errors.New("dry run")
 // Run imports a database of the tracker.
 func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channels.Service, log *slog.Logger, opt Options) (rep Report, err error) {
 	started := time.Now()
+	ctx = store.Quiet(ctx) // also the provider and channel it may add
 	if opt.Gap <= 0 {
 		opt.Gap = 5 * time.Minute
 	}
@@ -117,10 +118,13 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 	defer func() { _ = db.Close() }()
 
 	im := &importer{st: st, src: db, log: log, opt: opt, rep: &rep}
-	if im.channel, err = target(ctx, src, ch, opt); err != nil {
-		return rep, err
+	find := func(tx *sqlitedb.Tx) error {
+		if im.channel, err = target(ctx, src, ch, tx, opt); err != nil {
+			return err
+		}
+		rep.Provider, rep.Channel = im.channel.ProviderSlug, im.channel.Slug
+		return nil
 	}
-	rep.Provider, rep.Channel = im.channel.ProviderSlug, im.channel.Slug
 
 	steps := []struct {
 		name string
@@ -138,6 +142,9 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 	if opt.DryRun {
 		err = st.Tx(ctx, "import.dry_run", func(tx *sqlitedb.Tx) error {
 			im.tx = tx
+			if err := find(tx); err != nil {
+				return err
+			}
 			if err := all(); err != nil {
 				return err
 			}
@@ -147,6 +154,9 @@ func Run(ctx context.Context, st *store.Store, src *sources.Service, ch *channel
 			err = nil
 		}
 		rep.Duration = time.Since(started).Round(time.Millisecond).String()
+		return rep, err
+	}
+	if err := find(nil); err != nil {
 		return rep, err
 	}
 	if err := all(); err != nil {
@@ -218,7 +228,9 @@ func openSource(ctx context.Context, path string) (*sql.DB, error) {
 	return db, nil
 }
 
-func target(ctx context.Context, src *sources.Service, ch *channels.Service, opt Options) (channels.Channel, error) {
+// target finds the channel that gets the history, and adds it and its provider
+// when there is none: in tx, the dry run's, or for good when tx is nil.
+func target(ctx context.Context, src *sources.Service, ch *channels.Service, tx *sqlitedb.Tx, opt Options) (channels.Channel, error) {
 	want := opt.Channel
 	if want == "" {
 		want = pwr.ChannelID
@@ -241,14 +253,26 @@ func target(ctx context.Context, src *sources.Service, ch *channels.Service, opt
 		if opt.Provider != "" {
 			return channels.Channel{}, fmt.Errorf("there is no provider %q", opt.Provider)
 		}
-		if p, err = src.Create(ctx, sources.Input{Type: "power_hit_radio", Enabled: true}); err != nil {
+		in := sources.Input{Type: "power_hit_radio", Enabled: true}
+		if tx == nil {
+			p, err = src.Create(ctx, in)
+		} else {
+			p, err = src.CreateTx(ctx, tx, in)
+		}
+		if err != nil {
 			return channels.Channel{}, err
 		}
 	}
-	if _, err := ch.Discover(ctx, p.ID); err != nil {
+	if tx == nil {
+		if _, err := ch.Discover(ctx, p.ID); err != nil {
+			return channels.Channel{}, err
+		}
+		return ch.Get(ctx, want)
+	}
+	if _, err := ch.DiscoverTx(ctx, tx, p); err != nil {
 		return channels.Channel{}, err
 	}
-	return ch.Get(ctx, want)
+	return ch.GetTx(ctx, tx, want)
 }
 
 func (im *importer) in(ctx context.Context, f func(*sqlitedb.Tx) error) error {
@@ -500,7 +524,7 @@ func (im *importer) playback(ctx context.Context, tx *sqlitedb.Tx, p play) error
 		return nil
 	}
 	if p.uid.Valid {
-		// Aircheck ran beside the tracker and saw the same playing.
+		// AirCheck ran beside the tracker and saw the same playing.
 		err := tx.QueryRowContext(ctx, `UPDATE playbacks SET first_observed_at = min(first_observed_at, ?), last_observed_at = max(last_observed_at, ?),
 			observation_count = observation_count + ? WHERE channel_id = ? AND upstream_uid = ? RETURNING id`, first, last, p.count, im.channel.ID, p.uid.String).Scan(&id)
 		if err == nil {
@@ -707,14 +731,14 @@ func (r Report) Print(w io.Writer) {
 	}
 	line("Shows %d, pauses in collection %d, names with another key %d", r.Programs, r.Gaps, r.ChangedKeys)
 	if r.RawPayloads > 0 {
-		line("Left out: %d raw answers. Aircheck does not keep them.", r.RawPayloads)
+		line("Left out: %d raw answers. AirCheck does not keep them.", r.RawPayloads)
 	}
 	line("Checked    %d of %d playbacks, %d differ", r.Checked, r.Playbacks.Source, r.Mismatches)
 	if len(r.MismatchExamples) > 0 {
 		line("  %s", strings.Join(r.MismatchExamples, "\n  "))
 	}
 	if r.OK() {
-		line("Everything in the source is in Aircheck. (%s)", r.Duration)
+		line("Everything in the source is in AirCheck. (%s)", r.Duration)
 	} else {
 		line("NOT COMPLETE: look at the lines above. (%s)", r.Duration)
 	}

@@ -27,6 +27,13 @@ for (const [name, paths] of Object.entries(pages))
     }
   })
 
+// The server sends shares as percent already, not as fractions.
+test('with data: the share of repeats', async ({ page }) => {
+  await page.goto('/statistics')
+  const card = page.getByText('of all plays', { exact: true }).locator('xpath=../..')
+  await expect(card).toHaveText(/^Repeats(100|\d{1,2})%of all plays$/)
+})
+
 test('with data: one of each', async ({ page }, info) => {
   const first = async (path: string) => {
     const id = (await get(page, path)).items[0]?.id

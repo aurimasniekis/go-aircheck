@@ -1,4 +1,4 @@
-import { Button, DropdownMenu, EmptyState, KVList, RelativeTime } from '@aurimasniekis/ts-x-ui'
+import { Button, cn, DropdownMenu, EmptyState, KVList, RelativeTime } from '@aurimasniekis/ts-x-ui'
 import { cursorPaging, flatPages } from '@aurimasniekis/ts-x-ui/api'
 import type { QueryOf } from '@aurimasniekis/ts-x-ui/api'
 import { NavLink } from '@aurimasniekis/ts-x-ui/navigation'
@@ -10,9 +10,20 @@ import { api } from '@/api'
 import type { paths } from '@/api.gen'
 import { Cover, TrackName, Uncertain } from './broadcast'
 import { musicQuery, type Playback } from './queries'
-import { dayClock, useZone } from './time'
+import { clock, dayName, dayOf, useZone } from './time'
 
 type Filter = Omit<QueryOf<paths, '/playbacks'>, 'cursor' | 'limit'>
+
+/** Started is the day and time of a playback. A phone leaves out today's day. */
+function Started({ at, zone }: { at: string; zone: string }) {
+  const today = dayOf(at, zone) === dayOf(Date.now(), zone)
+  return (
+    <span className="tabular-nums">
+      <span className={cn('whitespace-nowrap', today && 'max-sm:hidden')}>{dayName(at, zone)}, </span>
+      <span className="whitespace-nowrap">{clock(at, zone)}</span>
+    </span>
+  )
+}
 
 /** Playbacks is what stations played, newest first. */
 export function Playbacks({ filter, label = 'Playbacks', channel = true, track = true, empty }: { filter: Filter; label?: string; channel?: boolean; track?: boolean; empty?: React.ReactNode }) {
@@ -25,13 +36,15 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
   })
   const columns = React.useMemo<Column<Playback>[]>(
     () => [
-      { id: 'at', header: 'Started', width: '10.5rem', cell: (p) => <span className="tabular-nums">{dayClock(p.started_at, zone)}</span> },
+      { id: 'at', header: 'Started', width: '10.5rem', cell: (p) => <Started at={p.started_at} zone={zone} /> },
       ...(track
         ? [
             {
               id: 'track',
               header: 'Track',
               rowHeader: true,
+              // Takes the room the others leave, and cuts long names off.
+              className: 'w-full max-w-0',
               cell: (p: Playback) => (
                 <span className="flex min-w-0 items-center gap-3">
                   <Cover playback={p} className="size-8" />
@@ -41,11 +54,12 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
             },
           ]
         : []),
-      ...(channel ? [{ id: 'channel', header: 'Station', from: 'md' as const, cell: (p: Playback) => p.channel.name }] : []),
+      ...(channel ? [{ id: 'channel', header: 'Station', from: 'md' as const, className: 'whitespace-nowrap', cell: (p: Playback) => p.channel.name }] : []),
       {
         id: 'program',
         header: 'Programme',
         from: 'lg',
+        className: 'whitespace-nowrap',
         cell: (p) =>
           p.program ? (
             <NavLink to={`/radio/programs/${p.program.id}`} className="underline">

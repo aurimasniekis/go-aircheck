@@ -4889,7 +4889,7 @@ components:
       type: http
 info:
   description: Tracks what radio stations play and what television channels schedule.
-  title: Aircheck
+  title: AirCheck
   version: dev
 openapi: 3.1.0
 paths:

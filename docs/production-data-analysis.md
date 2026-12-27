@@ -30,4 +30,4 @@ itself is not in the repository.
   table, so they have their own retention.
 - **It includes the end of summer time** on 25 October, with the hour that
   happens twice. The number and the UTC start keep it in order.
-- It grows by about 0.4 MB a day in Aircheck, with indexes.
+- It grows by about 0.4 MB a day in AirCheck, with indexes.

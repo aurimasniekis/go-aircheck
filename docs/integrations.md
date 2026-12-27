@@ -34,10 +34,10 @@ network is allowed in the settings.
 ## An assistant that reacts
 
 A [Foreman](https://github.com/aurimasniekis/go-foreman) task can start on an event
-and look up the rest through MCP. Aircheck then needs to know nothing of Foreman,
+and look up the rest through MCP. AirCheck then needs to know nothing of Foreman,
 and Foreman nothing of the database.
 
-1. In Aircheck: turn on [Pulse](pulse.md) and [MCP](mcp.md), make a watchlist, and
+1. In AirCheck: turn on [Pulse](pulse.md) and [MCP](mcp.md), make a watchlist, and
    make a token that may read.
 2. In Foreman: add an MCP server `aircheck` with the address
    `https://aircheck.example.com/mcp` and the header

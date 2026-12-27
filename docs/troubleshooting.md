@@ -10,7 +10,7 @@
 | No posters | Add TMDB or TheTVDB, and look at **Matching**. News and local shows are not looked up |
 | Few films are recognised | Put the channel's language first in **Settings → Metadata providers**, and see [matching](metadata-matching.md) |
 | Provider "unauthorized" | Its key is wrong or expired. Enter it again and test |
-| A station is stale | Look at the latest error of the channel. Aircheck keeps trying |
+| A station is stale | Look at the latest error of the channel. AirCheck keeps trying |
 | Music metadata takes hours | MusicBrainz allows one request a second. New tracks go first |
 | A watchlist found nothing | **Try it** shows how many programmes match, wait for metadata, or lack it |
 | Events do not reach Pulse | **Settings → Pulse → Test**. The credentials need a grant for the prefix |

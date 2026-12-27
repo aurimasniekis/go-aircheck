@@ -12,7 +12,7 @@ They say what is on. Add them in **Settings → Broadcast providers**.
 | Schedule | – | today | about a week back and ahead |
 | Shows and presenters | yes | – | – |
 | Entry of a film or series | – | – | yes |
-| Limit Aircheck keeps to | 1 a minute | 50 calls an hour | 270 calls an hour |
+| Limit AirCheck keeps to | 1 a minute | 50 calls an hour | 270 calls an hour |
 
 A provider offers only what its source really has. What the source does not say
 is left empty, not guessed.
@@ -26,7 +26,7 @@ is left empty, not guessed.
 | degraded | Requests fail, but one worked within the hour |
 | unavailable | Requests have failed for longer |
 | unauthorized | The key is refused |
-| rate limited | The service asked to wait. Aircheck does |
+| rate limited | The service asked to wait. AirCheck does |
 | misconfigured | The settings cannot work |
 
 ## Several of one type

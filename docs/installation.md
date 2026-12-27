@@ -1,11 +1,11 @@
 # Installation
 
-Aircheck is one program with its interface inside, and one directory of data.
+AirCheck is one program with its interface inside, and one directory of data.
 It needs no other service.
 
 ## With Docker
 
-The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.0` is
+The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.1` is
 that version, and `0.1` follows its fixes. With the
 [`compose.yaml`](https://github.com/aurimasniekis/go-aircheck/blob/main/compose.yaml)
 of the repository:
@@ -26,7 +26,7 @@ archive for Linux and macOS, on amd64 and arm64, with the program, an example
 configuration and the licence:
 
 ```sh
-tar xzf aircheck_0.1.0_linux_amd64.tar.gz
+tar xzf aircheck_0.1.1_linux_amd64.tar.gz
 ./aircheck serve
 ```
 
@@ -47,6 +47,10 @@ make web build
 - Set `AIRCHECK_HTTP_EXTERNAL_URL` to the address people open, with `https://`.
 - Set `AIRCHECK_HTTP_TRUSTED_PROXIES` to the address of the proxy.
 - Do not buffer `/api/v1/changes`: it is a stream that stays open.
+- A proxy that compresses answers may change their `ETag`, to `W/"…"`
+  (Cloudflare, nginx `gzip`) or `"…-gzip"` or `"…-zstd"` (Caddy `encode`).
+  AirCheck takes these back in `If-Match`, so saving works and you need not
+  change the proxy.
 
 ## First steps
 

@@ -22,7 +22,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/watch"
 )
 
-// product makes Aircheck's own services. The modules of modules.go offer
+// product makes AirCheck's own services. The modules of modules.go offer
 // them.
 func (a *App) product() {
 	a.Sources = sources.New(a.Store, a.log, providerTypes())

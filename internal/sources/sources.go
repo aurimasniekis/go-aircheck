@@ -32,7 +32,7 @@ const (
 	Metadata  = "metadata"
 )
 
-// Type is a kind of provider Aircheck can use.
+// Type is a kind of provider AirCheck can use.
 type Type struct {
 	ID              string                `json:"id"`
 	Family          string                `json:"family" enum:"broadcast,metadata"`
@@ -270,6 +270,15 @@ func (s *Service) changed(tx *sqlitedb.Tx) {
 
 // Create adds a provider.
 func (s *Service) Create(ctx context.Context, in Input) (p Provider, err error) {
+	err = s.st.Tx(ctx, "provider.create", func(tx *sqlitedb.Tx) error {
+		p, err = s.CreateTx(ctx, tx, in)
+		return err
+	})
+	return p, err
+}
+
+// CreateTx is Create as a part of tx.
+func (s *Service) CreateTx(ctx context.Context, tx *sqlitedb.Tx, in Input) (p Provider, err error) {
 	t, err := s.validate(&in)
 	if err != nil {
 		return p, err
@@ -285,19 +294,16 @@ func (s *Service) Create(ctx context.Context, in Input) (p Provider, err error) 
 	if err != nil {
 		return p, err
 	}
-	err = s.st.Tx(ctx, "provider.create", func(tx *sqlitedb.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO providers (id, slug, name, family, type, description, enabled, endpoint, regions, interval_s, secret, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, in.Slug, in.Name, t.Family, t.ID, in.Description, in.Enabled, in.Endpoint, sqlq.JSON(in.Regions),
-			in.IntervalSeconds, sealed, tx.NowMillis(), tx.NowMillis()); err != nil {
-			return taken(err, in.Slug)
-		}
-		if p, err = get(ctx, tx, id); err != nil {
-			return err
-		}
-		s.changed(tx)
-		return s.record(ctx, tx, "create", p)
-	})
-	return p, err
+	if _, err := tx.ExecContext(ctx, `INSERT INTO providers (id, slug, name, family, type, description, enabled, endpoint, regions, interval_s, secret, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, in.Slug, in.Name, t.Family, t.ID, in.Description, in.Enabled, in.Endpoint, sqlq.JSON(in.Regions),
+		in.IntervalSeconds, sealed, tx.NowMillis(), tx.NowMillis()); err != nil {
+		return p, taken(err, in.Slug)
+	}
+	if p, err = get(ctx, tx, id); err != nil {
+		return p, err
+	}
+	s.changed(tx)
+	return p, s.record(ctx, tx, "create", p)
 }
 
 // needsKey refuses to turn on what cannot work.

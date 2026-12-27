@@ -1,6 +1,6 @@
-# What is Aircheck?
+# What is AirCheck?
 
-Aircheck remembers what was on. It follows what radio stations play and what
+AirCheck remembers what was on. It follows what radio stations play and what
 television channels schedule, keeps all of it, and adds what is known about the
 films, series and music.
 
@@ -48,7 +48,7 @@ Another station or service can be [added in Go](provider-development.md).
 ## What it is not
 
 It does not record, stream or download anything, and it cannot request films. A
-schedule says what was planned, so Aircheck says *scheduled* for television, and
+schedule says what was planned, so AirCheck says *scheduled* for television, and
 *played* only for radio, where it was seen.
 
 Next: [quick start](getting-started.md), or a [tour](tour.md) in pictures.

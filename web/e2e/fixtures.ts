@@ -59,6 +59,34 @@ export async function csrf(page: Page) {
   return { 'X-CSRF-Token': me.csrf_token, Origin: new URL(page.url()).origin }
 }
 
+/**
+ * beyondScreen lists what reaches past a side of the screen. The width of the
+ * document does not show it when a container cuts the rest off. A box that
+ * scrolls sideways may hold wider content, and so may a text that ends in "…".
+ */
+const beyondScreen = (page: Page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth
+    const outside = (e: Element) => {
+      const r = e.getBoundingClientRect()
+      return r.width > 1 && r.height > 1 && (r.right > width + 1 || r.left < -1)
+    }
+    const held = (e: Element) => {
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p)
+        // The page's own frame is not a box to scroll in.
+        const scrolls = /auto|scroll/.test(s.overflowX) && p.tagName !== 'MAIN' && !p.querySelector('main')
+        const hidden = p.offsetWidth <= 1 // only for screen readers
+        if (scrolls || hidden || (s.textOverflow === 'ellipsis' && s.overflowX !== 'visible')) return true
+      }
+      return false
+    }
+    return [...document.body.querySelectorAll('*')]
+      .filter((e) => outside(e) && !outside(e.parentElement!) && e.checkVisibility({ visibilityProperty: true }) && !held(e))
+      .slice(0, 5)
+      .map((e) => `${Math.round(e.getBoundingClientRect().right)}px of ${width}: ${e.outerHTML.slice(0, 160)}`)
+  })
+
 /** goodPage checks accessibility that nothing scrolls sideways, and that the page ends where its content does. */
 export async function goodPage(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
@@ -68,6 +96,7 @@ export async function goodPage(page: Page) {
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes.length} times, such as ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.html.slice(0, 160)} ${n.failureSummary}`).join('\n  ')}`), page.url()).toEqual([])
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect.soft(over, `sideways overflow of ${page.url()}`).toBeLessThanOrEqual(0)
+  expect.soft(await beyondScreen(page), `cut off at the side of ${page.url()}`).toEqual([])
   const below = await page.evaluate(() => {
     const shell = document.querySelector('[data-shell]')
     return shell ? document.documentElement.scrollHeight - (shell.getBoundingClientRect().bottom + window.scrollY) : 0

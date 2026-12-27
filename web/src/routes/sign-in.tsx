@@ -3,5 +3,5 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Logo } from '@/logo'
 
 export const Route = createFileRoute('/sign-in')({
-  component: () => <LoginPage appName="Aircheck" logo={<Logo />} />,
+  component: () => <LoginPage appName="AirCheck" logo={<Logo />} />,
 })

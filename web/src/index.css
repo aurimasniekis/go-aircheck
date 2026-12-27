@@ -1,3 +1,19 @@
 @import 'tailwindcss';
 @import '@aurimasniekis/ts-x-ui/fonts.css';
 @import '@aurimasniekis/ts-x-ui/tailwind.css';
+
+@layer components {
+  /* A grid without columns of its own, as on a phone, has one as wide as its
+     longest unbroken text, and pushes the page past the screen. This lets the
+     column shrink instead, here and in the layouts of ts-x-ui. */
+  .grid {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+/* Temporary, until ts-x-ui 0.2.0: iOS gives its own date and time fields a
+   width of their own, and they stick out of their card. */
+input:is([type='date'], [type='time'], [type='datetime-local']) {
+  -webkit-appearance: none;
+  appearance: none;
+}

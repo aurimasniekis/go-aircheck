@@ -3,6 +3,28 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## 0.1.1 - 2026-12-27
+
+### Changed
+
+- The name is written AirCheck in the interface, the documentation and the README.
+  Commands, paths, event names and AIRCHECK_ variables keep the lower-case name.
+
+### Fixed
+
+- Saving works behind a proxy that compresses answers, such as Cloudflare. It
+  failed with "the resource changed" for channels, providers, watchlists, users,
+  settings, webhooks and media corrections.
+- `import pwr-tracker --dry-run` no longer adds the provider and the channel of
+  the station when they are missing.
+- Importing no longer publishes an event for the provider it adds.
+- On a phone, pages with long titles are no longer wider than the screen: the
+  guide, radio, statistics and home. An empty time field stays inside its card
+  on iOS, and Just played shows today's songs with the time only.
+- Browsers and phones that do not read an SVG icon now show one: added
+  `favicon.ico`, an icon for the iOS home screen and a web app manifest.
+- Statistics, Rotation: "Repeats" showed 100 times the real percentage.
+
 ## 0.1.0 - 2026-12-26
 
 The first release.

@@ -8,14 +8,14 @@ The importer reads the tracker's database and never writes to it.
    `sqlite3 pwr-tracker.db "VACUUM INTO 'copy.db'"`. Do not copy the file of a
    running server.
 2. Keep that copy as it is, and work with a second one.
-3. Stop Aircheck, and try it:
+3. Stop AirCheck, and try it:
 
 ```sh
 aircheck import pwr-tracker --source copy.db --dry-run
 ```
 
 4. Read the report, then run it without `--dry-run`.
-5. Start Aircheck. For covers and albums of the history, use **Settings →
+5. Start AirCheck. For covers and albums of the history, use **Settings →
    Matching → Look up the history**.
 
 | Option | |
@@ -29,9 +29,9 @@ aircheck import pwr-tracker --source copy.db --dry-run
 
 ## What becomes what
 
-| Tracker | Aircheck |
+| Tracker | AirCheck |
 | ------- | -------- |
-| `artists`, `tracks` | The same, joined with those Aircheck has by their key |
+| `artists`, `tracks` | The same, joined with those AirCheck has by their key |
 | `plays` | `playbacks` with `uid`, start, reason and uncertainty as they were |
 | `observations` | `observations`, linked to their playback |
 | `observations.program` | Shows, linked to playbacks |
@@ -49,5 +49,5 @@ Nothing is published, and no watchlist hears of it.
 
 ## Go back
 
-The import changes only Aircheck. Restore the backup of Aircheck from before, or
+The import changes only AirCheck. Restore the backup of AirCheck from before, or
 delete the history of the channel.

@@ -1,15 +1,15 @@
 ---
 layout: home
 hero:
-  name: Aircheck
+  name: AirCheck
   text: Remembers what was on.
   tagline: Follows what radio stations play and what television channels schedule, with posters, ratings, statistics and watchlists. One program and one SQLite file, on your own machine.
   image:
     src: /logo.svg
-    alt: Aircheck logo
+    alt: AirCheck logo
   actions:
     - { theme: brand, text: Quick start, link: /getting-started }
-    - { theme: alt, text: What is Aircheck?, link: /introduction }
+    - { theme: alt, text: What is AirCheck?, link: /introduction }
     - { theme: alt, text: Tour in pictures, link: /tour }
 features:
   - title: Radio, remembered

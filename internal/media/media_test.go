@@ -296,7 +296,7 @@ func TestOverrides(t *testing.T) {
 	if m.Title != "A Winter's Tale" || m.Overview != "Snow." {
 		t.Errorf("after a refresh %q %q", m.Title, m.Overview)
 	}
-	admin.Put(http.StatusOK, path, map[string]any{}, nil)
+	admin.PutCompressed(http.StatusOK, path, map[string]any{}, nil)
 	drain(t, s)
 	admin.Want(http.StatusOK, "GET", path, nil, &m)
 	if m.Title != "Winter Tale" {

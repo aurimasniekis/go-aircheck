@@ -17,7 +17,7 @@ declare module '@tanstack/react-router' {
 }
 
 createApplication({
-  app: { name: 'Aircheck', logo: <Logo /> },
+  app: { name: 'AirCheck', logo: <Logo /> },
   client,
   queryClient,
   theme: useLook,

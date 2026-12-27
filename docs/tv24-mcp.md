@@ -1,11 +1,11 @@
 # TV24
 
 Type `tv24`. TV24 publishes television schedules for ten European markets
-through an MCP server. Aircheck is a client of it: assistants that use Aircheck
+through an MCP server. AirCheck is a client of it: assistants that use AirCheck
 never talk to TV24 through it.
 
 ::: tip Attribution
-TV24 asks that <https://tv.ee/> is named wherever its data is shown. Aircheck
+TV24 asks that <https://tv.ee/> is named wherever its data is shown. AirCheck
 does this in the guide and in **Settings → About**, and tells assistants to do it.
 Do the same where you use exports or the API.
 :::
@@ -23,9 +23,9 @@ Do the same where you use exports or the API.
 | Days | today | about a week back and ahead |
 | Channels in one request | 5 | 10 |
 | Calls an hour, by TV24 | 60 | 300 |
-| Calls an hour, by Aircheck | 50 | 270 |
+| Calls an hour, by AirCheck | 50 | 270 |
 
-Aircheck stays below the limit, so that the same key can also be used elsewhere
+AirCheck stays below the limit, so that the same key can also be used elsewhere
 a little. With a key, a day of 50 channels takes 5 calls when they are of one region.
 
 ## Tools it uses
@@ -37,7 +37,7 @@ a little. With a key, a day of 50 channels takes 5 calls when they are of one re
 | `media` | The entry of a film or series: original title, year, genre. Key needed |
 | `sections` | To check a key |
 
-`now_on_air`, `search` and `top_charts` are not used: Aircheck answers these from
+`now_on_air`, `search` and `top_charts` are not used: AirCheck answers these from
 its own data.
 
 ## What the data is like
@@ -45,7 +45,7 @@ its own data.
 - A "day" has the programmes that start on that date **in UTC**, for every
   region.
 - Year, genre, people and episode are inside the text, in the language of the
-  channel. Aircheck reads them out where the pattern is clear, and keeps the
+  channel. AirCheck reads them out where the pattern is clear, and keeps the
   text as it was.
 - Some channels of a region have texts in another language. Latvian ones often
   put the season and the kind into the title. The patterns cover Lithuanian texts

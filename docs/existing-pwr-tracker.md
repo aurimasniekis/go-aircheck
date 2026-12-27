@@ -1,11 +1,11 @@
 # The former tracker
 
-Aircheck replaces `go-pwr-tracker`, a small service that followed one station.
+AirCheck replaces `go-pwr-tracker`, a small service that followed one station.
 This is what it did, and where it is now.
 
 ## Functions
 
-| Tracker | Aircheck |
+| Tracker | AirCheck |
 | ------- | -------- |
 | Now playing, with freshness | **Home**, **Radio**; `GET /now-playing` |
 | Activity feed with search and segments | **History → Played**; `GET /playbacks` |

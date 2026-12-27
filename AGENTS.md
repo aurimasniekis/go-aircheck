@@ -1,4 +1,4 @@
-# Working on Aircheck
+# Working on AirCheck
 
 For people and coding agents. Read [docs/architecture.md](docs/architecture.md)
 first.
