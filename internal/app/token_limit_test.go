@@ -75,6 +75,15 @@ func TestOwnLimitCountsAtWrite(t *testing.T) {
 			if now := storedData(t, c.s.Store.Read()); (now == before) != (tc.status != http.StatusOK) {
 				t.Errorf("stored %s, was %s", now, before)
 			}
+			// The caller has its permission all the same: only its limit is in
+			// the way.
+			var log list[auditEvent]
+			c.admin.Want(http.StatusOK, "GET", "/api/v1/audit-events?actor_id="+c.id, nil, &log)
+			for _, ev := range log.Items {
+				if ev.Outcome == "denied" {
+					t.Errorf("recorded %q as denied: %q", ev.Action, ev.Reason)
+				}
+			}
 		})
 	}
 }

@@ -44,12 +44,20 @@ follow [Semantic Versioning](https://semver.org).
   request found it. Otherwise nothing is stored, the answer is 401 (linking an
   identity returns with `sso_error=failed`), and the audit log has the reason
   `account_changed`.
+- An API token of your own is created or revoked only while the session is valid
+  and the account is as the request found it. Otherwise nothing is stored, the
+  answer is 401, and the audit log has the reason `account_changed`.
+- Unlinking an identity ends its sessions, and the first single sign-on of a new
+  account puts its role in force, also when the client disconnects.
+- Live updates that have closed send none of the changes they had already read.
+  The client gets them when it resumes.
 - A change is stored only while its caller may make it: the session or API token
   is valid, the account enabled and the permission held at the moment of
   storing. Otherwise nothing is stored. The answer is 401 when the session or
   token has ended or the account is disabled, and 403 when only the permission is
   gone. The audit log has the change as `denied`, with the reason `access_ended`
-  or `permission_removed`.
+  or `permission_removed`. A 401 or 403 that a change answers for a reason of its
+  own, such as the limit of a token, has no such entry.
 - A storage cleanup is in the audit log also when the client disconnects or a
   removal fails halfway. The entry says what was removed, and has `incomplete`
   when some of it stayed.

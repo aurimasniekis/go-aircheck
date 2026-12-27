@@ -13,7 +13,7 @@ what is stable and why. Everything is below `/api/v1`.
 | Tokens | `Authorization: Bearer …`, same permissions model. With it the cookie is not read, and a bad or empty token is 401; other schemes leave the session |
 | Audit actor | `via` is `session` or `token`, `run` the session's or the token's ID |
 | Permissions | `object:action`; `*` matches anything |
-| Changes | stored only while the caller may make them. When access ends before that, nothing is stored: 401 when the session or token has ended or the account is disabled, 403 when only the permission is gone. The audit log has it with the outcome `denied` and the reason `access_ended` or `permission_removed` |
+| Changes | stored only while the caller may make them. When access ends before that, nothing is stored: 401 when the session or token has ended or the account is disabled, 403 when only the permission is gone. The audit log has it with the outcome `denied` and the reason `access_ended` or `permission_removed`. The account's own API tokens are created and revoked in the same way: 401, and the reason is `account_changed` |
 | Lists | complete: `{items: []}`; paged: `{items: [], next_cursor?}` with `limit` and `cursor` |
 | Versions | `ETag` on resources that can be edited, `If-Match` on `PUT`; 412 when someone else was faster |
 | Secrets | never returned. `has_<secret>` says one is stored; leaving the field out keeps it; `clear_<secret>: true` removes it |
