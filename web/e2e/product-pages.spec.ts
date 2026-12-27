@@ -174,7 +174,9 @@ test.describe('away from the time zone of the installation', () => {
     const then = page.getByRole('listitem').filter({ has: page.getByText('Then', { exact: true }) })
     await expect(then).toContainText(song.track.title)
     const s = parts(Date.parse(song.started_at), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-    await expect(then).toContainText(`${s.weekday} ${s.day} ${s.month}, ${s.hour}:${s.minute}`)
+    // A phone shows the time, and under it the day without its weekday.
+    if (info.project.name === 'phone') await expect(then).toContainText(`${s.hour}:${s.minute}`, { useInnerText: true })
+    else await expect(then).toContainText(`${s.weekday} ${s.day} ${s.month}, ${s.hour}:${s.minute}`, { useInnerText: true })
     // The field says which zone it reads.
     await expect(page.getByText(`(${zone})`)).toBeVisible()
 
@@ -211,6 +213,30 @@ test('the time of a song is cleared, and another one asked', async ({ page }, in
   await goodPage(page)
   await time.fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 16))
   await expect(page.getByText('Then', { exact: true })).toBeVisible()
+})
+
+// Before, Then and After line up, and on a phone the time leaves the titles room.
+test('the rows of a song of a moment line up', async ({ page }, info) => {
+  await page.goto('/radio')
+  await page.getByLabel('Time', { exact: true }).fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 16))
+  const rows = page.getByRole('listitem').filter({ has: page.getByText(/^(Before|Then|After)$/) })
+  await expect(rows).toHaveCount(3)
+  const boxes = await rows.evaluateAll((list) =>
+    list.map((row) => {
+      const [, cover, title, started] = [...row.children].map((e) => e.getBoundingClientRect())
+      return { cover: cover!.left, room: started!.left - title!.left, started: started!.width }
+    }),
+  )
+  for (const b of boxes) expect(Math.abs(b.cover - boxes[0]!.cover), 'the covers start at the same place').toBeLessThanOrEqual(0.5)
+  if (info.project.name === 'phone') {
+    for (const b of boxes) {
+      expect(b.started, 'the day is under the time, not beside it').toBeLessThanOrEqual(44)
+      expect(b.room, 'room for the title').toBeGreaterThanOrEqual(140)
+    }
+  }
+  await goodPage(page)
+  await rows.nth(1).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await picture(page, `demo-${info.project.name}-radio-song-rows`)
 })
 
 test('the days of the history are cleared', async ({ page }, info) => {

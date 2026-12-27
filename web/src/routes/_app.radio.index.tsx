@@ -10,10 +10,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Radio } from 'lucide-react'
 import type { Schemas } from '@/api'
 import { ChannelMark, Cover, StateBadge, TrackName, Uncertain } from '@/shared/broadcast'
-import { Playbacks } from '@/shared/playbacks'
+import { Playbacks, Started } from '@/shared/playbacks'
 import { nowPlayingQuery, playbackAtQuery, type Playback } from '@/shared/queries'
 import { RadioTabs } from '@/shared/tabs'
-import { dayClock, useZone } from '@/shared/time'
+import { useZone } from '@/shared/time'
 
 export const Route = createFileRoute('/_app/radio/')({ component: RadioPage })
 
@@ -131,10 +131,12 @@ function WhatWasIt({ channels }: { channels: Schemas['ChannelsRef'][] }) {
                     ([label, p]) =>
                       p && (
                         <li key={label} className={label === 'Then' ? 'flex items-center gap-3 rounded-md bg-accent-soft p-2' : 'flex items-center gap-3 p-2'}>
-                          <span className="w-12 text-meta text-secondary">{label}</span>
+                          <span className="w-12 shrink-0 text-meta text-secondary">{label}</span>
                           <Cover playback={p} />
                           <TrackName track={p.track} />
-                          <span className="ml-auto shrink-0 text-meta tabular-nums text-secondary">{dayClock(p.started_at, zone)}</span>
+                          <span className="ml-auto shrink-0 text-meta text-secondary">
+                            <Started at={p.started_at} zone={zone} />
+                          </span>
                         </li>
                       ),
                   )}

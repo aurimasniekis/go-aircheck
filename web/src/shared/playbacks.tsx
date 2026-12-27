@@ -20,7 +20,7 @@ type Filter = Omit<QueryOf<paths, '/playbacks'>, 'cursor' | 'limit'>
  * column does not change with the days in the list. Today's day is left out
  * there.
  */
-function Started({ at, zone }: { at: string; zone: string }) {
+export function Started({ at, zone }: { at: string; zone: string }) {
   const today = dayOf(at, zone) === dayOf(Date.now(), zone)
   return (
     <span className="tabular-nums max-sm:flex max-sm:w-10.5 max-sm:flex-col-reverse">
