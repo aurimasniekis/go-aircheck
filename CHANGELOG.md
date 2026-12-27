@@ -5,6 +5,11 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- The name is written AirCheck in the interface, the documentation and the README.
+  Commands, paths, event names and AIRCHECK_ variables keep the lower-case name.
+
 ### Fixed
 
 - Saving works behind a proxy that compresses answers, such as Cloudflare. It

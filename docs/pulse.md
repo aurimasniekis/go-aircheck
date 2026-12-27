@@ -1,6 +1,6 @@
 # Pulse
 
-Pulse is an event bus on NATS. Aircheck publishes what happens, so that other
+Pulse is an event bus on NATS. AirCheck publishes what happens, so that other
 services react without asking all the time.
 
 1. Set `features.pulse: true` and restart.
@@ -24,7 +24,7 @@ The prefix can be changed. All events are in [event schemas](event-schemas.md).
 ## How sure is it
 
 An event is written in the same transaction as the change it tells of. It is not
-lost when Pulse or Aircheck is down, and none is sent for a change that did not
+lost when Pulse or AirCheck is down, and none is sent for a change that did not
 happen. Delivery is *at least once*: use the event's `id` to ignore a repeat.
 
 **Settings → Pulse** shows what waits and the latest error.

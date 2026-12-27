@@ -13,7 +13,7 @@ time zone of the installation. Days with a clock change have 23 or 25 hours.
 
 ## Changes
 
-Broadcasters change their schedules. Aircheck compares each new version with the
+Broadcasters change their schedules. AirCheck compares each new version with the
 one it has:
 
 - A programme that moved, up to six hours, stays the same programme. Its former
@@ -26,5 +26,5 @@ one it has:
 
 ## Scheduled is not broadcast
 
-A schedule says what was planned. Aircheck cannot see what was really on the
+A schedule says what was planned. AirCheck cannot see what was really on the
 air, so the guide, the events and the statistics say *scheduled*.

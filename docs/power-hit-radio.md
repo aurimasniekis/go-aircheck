@@ -18,12 +18,12 @@ once a minute, as the former tracker did. Do not go lower.
 | `date` | The start, as local time in Vilnius without an offset |
 | `dj` | The show, its presenter and hours |
 
-The answer also has an e-mail address of the presenter. Aircheck does not read
+The answer also has an e-mail address of the presenter. AirCheck does not read
 it.
 
 ## What it cannot do
 
-- It has only the current item. What played while Aircheck was off cannot be
+- It has only the current item. What played while AirCheck was off cannot be
   fetched later.
 - An item shorter than a minute can be missed between two requests.
 - It gives no durations, covers or future shows. Covers come from

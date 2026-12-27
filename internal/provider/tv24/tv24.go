@@ -378,7 +378,7 @@ func translate(err error) error {
 	case errors.Is(err, mcpclient.ErrDenied):
 		return provider.Errorf(provider.ErrInvalid, "the address is not one the server may reach")
 	case errors.Is(err, mcpclient.ErrUnknownTool):
-		return provider.Errorf(provider.ErrInvalid, "it does not offer a tool Aircheck needs")
+		return provider.Errorf(provider.ErrInvalid, "it does not offer a tool AirCheck needs")
 	}
 	return provider.Errorf(provider.ErrUnavailable, "the MCP server cannot be reached, or it refused the key")
 }

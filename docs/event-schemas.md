@@ -127,5 +127,5 @@ with `id`, `channel`, `artist`, `title` and `at` in its place.
 
 - `program.started` and `program.ended`: a schedule does not prove a broadcast.
   The `scheduled_…` events say what is known.
-- Changes of past playbacks: Aircheck does not rewrite them.
+- Changes of past playbacks: AirCheck does not rewrite them.
 - Automatic "nothing found" results: they are normal and many.

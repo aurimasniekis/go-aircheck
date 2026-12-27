@@ -45,7 +45,7 @@ func TestRecordings(t *testing.T) {
 		t.Errorf("query %s", query)
 	}
 	// MusicBrainz blocks clients that do not say what they are.
-	if !strings.HasPrefix(agent, "Aircheck/") {
+	if !strings.HasPrefix(agent, "AirCheck/") {
 		t.Errorf("user agent %q", agent)
 	}
 	if r := list[0]; r.Artist != "Neon Harbour feat. Mira Vale" || r.ArtistID != "a1" || r.Album != "Tide of Light" || r.AlbumID != "g3" || r.AlbumType != "Single" || r.ReleasedOn != "2018-05-04" || r.ISRC != "LTABC2100001" {

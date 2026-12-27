@@ -9,9 +9,9 @@ Type `tvdb`: series, seasons and episodes, and films. It is strong in anime.
    enter the key. When it needs a subscriber's PIN, enter `key:PIN`.
 3. **Test**.
 
-Aircheck signs in with the key and renews its token by itself.
+AirCheck signs in with the key and renews its token by itself.
 
-- It has no ratings that can be compared, so Aircheck shows none from it.
+- It has no ratings that can be compared, so AirCheck shows none from it.
 - Only the order in which episodes were aired is used.
 
 Required notice: *Metadata provided by TheTVDB. Please consider adding missing

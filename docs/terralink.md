@@ -1,6 +1,6 @@
 # Terraform
 
-Aircheck can be configured with Terraform through
+AirCheck can be configured with Terraform through
 [TerraLink](https://github.com/aurimasniekis/terraform-provider-terralink). There
 is no provider of its own to install.
 

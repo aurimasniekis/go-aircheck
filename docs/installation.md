@@ -1,6 +1,6 @@
 # Installation
 
-Aircheck is one program with its interface inside, and one directory of data.
+AirCheck is one program with its interface inside, and one directory of data.
 It needs no other service.
 
 ## With Docker

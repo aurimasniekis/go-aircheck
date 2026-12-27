@@ -1,8 +1,8 @@
 # MCP
 
-Assistants such as Claude can ask Aircheck what was, is and will be on. The
+Assistants such as Claude can ask AirCheck what was, is and will be on. The
 server at `/mcp` offers the operations of the API as tools. It talks to
-Aircheck's data only, never straight to TV24 or TMDB.
+AirCheck's data only, never straight to TV24 or TMDB.
 
 ## Set it up
 

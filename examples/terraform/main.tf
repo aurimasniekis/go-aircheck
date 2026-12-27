@@ -1,4 +1,4 @@
-# Aircheck as code: providers, channels, watchlists and settings.
+# AirCheck as code: providers, channels, watchlists and settings.
 #
 #   export TF_VAR_aircheck_token=...   # Settings, API tokens
 #   terraform init && terraform plan

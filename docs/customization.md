@@ -39,7 +39,7 @@ Every page takes `sections` to replace, wrap or remove a part, and `before` and
 
 ```tsx
 <StoragePage sections={{ usage: (own) => <>{own}<Forecast /></>, categories: null }} />
-<LoginPage appName="Aircheck" left={<Picture />} footer={<Imprint />} />
+<LoginPage appName="AirCheck" left={<Picture />} footer={<Imprint />} />
 <UsersPage auditPath="/settings/audit" />
 ```
 
