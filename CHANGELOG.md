@@ -5,6 +5,13 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Fixed
+
+- **Guide → Timeline** opens another day in the evening, not where the day
+  before it was. Going back in the browser still returns to where you were.
+- Today's timeline no longer jumps back to the present every half hour while you
+  read another time.
+
 ## 0.1.3 - 2026-12-27
 
 ### Changed

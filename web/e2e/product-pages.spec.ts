@@ -255,3 +255,72 @@ test('the days of the history are cleared', async ({ page }, info) => {
   await expect(newest).not.toContainText(name)
   await goodPage(page)
 })
+
+test.describe('the guide timeline', () => {
+  const grid = (page: Page) => page.getByRole('region', { name: 'Programme guide' })
+  const place = (page: Page) => grid(page).evaluate((e) => ({ left: e.scrollLeft, top: e.scrollTop }))
+  const settle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  /** Where the grid stands when it shows a time of the day first: half an hour before it, at the left edge. */
+  const at = (hour: number, project: string) => (hour - 0.5) * (project === 'phone' ? 180 : 240)
+  const morning = () => new Date(`${new Date().toISOString().slice(0, 10)}T10:05:00Z`)
+  const open = async (page: Page) => {
+    await page.goto('/guide/timeline')
+    await expect(grid(page).getByRole('link').first()).toBeVisible()
+  }
+  /** Moves the grid as a reader does, and lets the page notice it. */
+  const read = async (page: Page, to: { left: number; top: number }) => {
+    await grid(page).evaluate((e, p) => e.scrollTo(p.left, p.top), to)
+    await settle(page)
+  }
+
+  test('another day opens in the evening', async ({ page }, info) => {
+    await page.clock.setFixedTime(morning())
+    await open(page)
+    await expect.poll(async () => (await place(page)).left).toBe(at(10, info.project.name))
+    for (const [button, hour] of [['Day after', 19], ['Day after', 19], ['Day before', 19], ['Day before', 10], ['Day before', 19]] as const) {
+      const before = page.url()
+      await page.getByRole('button', { name: button }).click()
+      await expect(page).not.toHaveURL(before)
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      await settle(page)
+      expect((await place(page)).left, `${button}, ${page.url()}`).toBe(at(hour, info.project.name))
+      // Somebody reads elsewhere before the next step.
+      await read(page, { left: 500, top: 0 })
+    }
+  })
+
+  test('the half hour does not move a reader back to now', async ({ page }) => {
+    await page.clock.install({ time: morning() })
+    await open(page)
+    await read(page, { left: 500, top: 0 })
+    const line = grid(page).locator('[data-now]')
+    const x = () => line.evaluate((e) => (e as HTMLElement).offsetLeft)
+    const before = await x()
+    await page.clock.fastForward('30:00')
+    // The page knows the new time.
+    await expect.poll(x).toBeGreaterThan(before)
+    await page.clock.runFor(100)
+    expect((await place(page)).left).toBe(500)
+  })
+
+  test('back returns to where the reader was', async ({ page }) => {
+    await open(page)
+    await page.getByRole('button', { name: 'Day after' }).click()
+    await expect(page).toHaveURL(/day=/)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    await settle(page)
+    const read_ = { left: 1000, top: 40 }
+    await read(page, read_)
+    expect(await place(page)).toEqual(read_)
+    // A click of the page's own, which scrolls nothing first.
+    await grid(page).evaluate((e) => {
+      const box = e.getBoundingClientRect()
+      const link = [...e.querySelectorAll('a')].find((a) => a.getBoundingClientRect().right > box.left + box.width / 2 && a.getBoundingClientRect().top > box.top + 40)!
+      link.click()
+    })
+    await expect(page).toHaveURL(/\/guide\/airing\/\d+/)
+    await page.goBack()
+    await expect(grid(page).getByRole('link').first()).toBeVisible()
+    await expect.poll(() => place(page)).toEqual(read_)
+  })
+})

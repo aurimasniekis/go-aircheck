@@ -45,8 +45,15 @@ export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readon
     setView((v) => (v.left === left && v.right === right ? v : { left, right }))
   }, [hourWidth])
 
+  // The time is shown on opening a day. Later ones, as now moves on, leave the
+  // reader where they are.
+  const placed = React.useRef('')
   React.useLayoutEffect(() => {
-    if (box.current) box.current.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+    const opened = `${from} ${hourWidth}`
+    if (box.current && placed.current !== opened) {
+      placed.current = opened
+      box.current.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+    }
     look()
   }, [scrollTo, from, hourWidth, look])
 
@@ -55,7 +62,9 @@ export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readon
   const line = now > from && now < to ? x(now) : undefined
 
   return (
-    <section ref={box} onScroll={look} aria-label="Programme guide" className="relative h-[calc(100dvh-15rem)] min-h-80 overflow-auto rounded-lg border border-subtle bg-surface">
+    // A day keeps its own position. Without a name per day the router takes the
+    // one of the day before along to the new address and puts it back.
+    <section ref={box} onScroll={look} data-scroll-restoration-id={`timeline-${from}`} aria-label="Programme guide" className="relative h-[calc(100dvh-15rem)] min-h-80 overflow-auto rounded-lg border border-subtle bg-surface">
       <div className="relative" style={{ width: side + width, height: AXIS + virtual.getTotalSize() }}>
         <div aria-hidden="true" className="sticky top-0 z-20 border-b border-subtle bg-surface" style={{ height: AXIS }}>
           <div className="sticky left-0 z-10 h-full border-r border-subtle bg-surface" style={{ width: side }} />
