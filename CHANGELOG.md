@@ -10,6 +10,9 @@ follow [Semantic Versioning](https://semver.org).
 - Saving works behind a proxy that compresses answers, such as Cloudflare. It
   failed with "the resource changed" for channels, providers, watchlists, users,
   settings, webhooks and media corrections.
+- `import pwr-tracker --dry-run` no longer adds the provider and the channel of
+  the station when they are missing.
+- Importing no longer publishes an event for the provider it adds.
 
 ## 0.1.0 - 2026-12-26
 

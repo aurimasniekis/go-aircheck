@@ -164,6 +164,25 @@ func (s *Store) OnRecord(f func(context.Context, *sqlitedb.Tx, Change) error) {
 	s.recorded = append(s.recorded, f)
 }
 
+type quietKey struct{}
+
+// Quiet returns ctx for changes that nobody outside hears of, as an import's:
+// Record and Announce do not call the functions of OnRecord. The changes are
+// audited and shown to watching browsers as always.
+func Quiet(ctx context.Context) context.Context { return context.WithValue(ctx, quietKey{}, true) }
+
+func (s *Store) publish(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
+	if quiet, _ := ctx.Value(quietKey{}).(bool); quiet {
+		return nil
+	}
+	for _, f := range s.recorded {
+		if err := f(ctx, tx, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Record writes the audit event of a change, publishes it to whoever listens
 // with OnRecord and tells watching browsers about it, all only if tx commits.
 func (s *Store) Record(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
@@ -172,10 +191,8 @@ func (s *Store) Record(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 	}); err != nil {
 		return err
 	}
-	for _, f := range s.recorded {
-		if err := f(ctx, tx, c); err != nil {
-			return err
-		}
+	if err := s.publish(ctx, tx, c); err != nil {
+		return err
 	}
 	return s.Notify(ctx, tx, c)
 }
@@ -184,10 +201,8 @@ func (s *Store) Record(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 // the audit log: for what the server notices by itself, such as a new track
 // every few minutes. What people do goes through Record.
 func (s *Store) Announce(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
-	for _, f := range s.recorded {
-		if err := f(ctx, tx, c); err != nil {
-			return err
-		}
+	if err := s.publish(ctx, tx, c); err != nil {
+		return err
 	}
 	return s.Notify(ctx, tx, c)
 }
