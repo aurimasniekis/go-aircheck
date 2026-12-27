@@ -28,7 +28,8 @@ for (const [name, paths] of Object.entries(pages))
   })
 
 // The time column of a playback list is as wide with older days in it as with today only, on the track page too.
-// On a phone the cover is about as far from the time as from the title.
+// On a phone the cover is about as far from the time as from the title: a
+// little farther, because an iPhone draws the time wider.
 test('the time column is as wide with older days as with today', async ({ page }, info) => {
   const api = async (path: string) => (await (await page.context().request.get(`/api/v1${path}`)).json()) as { items: { id: number; title: string; plays: number; first_play_at: string; last_play_at: string }[] }
   // Plays on the last day and on earlier ones, so that one list holds both.
@@ -101,8 +102,8 @@ test('the time column is as wide with older days as with today', async ({ page }
     for (const row of todayOnly.fit) expect(row.today, 'a row of today').toBe(true)
     // The track page has no cover and no second column here.
     for (const row of [...todayOnly.fit, ...mixed.fit]) {
-      expect(Math.round(row.gap!), 'room between the time and the cover').toBeGreaterThanOrEqual(11)
-      expect(Math.round(row.gap!), 'room between the time and the cover').toBeLessThanOrEqual(13)
+      expect(Math.round(row.gap!), 'room between the time and the cover').toBeGreaterThanOrEqual(14)
+      expect(Math.round(row.gap!), 'room between the time and the cover').toBeLessThanOrEqual(16)
       expect(Math.round(row.titleGap!), 'room between the cover and the title').toBeGreaterThanOrEqual(11)
     }
     for (const o of [todayOnly, mixed]) expect(o.headings, 'room between the headings').toBeGreaterThanOrEqual(8)
@@ -465,6 +466,20 @@ test.describe('the guide timeline', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
     await page.clock.runFor(100)
     expect(await left(page)).toBe(500)
+  })
+
+  test('another day left open over midnight stays where it is', async ({ page }, info) => {
+    await page.clock.install({ time: today('23:10:00') })
+    await open(page)
+    await page.getByRole('button', { name: 'Day after' }).click()
+    await expect(page).toHaveURL(/day=/)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    await expect.poll(() => left(page)).toBe(at(19, info.project.name))
+    await page.clock.fastForward('01:00:00')
+    // The day is now today: the page knows it.
+    await expect(grid(page).locator('[data-now]')).toHaveCount(1)
+    await page.clock.runFor(100)
+    expect(await left(page)).toBe(at(19, info.project.name))
   })
 
   test('back returns to where the reader was', async ({ page }) => {

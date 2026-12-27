@@ -54,7 +54,7 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
               header: 'Track',
               rowHeader: true,
               // Takes the room the others leave, and cuts long names off.
-              className: 'w-full max-w-0 max-sm:pl-1.5',
+              className: 'w-full max-w-0 max-sm:pl-2',
               cell: (p: Playback) => (
                 <span className="flex min-w-0 items-center gap-3">
                   <Cover playback={p} className="size-8" />
