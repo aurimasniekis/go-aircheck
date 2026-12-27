@@ -29,7 +29,7 @@ func (s *Service) Module() modules.Module {
 	return modules.Module{
 		ID:         "radio",
 		Operations: s.operations,
-		Kinds:      map[string]rbac.Permission{"track": channels.HistoryRead, "artist": channels.HistoryRead},
+		Kinds:      map[string]rbac.Permission{"track": channels.HistoryRead, "artist": channels.HistoryRead, "playback": channels.HistoryRead},
 		Workers:    []func(context.Context){s.Collect},
 		Events: []publish.EventType{
 			{Name: "track.started", Description: "A station began to play something, music or not."},

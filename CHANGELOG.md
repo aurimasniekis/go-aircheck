@@ -62,6 +62,11 @@ follow [Semantic Versioning](https://semver.org).
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
 
+### Fixed
+
+- An open Radio page shows new covers at once. Before, they came with a later
+  refresh.
+
 ## 0.1.1 - 2026-12-27
 
 ### Changed
