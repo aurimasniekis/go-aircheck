@@ -16,6 +16,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
 	"github.com/aurimasniekis/go-aircheck/internal/radio"
 	"github.com/aurimasniekis/go-aircheck/internal/sources"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // station is a fake of Power Hit Radio's endpoint.
@@ -74,7 +75,7 @@ func (c *clock) now() time.Time { return c.t }
 
 func poll(t *testing.T, s *apptest.Server, c *clock) {
 	t.Helper()
-	if _, err := s.Radio.CollectDue(t.Context()); err != nil {
+	if _, err := s.Radio.CollectDue(store.System(t.Context(), "test")); err != nil {
 		t.Fatal(err)
 	}
 	c.t = c.t.Add(time.Minute)
@@ -166,7 +167,7 @@ func TestWithoutUID(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r, err := s.Radio.Record(t.Context(), cur, provider.Track{Artist: "A", Title: title, Kind: "music"}, at.Add(after), time.Minute)
+		r, err := s.Radio.Record(store.System(t.Context(), "test"), cur, provider.Track{Artist: "A", Title: title, Kind: "music"}, at.Add(after), time.Minute)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -207,7 +208,7 @@ func TestStatistics(t *testing.T) {
 		if artist == "" {
 			kind = "segment"
 		}
-		if _, err := s.Radio.Record(t.Context(), cur, provider.Track{UID: fmt.Sprint(n), Artist: artist, Title: title, Kind: kind, StartAt: &at}, at, time.Hour); err != nil {
+		if _, err := s.Radio.Record(store.System(t.Context(), "test"), cur, provider.Track{UID: fmt.Sprint(n), Artist: artist, Title: title, Kind: kind, StartAt: &at}, at, time.Hour); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -282,7 +283,7 @@ func TestStatistics(t *testing.T) {
 func TestLimitedToken(t *testing.T) {
 	s, admin, st, ch := setup(t)
 	st.set(200, song("1", "A", "One", ""))
-	if _, err := s.Radio.CollectDue(t.Context()); err != nil {
+	if _, err := s.Radio.CollectDue(store.System(t.Context(), "test")); err != nil {
 		t.Fatal(err)
 	}
 	raw := admin.Token("history:read", "channels:read", "tokens:limit")
@@ -330,7 +331,7 @@ func insertChannel(t *testing.T, s *apptest.Server) string {
 func TestHistoryOutlivesTheChannel(t *testing.T) {
 	s, admin, st, ch := setup(t)
 	st.set(200, song("1", "A", "One", ""))
-	if _, err := s.Radio.CollectDue(t.Context()); err != nil {
+	if _, err := s.Radio.CollectDue(store.System(t.Context(), "test")); err != nil {
 		t.Fatal(err)
 	}
 	enable(admin, ch, false)

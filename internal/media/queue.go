@@ -295,7 +295,7 @@ func (s *Service) finish(ctx context.Context, j job, cause error) error {
 
 // Reset makes everything that waited for a provider due now.
 func (s *Service) Reset() {
-	ctx := context.Background()
+	ctx := store.System(context.Background(), "media")
 	err := s.st.Tx(ctx, "media.reset", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE enrich_jobs SET next_at = ?1 WHERE state = 'queued' AND next_at > ?1`, s.now().UnixMilli())
 		return err
@@ -351,7 +351,7 @@ func (s *Service) Backfill(ctx context.Context, kind string) (n int64, err error
 		jobArtist:  `SELECT 'artist', t.id FROM artists t WHERE NOT EXISTS (SELECT 1 FROM music_matches m WHERE m.owner_kind = 'artist' AND m.owner_id = t.id)`,
 		jobListing: `SELECT 'listing', id FROM listings WHERE match_status IN ('pending', 'failed') AND (category IN ('movie', 'series') OR external_kind <> '')`,
 	}[kind]
-	return n, s.st.Tx(ctx, "media.backfill", func(tx *sqlitedb.Tx) error {
+	return n, s.st.Tx(ctx, "metadata.backfill", func(tx *sqlitedb.Tx) error {
 		res, err := tx.ExecContext(ctx, `INSERT INTO enrich_jobs (kind, subject, priority, next_at, created_at) SELECT q.*, ?1, ?2, ?2 FROM (`+query+`) q WHERE true ON CONFLICT (kind, subject) DO NOTHING`, PriorityBackfill, s.now().UnixMilli())
 		if err != nil {
 			return err

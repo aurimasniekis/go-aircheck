@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"net/http"
 	"sync"
 
 	"github.com/aurimasniekis/go-x/auth/rbac"
@@ -9,6 +10,7 @@ import (
 	"github.com/aurimasniekis/go-x/auth/webapi"
 
 	"github.com/aurimasniekis/go-aircheck/internal/identity"
+	"github.com/aurimasniekis/go-aircheck/internal/modules"
 )
 
 // AuditBytes gives the size expression of an audit event to the tests, so they
@@ -36,8 +38,20 @@ func RedefineRoles(a *App) (define func(rbac.Role, []rbac.Permission)) {
 	}
 }
 
+// AddWorker gives the server a module with a worker. Call it before the
+// background work starts.
+func AddWorker(a *App, id string, work func(context.Context)) {
+	a.modules = append(a.modules, modules.Module{ID: id, Workers: []func(context.Context){work}})
+}
+
 // WrapUsers puts wrap between the sign-in API and the user store.
 func WrapUsers(o *Options, wrap func(*identity.Store) webapi.UserStore) { o.wrapUsers = wrap }
+
+// OnlyAuthenticate signs a request in and nothing more.
+func OnlyAuthenticate(a *App) func(http.Handler) http.Handler { return a.auth.Authenticate() }
+
+// Authenticate signs a request in as the server does.
+func Authenticate(a *App) func(http.Handler) http.Handler { return a.authenticate }
 
 // Sessions is the server's session manager.
 func Sessions(a *App) *session.Manager { return a.sessions }

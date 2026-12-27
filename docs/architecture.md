@@ -78,6 +78,29 @@ repository.
   - What a role may do is part of the program. A new version starts with new
     streams. An application that changes it while running is followed from the
     next change on, if `App.rolePermissions` answers with the new definition.
+- **A change is stored only while its caller may make it.** For a request
+  with a caller, `store.Tx` first confirms in the transaction of the write that
+  the session or API token is still valid, the account enabled and the
+  operation's permission held. A refused change stores nothing, answers 401
+  when the session or token has ended (a disabled account too) and 403 when
+  only the permission is gone, and is audited as `denied` under the name of the
+  change.
+  - The permission comes from the operation's rule; Terraform handlers get it
+    from the context `terralink.Allow` returns. A request whose caller cannot
+    be confirmed, or for which nothing was required, cannot write.
+  - The server's own work says so: `store.System` (setup, the command line,
+    start-up, scheduled jobs) or `store.Unconfirmed`. Then `store.Tx` is a
+    plain transaction. A context with neither a caller nor one of these cannot
+    write, so a fresh context in a handler is refused. `store.System` does not
+    take a request's caller out of the confirmation.
+  - `store.Unconfirmed` is for what the server records about work already done,
+    such as a delivery attempt or a tool call, for the run of a job someone
+    started, and for writes with their own check, which includes single
+    sign-on.
+  - The database's own `DB.Tx` and `Write()`, which `store.Store` embeds, ask
+    nothing. They are for start-up and background work only.
+  - go-x removes old audit events in transactions of its own: the caller is
+    confirmed before it starts.
 - **Account changes confirm the session.** The sign-in API puts a check in
   the context of each account change a signed-in user asks for. The account
   store calls it in the transaction that writes, so the session must be live
@@ -97,6 +120,7 @@ repository.
 ## A request
 
 `httpserver` → security headers, request ID, log, metrics → session or token →
-CSRF check for sessions → rule of the operation → handler → `store` transaction
+CSRF check for sessions → rule of the operation → handler → `store` transaction,
+which confirms the caller again
 → JSON, or a problem document. Unknown addresses below `/api` answer 404 as a
 problem; everything else is the interface.

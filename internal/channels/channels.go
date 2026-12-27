@@ -397,7 +397,7 @@ type Bulk struct {
 
 // Update changes several channels, all or none.
 func (s *Service) UpdateMany(ctx context.Context, b Bulk) (out []Channel, err error) {
-	err = s.st.Tx(ctx, "channel.update_many", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "channel.update", func(tx *sqlitedb.Tx) error {
 		out = []Channel{}
 		for _, ref := range b.Channels {
 			old, err := s.get(ctx, tx, ref)
@@ -640,7 +640,7 @@ func (s *Service) DiscoverAll(ctx context.Context) error {
 // DeleteHistory deletes everything collected for a channel and turns it off.
 // confirm must be its slug.
 func (s *Service) DeleteHistory(ctx context.Context, ref, confirm string) (c Channel, err error) {
-	err = s.st.Tx(ctx, "channel.delete_history", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "channel.history_deleted", func(tx *sqlitedb.Tx) error {
 		if c, err = s.get(ctx, tx, ref); err != nil {
 			return err
 		}

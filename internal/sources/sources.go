@@ -520,6 +520,8 @@ func (s *Service) Report(ctx context.Context, p Provider, started time.Time, err
 		err = nil
 	}
 	now := s.now()
+	// The provider was asked: how it went is noted whoever asked for it.
+	ctx = store.Unconfirmed(ctx)
 	return s.st.Tx(ctx, "provider.report", func(tx *sqlitedb.Tx) error {
 		cur, gerr := get(ctx, tx, p.ID)
 		if gerr != nil {

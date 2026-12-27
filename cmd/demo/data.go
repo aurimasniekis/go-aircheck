@@ -17,6 +17,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/app"
 	"github.com/aurimasniekis/go-aircheck/internal/channels"
 	"github.com/aurimasniekis/go-aircheck/internal/provider/tmdb"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // people are the accounts; the first is the administrator the server starts
@@ -136,7 +137,7 @@ func collected(ctx context.Context, a *app.App, w *world, admin *person) error {
 	}
 	// One evening is moved, for the page of changes.
 	w.moved.Store(true)
-	if err := a.Store.Tx(ctx, "demo.again", func(tx *sqlitedb.Tx) error {
+	if err := a.Store.Tx(store.System(ctx, "demo"), "demo.again", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE schedule_days SET attempted_at = 0`)
 		return err
 	}); err != nil {
@@ -180,7 +181,7 @@ func pastRadio(ctx context.Context, a *app.App, c channels.Channel) error {
 	}
 	now := time.Now()
 	from, to := now.Add(-101*time.Hour), now.Add(-98*time.Hour)
-	if err := a.Store.Tx(ctx, "demo.gap", func(tx *sqlitedb.Tx) error {
+	if err := a.Store.Tx(store.System(ctx, "demo"), "demo.gap", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO collection_gaps (channel_id, from_at, to_at, reason) VALUES (?, ?, ?, 'provider_outage')`, c.ID, from.UnixMilli(), to.UnixMilli())
 		return err
 	}); err != nil {
@@ -192,7 +193,7 @@ func pastRadio(ctx context.Context, a *app.App, c channels.Channel) error {
 			continue
 		}
 		t, _ := playing(at, loc)
-		if _, err := a.Radio.Record(ctx, c, t, at, songLength); err != nil {
+		if _, err := a.Radio.Record(store.System(ctx, "demo"), c, t, at, songLength); err != nil {
 			return err
 		}
 	}

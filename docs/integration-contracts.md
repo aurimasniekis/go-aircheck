@@ -13,6 +13,7 @@ what is stable and why. Everything is below `/api/v1`.
 | Tokens | `Authorization: Bearer …`, same permissions model. With it the cookie is not read, and a bad or empty token is 401; other schemes leave the session |
 | Audit actor | `via` is `session` or `token`, `run` the session's or the token's ID |
 | Permissions | `object:action`; `*` matches anything |
+| Changes | stored only while the caller may make them. When access ends before that, nothing is stored: 401 when the session or token has ended or the account is disabled, 403 when only the permission is gone. The audit log has it with the outcome `denied` and the reason `access_ended` or `permission_removed` |
 | Lists | complete: `{items: []}`; paged: `{items: [], next_cursor?}` with `limit` and `cursor` |
 | Versions | `ETag` on resources that can be edited, `If-Match` on `PUT`; 412 when someone else was faster |
 | Secrets | never returned. `has_<secret>` says one is stored; leaving the field out keeps it; `clear_<secret>: true` removes it |
@@ -32,7 +33,7 @@ what is stable and why. Everything is below `/api/v1`.
 | `/users`, `/users/{id}`, `/users/{id}/reset-two-factor` | users | versioned. A new password, disabling and a two-factor reset end the user's sessions; API tokens are not revoked, those of a disabled user are refused while it lasts. After a two-factor reset the password alone signs in, until the user turns two-factor on again |
 | `GET /audit-events`, `POST /audit-events/verify` | audit | filters `action, actor_id, target_kind, target_id, outcome, since, until` |
 | `GET /jobs`, `POST /jobs/{name}/run` | jobs | `{name, description, interval_seconds, running, last_run_at, last_duration_ms, last_error, next_run_at, runs, failures}`; run answers 202 at once, 409 while the job is running |
-| `GET /storage`, `POST /storage/{category}/cleanup` | storage | `{database: {size_bytes, wal_bytes}, disk: {total_bytes, free_bytes}, categories: [{id,label,description,count,bytes,oldest_at,cleanable}], checked_at}`; cleanup takes `{older_than_days, dry_run}`, both required, and answers `{count, bytes, dry_run}` |
+| `GET /storage`, `POST /storage/{category}/cleanup` | storage | `{database: {size_bytes, wal_bytes}, disk: {total_bytes, free_bytes}, categories: [{id,label,description,count,bytes,oldest_at,cleanable}], checked_at}`; cleanup takes `{older_than_days, dry_run}`, both required, and answers `{count, bytes, dry_run}`. The audit log has `storage.cleanup` with what was removed, and `incomplete` when it stopped halfway |
 | `GET /mcp-tools`, `GET /mcp-activity`, `POST /mcp` (at the root, not below the prefix) | mcp | tools come from the OpenAPI document; `POST /mcp` accepts API tokens only, never the session cookie. A `subscriptions/listen` ends with its token, checked every 30 s; a tool call already running finishes and is answered |
 | `GET /pulse/status`, `POST /pulse/test` | pulse | |
 | `/webhooks`, `/webhooks/{id}`, `/webhooks/{id}/test`, `/webhooks/{id}/rotate-secret`, `/webhook-deliveries`, `/webhook-deliveries/{id}/retry`, `/event-types` | webhooks | versioned; create and rotate-secret answer with `secret`, which is shown only then |

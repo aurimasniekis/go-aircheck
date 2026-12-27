@@ -79,7 +79,7 @@ func (tr *tracker) play(id int, at time.Time) {
 
 func run(t *testing.T, s *apptest.Server, tr *tracker, dry bool) pwrimport.Report {
 	t.Helper()
-	rep, err := pwrimport.Run(t.Context(), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: tr.path, DryRun: dry})
+	rep, err := pwrimport.Run(store.System(t.Context(), "test"), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: tr.path, DryRun: dry})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestImportDryRunSavesNothing(t *testing.T) {
 	for name, prepare := range map[string]func(*testing.T, *apptest.Server){
 		"no provider": func(*testing.T, *apptest.Server) {},
 		"a provider without its channel": func(t *testing.T, s *apptest.Server) {
-			if _, err := s.Sources.Create(t.Context(), sources.Input{Type: "power_hit_radio", Enabled: true}); err != nil {
+			if _, err := s.Sources.Create(store.System(t.Context(), "test"), sources.Input{Type: "power_hit_radio", Enabled: true}); err != nil {
 				t.Fatal(err)
 			}
 		},
@@ -240,7 +240,7 @@ func TestImportRefuses(t *testing.T) {
 	} {
 		tr := newTracker(t)
 		tr.exec(change)
-		if _, err := pwrimport.Run(t.Context(), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: tr.path}); err == nil {
+		if _, err := pwrimport.Run(store.System(t.Context(), "test"), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: tr.path}); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -254,7 +254,7 @@ func TestProductionCopy(t *testing.T) {
 		t.Skip("set AIRCHECK_PWR_COPY to the path of a copy")
 	}
 	s := apptest.New(t)
-	rep, err := pwrimport.Run(t.Context(), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: path})
+	rep, err := pwrimport.Run(store.System(t.Context(), "test"), s.Store, s.Sources, s.Channels, testLog(), pwrimport.Options{Path: path})
 	if err != nil || !rep.OK() {
 		t.Fatalf("%+v, %v", rep, err)
 	}

@@ -404,7 +404,8 @@ func (s *Service) Decide(ctx context.Context, id int64, in Decision) (Listing, e
 			return Listing{}, apperr.New(apperr.CodeConflict, "%s could not be asked: %s", in.Provider, err)
 		}
 	}
-	err = s.st.Tx(ctx, "media.decide", func(tx *sqlitedb.Tx) error {
+	action := map[string]string{"set": "corrected", "reject": "unmatched", "ignore": "unmatched", "reset": "reset"}[in.Action]
+	err = s.st.Tx(ctx, "metadata."+action, func(tx *sqlitedb.Tx) error {
 		media := in.MediaID
 		switch {
 		case in.Action == "set" && media == 0:
@@ -426,7 +427,6 @@ func (s *Service) Decide(ctx context.Context, id int64, in Decision) (Listing, e
 		if err := s.apply(ctx, tx, l, in, media, channel); err != nil {
 			return err
 		}
-		action := map[string]string{"set": "corrected", "reject": "unmatched", "ignore": "unmatched", "reset": "reset"}[in.Action]
 		return s.st.Record(ctx, tx, store.Change{Kind: "metadata", Action: action, ID: strconv.FormatInt(id, 10), Name: l.title, Details: map[string]any{"action": in.Action, "scope": in.Scope, "media_id": media, "airing_id": in.AiringID},
 			Event: map[string]any{"listing_id": id, "listing_title": l.title, "media_id": sqlq.Null(media), "scope": in.Scope}})
 	})

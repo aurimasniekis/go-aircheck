@@ -34,6 +34,15 @@ follow [Semantic Versioning](https://semver.org).
   request found it. Otherwise nothing is stored, the answer is 401 (linking an
   identity returns with `sso_error=failed`), and the audit log has the reason
   `account_changed`.
+- A change is stored only while its caller may make it: the session or API token
+  is valid, the account enabled and the permission held at the moment of
+  storing. Otherwise nothing is stored. The answer is 401 when the session or
+  token has ended or the account is disabled, and 403 when only the permission is
+  gone. The audit log has the change as `denied`, with the reason `access_ended`
+  or `permission_removed`.
+- A storage cleanup is in the audit log also when the client disconnects or a
+  removal fails halfway. The entry says what was removed, and has `incomplete`
+  when some of it stayed.
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
 

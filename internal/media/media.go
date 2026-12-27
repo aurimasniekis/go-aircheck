@@ -207,6 +207,7 @@ func ask[T any](ctx context.Context, s *Service, p source, key string, keep time
 	if body, err = json.Marshal(v); err != nil {
 		return v, err
 	}
+	ctx = store.Unconfirmed(ctx) // the answer is here, whoever asked
 	return v, s.st.Tx(ctx, "media.cache", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO metadata_cache (key, provider, body, fetched_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (key) DO UPDATE SET body = ?3, fetched_at = ?4, expires_at = ?5`,
 			key, p.ID, body, s.now().UnixMilli(), s.now().Add(keep).UnixMilli())

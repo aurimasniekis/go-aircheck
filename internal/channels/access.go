@@ -70,7 +70,7 @@ func (s *Service) SetLimit(ctx context.Context, tokenID string, refs []string, d
 			return l, apperr.New(apperr.CodeForbidden, "a limited token cannot change limits, and no token its own")
 		}
 	}
-	err = s.st.Tx(ctx, "token_limit.set", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "token_limit.update", func(tx *sqlitedb.Tx) error {
 		ids := []string{}
 		for _, ref := range refs {
 			c, err := s.get(ctx, tx, ref)

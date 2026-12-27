@@ -537,7 +537,7 @@ func (s *Service) Override(ctx context.Context, id int64, in Overrides, check fu
 	if err != nil {
 		return cur, err
 	}
-	err = s.st.Tx(ctx, "media.override", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "media.update", func(tx *sqlitedb.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE media SET overrides = ?1, title = coalesce(?2, title), overview = coalesce(?3, overview), year = coalesce(?4, year), poster_url = coalesce(?5, poster_url), version = version + 1 WHERE id = ?6`,
 			string(raw), in.Title, in.Overview, in.Year, in.PosterURL, id); err != nil {
 			return err
@@ -594,7 +594,7 @@ func (s *Service) DecideMusic(ctx context.Context, kind string, id int64, action
 	if action == "accept" && cur.ExternalID == "" {
 		return cur, apperr.New(apperr.CodeConflict, "nothing was found to accept")
 	}
-	err = s.st.Tx(ctx, "media.decide_music", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "metadata.music_"+action, func(tx *sqlitedb.Tx) error {
 		if action == "reset" {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM music_matches WHERE owner_kind = ? AND owner_id = ?`, kind, id); err != nil {
 				return err

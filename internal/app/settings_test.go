@@ -11,6 +11,7 @@ import (
 
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-aircheck/internal/settings"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // creds makes a .creds file like Pulse issues, signed by account.
@@ -121,7 +122,7 @@ func TestSettingsSecrets(t *testing.T) {
 	}
 
 	admin.Put(http.StatusOK, path, base(map[string]any{"credentials": first}), nil)
-	if err := settings.Pulse.Reset(t.Context(), s.Store); err != nil || stored() != "" {
+	if err := settings.Pulse.Reset(store.System(t.Context(), "test"), s.Store); err != nil || stored() != "" {
 		t.Errorf("reset kept the secret (%v)", err)
 	}
 }

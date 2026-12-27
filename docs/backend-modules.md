@@ -26,7 +26,15 @@ default because they talk to other systems. `GET /features` tells the interface.
 ## Adding a module
 
 1. Make `internal/<name>` with the types and a service. Change data inside
-   `store` transactions and call `Record` with the kind, id and action.
+   `store` transactions and call `Record` with the kind, id and action. Name
+   the transaction after the action, such as `resource.create`: a refused
+   caller is audited under it. Pass on the context of the request; in
+   TerraLink handlers, the one `terralink.Allow` returns. The context of a job
+   or worker already says that the server writes. Other work of the server's
+   own marks its context with `store.System` or `store.Unconfirmed`. That is
+   also what a callback after a commit needs when it writes with a fresh
+   context. Never write for a request with `st.DB.Tx` or `st.Write()`: they do
+   not confirm the caller.
 2. Put its tables into `migrations`. Released migrations are never edited.
 3. Declare the operations with `httpapi.Add`, each with a rule.
 4. Return a `modules.Module` and add it in `internal/app/modules.go`, with a
