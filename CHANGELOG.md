@@ -43,6 +43,10 @@ follow [Semantic Versioning](https://semver.org).
 - A storage cleanup is in the audit log also when the client disconnects or a
   removal fails halfway. The entry says what was removed, and has `incomplete`
   when some of it stayed.
+- A cleanup of the audit log confirms its caller before each batch. When their
+  access ends, or the permission goes, it removes no more and answers 401 or
+  403. What it removed stays removed: the answer says how many entries that
+  was, and the audit log has the cleanup as `denied` with the count and size.
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
 
