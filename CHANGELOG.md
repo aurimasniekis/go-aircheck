@@ -68,6 +68,8 @@ follow [Semantic Versioning](https://semver.org).
   refresh.
 - The Time field of "What was that song?" on the Radio page has a Clear button.
   On an iPhone, the Reset of the picker did not empty the field.
+- On a phone, the time column of a playback list keeps one width. The day of an
+  older play is now under its time, in small text.
 
 ## 0.1.1 - 2026-12-27
 

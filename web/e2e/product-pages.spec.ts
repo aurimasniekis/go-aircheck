@@ -27,6 +27,46 @@ for (const [name, paths] of Object.entries(pages))
     }
   })
 
+// The time column of a playback list is as wide with older days in it as with today only, on the track page too.
+test('the time column is as wide with older days as with today', async ({ page }, info) => {
+  const api = async (path: string) => (await (await page.context().request.get(`/api/v1${path}`)).json()) as { items: { id: number; title: string; plays: number; first_play_at: string; last_play_at: string }[] }
+  // Plays on the last day and on earlier ones, so that one list holds both.
+  const track = (await api('/tracks?sort=plays&limit=100')).items
+    .filter((t) => t.first_play_at.slice(0, 10) < t.last_play_at.slice(0, 10))
+    .sort((a, b) => a.plays - b.plays)[0]
+  expect(track, 'a track played on more than one day').toBeTruthy()
+  // Today in the browser is the track's last day, also right after midnight.
+  await page.clock.setFixedTime(track!.last_play_at)
+  const title = encodeURIComponent(track!.title)
+  const open = async (path: string) => {
+    await page.goto(path)
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await goodPage(page)
+    const cells = page.locator('tbody tr td:first-child')
+    const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2},?$/.test((s.textContent ?? '').trim()))).length)
+    const box = await page.getByRole('table').boundingBox()
+    return {
+      rows: await cells.count(),
+      withDay,
+      width: await page.getByRole('columnheader', { name: 'Started', exact: true }).evaluate((e) => e.getBoundingClientRect().width),
+      right: box!.x + box!.width,
+    }
+  }
+  const todayOnly = await open(`/history?q=${title}&period=day`)
+  const mixed = await open(`/history?q=${title}`)
+  const withoutTrack = await open(`/radio/tracks/${track!.id}`)
+  expect(todayOnly.rows, 'rows of today').toBeGreaterThan(0)
+  expect(mixed.rows, 'rows of today and earlier').toBeGreaterThan(todayOnly.rows)
+  // A desktop sizes the column to its text, as before. A phone has one width.
+  if (info.project.name === 'phone') {
+    expect(todayOnly.withDay, 'a phone shows no day of today').toBe(0)
+    expect(mixed.withDay, 'a phone shows the day of earlier rows').toBeGreaterThan(0)
+    expect(withoutTrack.withDay, 'the track page shows the day of earlier rows').toBeGreaterThan(0)
+    expect(Math.abs(mixed.width - todayOnly.width), 'width with older days').toBeLessThanOrEqual(1)
+  }
+  for (const o of [todayOnly, mixed, withoutTrack]) expect(o.right, 'the table is inside the screen').toBeLessThanOrEqual(page.viewportSize()!.width)
+})
+
 // The server sends shares as percent already, not as fractions.
 test('with data: the share of repeats', async ({ page }) => {
   await page.goto('/statistics')
