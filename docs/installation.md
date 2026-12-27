@@ -5,7 +5,7 @@ It needs no other service.
 
 ## With Docker
 
-The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.1` is
+The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.2` is
 that version, and `0.1` follows its fixes. With the
 [`compose.yaml`](https://github.com/aurimasniekis/go-aircheck/blob/main/compose.yaml)
 of the repository:
@@ -26,7 +26,7 @@ archive for Linux and macOS, on amd64 and arm64, with the program, an example
 configuration and the licence:
 
 ```sh
-tar xzf aircheck_0.1.1_linux_amd64.tar.gz
+tar xzf aircheck_0.1.2_linux_amd64.tar.gz
 ./aircheck serve
 ```
 
@@ -51,6 +51,8 @@ make web build
   (Cloudflare, nginx `gzip`) or `"…-gzip"` or `"…-zstd"` (Caddy `encode`).
   AirCheck takes these back in `If-Match`, so saving works and you need not
   change the proxy.
+- With nginx, set `proxy_http_version 1.1`. Over HTTP/1.0 a client cannot tell a
+  download that broke off from a complete one.
 
 ## First steps
 

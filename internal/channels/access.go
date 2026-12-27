@@ -64,13 +64,18 @@ func (s *Service) Limits(ctx context.Context) ([]Limit, error) {
 
 // SetLimit limits a token. No channels and no days lift the limit.
 func (s *Service) SetLimit(ctx context.Context, tokenID string, refs []string, days int) (l Limit, err error) {
-	if p, ok := webapi.PrincipalFrom(ctx); ok && p.FromToken() {
-		// Otherwise a token could lift its own limit.
-		if own, err := s.limitOf(ctx); err != nil || own.Channels != nil || own.HistoryDays > 0 || p.TokenID == tokenID {
-			return l, apperr.New(apperr.CodeForbidden, "a limited token cannot change limits, and no token its own")
+	err = s.st.Tx(ctx, "token_limit.update", func(tx *sqlitedb.Tx) error {
+		if p, ok := webapi.PrincipalFrom(ctx); ok && p.FromToken() {
+			// Otherwise a token could lift its own limit. It is read here, so
+			// that the limit at the moment of storing counts.
+			own, err := limit(ctx, tx, p.TokenID)
+			if err != nil {
+				return err
+			}
+			if own.Channels != nil || own.HistoryDays > 0 || p.TokenID == tokenID {
+				return apperr.New(apperr.CodeForbidden, "a limited token cannot change limits, and no token its own")
+			}
 		}
-	}
-	err = s.st.Tx(ctx, "token_limit.set", func(tx *sqlitedb.Tx) error {
 		ids := []string{}
 		for _, ref := range refs {
 			c, err := s.get(ctx, tx, ref)

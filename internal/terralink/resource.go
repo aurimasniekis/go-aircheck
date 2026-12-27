@@ -41,7 +41,8 @@ func (h handler[S]) state(ctx context.Context, what string, s S, err error) (S, 
 }
 
 func (h handler[S]) Create(ctx context.Context, req *link.CreateRequest) (*link.CreateResponse, error) {
-	if err := Allow(ctx, h.r.Change); err != nil {
+	ctx, err := Allow(ctx, h.r.Change)
+	if err != nil {
 		return nil, err
 	}
 	var planned S
@@ -56,7 +57,8 @@ func (h handler[S]) Create(ctx context.Context, req *link.CreateRequest) (*link.
 }
 
 func (h handler[S]) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
-	if err := Allow(ctx, h.r.See); err != nil {
+	ctx, err := Allow(ctx, h.r.See)
+	if err != nil {
 		return nil, err
 	}
 	var prior S
@@ -71,7 +73,8 @@ func (h handler[S]) Read(ctx context.Context, req *link.ReadRequest) (*link.Read
 }
 
 func (h handler[S]) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
-	if err := Allow(ctx, h.r.Change); err != nil {
+	ctx, err := Allow(ctx, h.r.Change)
+	if err != nil {
 		return nil, err
 	}
 	var planned, prior S
@@ -89,7 +92,8 @@ func (h handler[S]) Update(ctx context.Context, req *link.UpdateRequest) (*link.
 }
 
 func (h handler[S]) Delete(ctx context.Context, req *link.DeleteRequest) error {
-	if err := Allow(ctx, h.r.Change); err != nil {
+	ctx, err := Allow(ctx, h.r.Change)
+	if err != nil {
 		return err
 	}
 	var prior S
@@ -100,7 +104,8 @@ func (h handler[S]) Delete(ctx context.Context, req *link.DeleteRequest) error {
 }
 
 func (h handler[S]) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
-	if err := Allow(ctx, h.r.See); err != nil {
+	ctx, err := Allow(ctx, h.r.See)
+	if err != nil {
 		return nil, err
 	}
 	s, err := h.r.Import(ctx, req.ID)

@@ -61,7 +61,7 @@ func Open(ctx context.Context, path string, kek keyring.KeyWrapper, log *slog.Lo
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("create data directory: %w", err)
 	}
-	db, err := sqlitedb.Open(ctx, path, sqlitedb.WithDriver(driverName), sqlitedb.WithLock(), sqlitedb.WithSynchronous(sqlitedb.SynchronousFull))
+	db, err := sqlitedb.Open(ctx, path, sqlitedb.WithLock(), sqlitedb.WithSynchronous(sqlitedb.SynchronousFull))
 	if err != nil {
 		return nil, fmt.Errorf("open database %s: %w", path, err)
 	}
@@ -143,6 +143,9 @@ type Change struct {
 	// Event is what a published event says about the change; nil: the
 	// resource's ID and name.
 	Event any
+	// Refused is the refusal that stopped the change after a part of it was
+	// made: the audit log has it as denied.
+	Refused error
 }
 
 // EventName is the name a change is published under, such as user.created.
@@ -186,9 +189,13 @@ func (s *Store) publish(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 // Record writes the audit event of a change, publishes it to whoever listens
 // with OnRecord and tells watching browsers about it, all only if tx commits.
 func (s *Store) Record(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
-	if err := s.Audit.RecordTx(ctx, tx, audit.Event{
+	event := audit.Event{
 		Action: c.Kind + "." + c.Action, Target: audit.Target{Kind: c.Kind, ID: c.ID, Name: c.Name}, Details: c.Details,
-	}); err != nil {
+	}
+	if reason := refusal(c.Refused); reason != "" {
+		event.Outcome, event.Reason = audit.OutcomeDenied, reason
+	}
+	if err := s.Audit.RecordTx(ctx, tx, event); err != nil {
 		return err
 	}
 	if err := s.publish(ctx, tx, c); err != nil {
@@ -223,8 +230,10 @@ func (s *Store) Notify(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 // WithActor makes a the one who is recorded for changes.
 func WithActor(ctx context.Context, a audit.Actor) context.Context { return audit.WithActor(ctx, a) }
 
-// System returns ctx with a part of the server itself as the actor.
+// System returns ctx for work of a part of the server itself, which is the
+// actor of what it records. Tx writes for it without a caller to confirm.
 func System(ctx context.Context, name string) context.Context {
+	ctx = context.WithValue(ctx, systemKey{}, true)
 	return WithActor(ctx, audit.Actor{Kind: "system", ID: name, Name: name})
 }
 

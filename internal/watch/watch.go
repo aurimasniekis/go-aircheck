@@ -150,7 +150,7 @@ func (s *Service) Create(ctx context.Context, in Input) (Watchlist, error) {
 		return Watchlist{}, err
 	}
 	now := s.now().UnixMilli()
-	err = s.st.Tx(ctx, "watch.create", func(tx *sqlitedb.Tx) error {
+	err = s.st.Tx(ctx, "watchlist.create", func(tx *sqlitedb.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO watchlists (id, slug, name, enabled, rule, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`, id, in.Slug, in.Name, in.Enabled, encode(in.Rule), now); err != nil {
 			return taken(err, in.Slug)
 		}
@@ -176,7 +176,7 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(W
 		return Watchlist{}, err
 	}
 	var id string
-	err := s.st.Tx(ctx, "watch.update", func(tx *sqlitedb.Tx) error {
+	err := s.st.Tx(ctx, "watchlist.update", func(tx *sqlitedb.Tx) error {
 		cur, err := s.get(ctx, tx, ref)
 		if err == nil && check != nil {
 			err = check(cur)
@@ -209,7 +209,7 @@ func (s *Service) saved(ctx context.Context, tx *sqlitedb.Tx, action, id string)
 
 // Delete removes a watchlist with its matches.
 func (s *Service) Delete(ctx context.Context, ref string) error {
-	return s.st.Tx(ctx, "watch.delete", func(tx *sqlitedb.Tx) error {
+	return s.st.Tx(ctx, "watchlist.delete", func(tx *sqlitedb.Tx) error {
 		w, err := s.get(ctx, tx, ref)
 		if err != nil {
 			return err

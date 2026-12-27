@@ -37,10 +37,13 @@ type Category struct {
 	// Usage measures the category.
 	Usage func(ctx context.Context) (Usage, error)
 	// Due measures what Clean would remove for the same time. Clean removes
-	// what is older than before and returns what it removed. Both are nil for
-	// a category that cannot be cleaned.
+	// what is older than before and returns what it removed, also with an error:
+	// what it removed until then is recorded. Both are nil for a category that
+	// cannot be cleaned.
 	Due   func(ctx context.Context, before time.Time) (Amount, error)
 	Clean func(ctx context.Context, before time.Time) (Amount, error)
+	// files says that Clean writes nothing to the database.
+	files bool
 }
 
 // CategoryUsage is a category as the API shows it.
@@ -121,13 +124,46 @@ func (s *Service) Cleanup(ctx context.Context, id string, olderThan int, dryRun 
 		res.Amount, err = c.Due(ctx, before)
 		return res, err
 	}
-	if res.Amount, err = c.Clean(ctx, before); err != nil {
-		return res, err
+	ran := false
+	var failed error // of Clean, which may have removed a part by then
+	clean := func() {
+		ran = true
+		res.Amount, failed = c.Clean(ctx, before)
 	}
-	return res, s.st.Tx(ctx, "storage.cleanup", func(tx *sqlitedb.Tx) error {
-		return s.st.Record(ctx, tx, store.Change{Kind: "storage", Action: "cleanup", ID: c.ID, Name: c.Label,
-			Details: map[string]any{"older_than_days": olderThan, "count": res.Count, "bytes": res.Bytes}})
+	// A category that removes files does so while the caller is confirmed. One
+	// that removes rows has a transaction of its own and is asked again there.
+	err = s.st.Tx(ctx, "storage.cleanup", func(*sqlitedb.Tx) error {
+		if c.files {
+			clean()
+		}
+		return nil
 	})
+	if err == nil && !c.files {
+		clean()
+	}
+	if !ran || failed != nil && res.Count == 0 {
+		return res, errors.Join(err, failed)
+	}
+	// What was removed is gone, so it is recorded also when the caller has hung
+	// up or their access has ended, and when a removal failed halfway.
+	details := map[string]any{"older_than_days": olderThan, "count": res.Count, "bytes": res.Bytes}
+	if failed != nil {
+		details["incomplete"] = true
+	}
+	recorded := s.st.Tx(store.Unconfirmed(context.WithoutCancel(ctx)), "storage.cleanup", func(tx *sqlitedb.Tx) error {
+		return s.st.Record(context.WithoutCancel(ctx), tx, store.Change{Kind: "storage", Action: "cleanup", ID: c.ID, Name: c.Label, Details: details, Refused: failed})
+	})
+	return res, errors.Join(stoppedAt(failed, res.Count), err, recorded)
+}
+
+// stoppedAt adds to a refusal that stopped a cleanup how much it had removed by
+// then: that stays removed, and the answer has to say so.
+func stoppedAt(err error, removed int64) error {
+	var refused *apperr.Error
+	if removed == 0 || !errors.Is(err, store.ErrAccessEnded) && !errors.Is(err, store.ErrNotAllowed) || !errors.As(err, &refused) {
+		return err
+	}
+	return apperr.Wrap(refused.Code, err, "%s. %d entries were removed before that and stay removed", refused.Message, removed)
 }
 
 // Table describes rows of a table with a time in Unix milliseconds.
@@ -165,13 +201,16 @@ func (t Table) Category(st *store.Store, id, label, description string) Category
 		},
 		Clean: func(ctx context.Context, before time.Time) (a Amount, err error) {
 			// Counted in the same transaction, so the answer is what went.
-			err = st.Tx(ctx, "storage.clean", func(tx *sqlitedb.Tx) error {
+			err = st.Tx(ctx, "storage.cleanup", func(tx *sqlitedb.Tx) error {
 				if err := tx.QueryRowContext(ctx, amount+due, before.UnixMilli()).Scan(&a.Count, &a.Bytes); err != nil {
 					return err
 				}
 				_, err := tx.ExecContext(ctx, `DELETE FROM `+t.Name+due, before.UnixMilli())
 				return err
 			})
+			if err != nil {
+				a = Amount{} // rolled back: nothing went
+			}
 			return a, err
 		},
 	}
@@ -224,7 +263,7 @@ func Files(dir, suffix, id, label, description string) Category {
 		return a, nil
 	}
 	return Category{
-		ID: id, Label: label, Description: description,
+		ID: id, Label: label, Description: description, files: true,
 		Usage: func(context.Context) (Usage, error) {
 			var u Usage
 			files, err := list()

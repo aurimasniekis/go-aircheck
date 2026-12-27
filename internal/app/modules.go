@@ -7,6 +7,7 @@ import (
 
 	"github.com/aurimasniekis/go-x/auth/rbac"
 	"github.com/aurimasniekis/go-x/health"
+	"github.com/aurimasniekis/go-x/sqlitedb"
 
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/link"
 
@@ -111,28 +112,84 @@ func (a *App) auditModule() modules.Module {
 	}
 }
 
-// auditStorage measures the audit log. Cleaning it cuts the oldest part off
-// the chain; what remains still verifies.
+// auditStorage measures the audit log. The chain measures all of it: the total,
+// what a cleanup would remove, and what stays. The size is an estimate, which
+// leaves out indexes and free space in the database file. Cleaning cuts the
+// oldest part off the chain; what remains still verifies.
 func (a *App) auditStorage() storage.Category {
-	const size = "length(details) + length(actor_name) + length(target_name) + length(user_agent) + 300"
-	c := storage.Table{Name: "audit_events", Time: "at", Bytes: size}.Category(a.Store, "audit", "Audit log",
-		"What people and the server did. The newest event is always kept.")
-	// What Chain.Prune removes: everything up to the newest event that is old
-	// enough, except the newest one of all.
-	c.Due = func(ctx context.Context, before time.Time) (due storage.Amount, err error) {
-		err = a.Store.Read().QueryRowContext(ctx, `SELECT count(*), coalesce(sum(`+size+`), 0) FROM audit_events WHERE seq <=
-			(SELECT max(seq) FROM audit_events WHERE at < ? AND seq < (SELECT max(seq) FROM audit_events))`, before.UnixMilli()).Scan(&due.Count, &due.Bytes)
-		return due, err
+	due := func(ctx context.Context, before time.Time) (storage.Amount, error) {
+		events, bytes, err := a.Store.Chain.PrunePreview(ctx, before)
+		return storage.Amount{Count: events, Bytes: bytes}, err
 	}
-	c.Clean = func(ctx context.Context, before time.Time) (storage.Amount, error) {
-		due, err := c.Due(ctx, before)
+	return storage.Category{
+		ID: "audit", Label: "Audit log", Description: "What people and the server did. The newest event is always kept.",
+		Usage: func(ctx context.Context) (u storage.Usage, err error) {
+			if u.Count, u.Bytes, err = a.Store.Chain.Size(ctx); err != nil {
+				return u, err
+			}
+			var oldest int64
+			err = a.Store.Read().QueryRowContext(ctx, "SELECT coalesce(min(at), 0) FROM audit_events").Scan(&oldest)
+			if oldest > 0 {
+				u.OldestAt = sqlitedb.FromMillis(oldest)
+			}
+			return u, err
+		},
+		Due:   due,
+		Clean: a.cleanAudit(due),
+	}
+}
+
+// cleanAudit removes old audit events. The chain does that in batches, each in
+// a transaction of its own, so the caller is confirmed in every one.
+func (a *App) cleanAudit(due func(context.Context, time.Time) (storage.Amount, error)) func(context.Context, time.Time) (storage.Amount, error) {
+	return func(ctx context.Context, before time.Time) (storage.Amount, error) {
+		check, err := a.Store.Confirmation(ctx, "storage.cleanup")
 		if err != nil {
-			return due, err
+			return storage.Amount{}, err
 		}
-		due.Count, err = a.Store.Chain.Prune(ctx, before)
-		return due, err
+		// Before what is due: should the newest event be old enough to go
+		// once another follows it, this is its size.
+		newest, err := a.newestAuditSize(ctx)
+		if err != nil {
+			return storage.Amount{}, err
+		}
+		all, err := due(ctx, before)
+		if err != nil {
+			return all, err
+		}
+		gone := all
+		gone.Count, err = a.Store.Chain.PruneChecked(ctx, before, check)
+		if err != nil || gone.Count != all.Count {
+			left, lerr := due(context.WithoutCancel(ctx), before)
+			// What went is what was due less what is due still. More than
+			// that is due only when the newest event of before now is too.
+			switch extra := left.Count - (all.Count - gone.Count); {
+			case lerr == nil && extra == 0:
+				gone.Bytes = all.Bytes - left.Bytes
+			case lerr == nil && extra == 1:
+				gone.Bytes = all.Bytes + newest - left.Bytes
+			default:
+				gone.Bytes = 0 // unknown, so claim nothing
+			}
+			err = errors.Join(err, lerr)
+		}
+		if gone.Count == 0 {
+			// Nothing went, so there is no cleanup to record, only a refusal.
+			a.Store.Refused(context.WithoutCancel(ctx), "storage.cleanup", err)
+		}
+		return gone, err
 	}
-	return c
+}
+
+// newestAuditSize is the size of the newest event, which no cleanup removes:
+// the whole log less all that could go.
+func (a *App) newestAuditSize(ctx context.Context) (int64, error) {
+	_, others, err := a.Store.Chain.PrunePreview(ctx, time.Now().AddDate(100, 0, 0))
+	if err != nil {
+		return 0, err
+	}
+	_, all, err := a.Store.Chain.Size(ctx)
+	return all - others, err
 }
 
 func (a *App) storageModule() modules.Module {

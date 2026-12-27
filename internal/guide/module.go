@@ -234,7 +234,7 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			hc.SetHeader("Content-Type", map[string]string{"csv": "text/csv; charset=utf-8", "json": "application/json"}[in.Format])
 			hc.SetHeader("Content-Disposition", `attachment; filename="airings.`+in.Format+`"`)
 			if err := s.export(hc.Context(), hc.BodyWriter(), sc, q, in.Format); err != nil {
-				s.log.WarnContext(hc.Context(), "export airings", "error", err)
+				httpapi.BreakOff(hc.Context(), s.log, "export airings", err)
 			}
 		}}, nil
 	})

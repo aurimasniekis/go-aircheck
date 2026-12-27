@@ -16,6 +16,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/guide"
 	"github.com/aurimasniekis/go-aircheck/internal/media"
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // tmdb is a fake with invented films in the shape of TMDB's answers.
@@ -98,14 +99,14 @@ func schedule(t *testing.T, s *apptest.Server, slug string, list ...provider.Air
 		t.Fatal(err)
 	}
 	day := now.Truncate(24 * time.Hour)
-	if _, err := s.Guide.Apply(t.Context(), c, "2026-12-20", day, day.AddDate(0, 0, 1), list); err != nil {
+	if _, err := s.Guide.Apply(store.System(t.Context(), "test"), c, "2026-12-20", day, day.AddDate(0, 0, 1), list); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func drain(t *testing.T, s *apptest.Server) {
 	t.Helper()
-	if err := s.Media.Drain(t.Context()); err != nil {
+	if err := s.Media.Drain(store.System(t.Context(), "test")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -327,7 +328,7 @@ func TestMusic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Radio.Record(t.Context(), channels.Channel(c), provider.Track{UID: "1", Artist: "Žinomas", Title: "Nauja daina", Kind: "music"}, now, time.Minute); err != nil {
+	if _, err := s.Radio.Record(store.System(t.Context(), "test"), channels.Channel(c), provider.Track{UID: "1", Artist: "Žinomas", Title: "Nauja daina", Kind: "music"}, now, time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, s)
@@ -382,7 +383,7 @@ func TestWaitingEnds(t *testing.T) {
 // TestWake: work for either worker is taken up at once, not at its next look.
 func TestWake(t *testing.T) {
 	s, _, _ := setup(t)
-	ctx, stop := context.WithCancel(t.Context())
+	ctx, stop := context.WithCancel(store.System(t.Context(), "test"))
 	done := make(chan struct{})
 	go func() { defer close(done); s.Media.Work(ctx) }()
 	defer func() { stop(); <-done }()
@@ -390,7 +391,7 @@ func TestWake(t *testing.T) {
 		if _, err := s.Store.Write().ExecContext(t.Context(), `INSERT INTO tracks (id, identity_key, title, title_key, search_key, kind, first_observed_at, last_observed_at) VALUES (?1, 'k' || ?1, 'Song', 'song', 'song', 'music', 0, 0)`, i); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.Media.Backfill(t.Context(), "track"); err != nil {
+		if _, err := s.Media.Backfill(store.System(t.Context(), "test"), "track"); err != nil {
 			t.Fatal(err)
 		}
 		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
@@ -404,6 +405,55 @@ func TestWake(t *testing.T) {
 			if time.Now().After(deadline) {
 				t.Fatalf("track %d still waits", i)
 			}
+		}
+	}
+}
+
+// TestWaitingWorkIsDueAgain: work put off because no provider could do it is
+// due as soon as a provider or the choice of providers changes.
+func TestWaitingWorkIsDueAgain(t *testing.T) {
+	s, admin, _ := setup(t)
+	for _, q := range []string{
+		`INSERT INTO artists (id, name_key, search_key, name, created_at) VALUES (1, 'artist', 'artist', 'Artist', 0)`,
+		`INSERT INTO tracks (id, identity_key, artist_id, title, title_key, search_key, kind, first_observed_at, last_observed_at) VALUES (1, 'k', 1, 'Song', 'song', 'song', 'music', 0, 0)`,
+	} {
+		if _, err := s.Store.Write().ExecContext(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	admin.Want(http.StatusOK, "POST", "/api/v1/metadata/backfill", map[string]any{"kind": "track"}, nil)
+	due := func() bool {
+		t.Helper()
+		var at int64
+		if err := s.Store.Read().QueryRowContext(t.Context(), `SELECT next_at FROM enrich_jobs WHERE kind = 'track' AND state = 'queued'`).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return at <= now.UnixMilli()
+	}
+	for _, change := range []struct {
+		name string
+		make func()
+	}{
+		{"the provider", func() {
+			admin.Put(http.StatusOK, "/api/v1/providers/tmdb", map[string]any{"type": "tmdb", "name": "Films", "enabled": false}, nil)
+		}},
+		{"the settings", func() {
+			var v media.Values
+			admin.Want(http.StatusOK, "GET", "/api/v1/settings/metadata", nil, &v)
+			v.RetryDays++
+			admin.Put(http.StatusOK, "/api/v1/settings/metadata", v, nil)
+		}},
+		{"the providers there are", func() {
+			admin.Want(http.StatusNoContent, "DELETE", "/api/v1/providers/tmdb", nil, nil)
+		}},
+	} {
+		drain(t, s) // nothing is set up for music
+		if due() {
+			t.Fatal("it does not wait for a provider")
+		}
+		change.make()
+		if !due() {
+			t.Errorf("it still waits after a change of %s", change.name)
 		}
 	}
 }

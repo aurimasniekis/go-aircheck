@@ -2,7 +2,9 @@ package store_test
 
 import (
 	"database/sql"
+	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -167,5 +169,75 @@ func TestBackupPruneLeavesOtherFiles(t *testing.T) {
 	}
 	if _, err := store.Backup(t.Context(), dbPath, dir, 0, now); err == nil {
 		t.Error("keep 0 accepted")
+	}
+}
+
+// A relative data directory or backup directory must work: the copy is
+// written, and it opens. Names with spaces, % and # are the ones a naive file
+// URL gets wrong. A "?" in the data directory is refused by the store before
+// any backup runs, so only the backup directory takes one.
+func TestBackupRelativePaths(t *testing.T) {
+	cases := []struct{ db, dir string }{
+		{"data", "backups"},
+		{"my data", "my backups"},
+		{"100%", "100%25 backups"},
+		{"a#b", "a#b"},
+		{"data", "what?"},
+	}
+	for _, c := range cases {
+		for _, relDB := range []bool{true, false} {
+			for _, relDir := range []bool{true, false} {
+				t.Run(fmt.Sprintf("db=%q dir=%q relDB=%t relDir=%t", c.db, c.dir, relDB, relDir), func(t *testing.T) {
+					root := t.TempDir()
+					t.Chdir(root)
+					kw, err := keyring.NewLocalWrapper(keyring.GenerateKEK())
+					if err != nil {
+						t.Fatal(err)
+					}
+					dbPath := filepath.Join(root, c.db, "aircheck.db")
+					if relDB {
+						dbPath = filepath.Join(c.db, "aircheck.db")
+					}
+					if err := os.MkdirAll(filepath.Dir(dbPath), 0o700); err != nil {
+						t.Fatal(err)
+					}
+					st, err := store.Open(t.Context(), dbPath, kw, slog.New(slog.DiscardHandler))
+					if err != nil {
+						t.Fatal(err)
+					}
+					t.Cleanup(func() { _ = st.Close() })
+
+					dir := filepath.Join(root, c.dir)
+					if relDir {
+						dir = c.dir
+					}
+					now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+					last, err := store.Backup(t.Context(), dbPath, dir, 3, now)
+					if err != nil {
+						t.Fatalf("backup: %v", err)
+					}
+					if want := "aircheck-20260102T030405Z.db"; filepath.Base(last) != want {
+						t.Errorf("file = %s, want %s", last, want)
+					}
+					abs, err := filepath.Abs(last)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if _, err := os.Stat(abs); err != nil {
+						t.Fatalf("no file written: %v", err)
+					}
+					u := url.URL{Scheme: "file", Path: abs, RawQuery: "mode=ro"}
+					cp, err := sql.Open("sqlite", u.String())
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer cp.Close()
+					var res string
+					if err := cp.QueryRow("PRAGMA integrity_check").Scan(&res); err != nil || res != "ok" {
+						t.Fatalf("integrity_check = %q, %v", res, err)
+					}
+				})
+			}
+		}
 	}
 }

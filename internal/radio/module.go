@@ -2,9 +2,11 @@ package radio
 
 import (
 	"context"
+	"database/sql"
 	"encoding/csv"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/modules"
 	"github.com/aurimasniekis/go-aircheck/internal/publish"
 	"github.com/aurimasniekis/go-aircheck/internal/storage"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 // Module returns the feature.
@@ -29,7 +32,7 @@ func (s *Service) Module() modules.Module {
 	return modules.Module{
 		ID:         "radio",
 		Operations: s.operations,
-		Kinds:      map[string]rbac.Permission{"track": channels.HistoryRead, "artist": channels.HistoryRead},
+		Kinds:      map[string]rbac.Permission{"track": channels.HistoryRead, "artist": channels.HistoryRead, "playback": channels.HistoryRead},
 		Workers:    []func(context.Context){s.Collect},
 		Events: []publish.EventType{
 			{Name: "track.started", Description: "A station began to play something, music or not."},
@@ -276,7 +279,7 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			hc.SetHeader("Content-Type", map[string]string{"csv": "text/csv; charset=utf-8", "json": "application/json"}[in.Format])
 			hc.SetHeader("Content-Disposition", `attachment; filename="playbacks.`+in.Format+`"`)
 			if err := s.export(hc.Context(), hc.BodyWriter(), sc, q, in.Format); err != nil {
-				s.log.WarnContext(hc.Context(), "export playbacks", "error", err)
+				httpapi.BreakOff(hc.Context(), s.log, "export playbacks", err)
 			}
 		}}, nil
 	})
@@ -296,15 +299,12 @@ func parseMoment(text string, loc *time.Location) (time.Time, error) {
 
 const maxExport = 1_000_000
 
+// exportPage is how many rows a download reads at a time. A page is read whole
+// before any of it is written, so that no database reader waits for the client.
+const exportPage = 1000
+
 func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, q PlaybackQuery, format string) error {
-	w := q.where(sc)
-	rows, err := s.st.Read().QueryContext(ctx, `SELECT `+playbackColumns+playbackFrom+w.SQL()+` ORDER BY p.start_at, p.id LIMIT ?`, w.With(maxExport)...)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
 	table := csv.NewWriter(out)
-	defer table.Flush()
 	enc := json.NewEncoder(out)
 	if format == "json" {
 		if _, err := io.WriteString(out, "["); err != nil {
@@ -313,11 +313,35 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 	} else if err := table.Write([]string{"id", "channel", "started_at", "start_reported", "kind", "artist", "title", "program", "first_observed_at", "last_observed_at", "uncertain"}); err != nil {
 		return err
 	}
-	for n := 0; rows.Next(); n++ {
-		p, err := scanPlayback(rows.Scan)
-		if err != nil {
+	q.paged = true
+	// The cursor starts before the first row that the period and the scope allow.
+	at, id := int64(math.MinInt64), int64(math.MinInt64)
+	for _, from := range []time.Time{q.From, sc.Since} {
+		if !from.IsZero() {
+			at = max(at, from.UnixMilli())
+		}
+	}
+	var page []Playback
+	for n := 0; n < maxExport; n++ {
+		// A write may have waited for the client. The page read before it must
+		// not go out after the session or token has ended.
+		if err := ctx.Err(); err != nil {
 			return err
 		}
+		i := n % exportPage
+		if i == 0 {
+			w := q.where(sc)
+			w.Add("(p.start_at, p.id) > (?, ?)", at, id)
+			rows, err := s.st.Read().QueryContext(ctx, `SELECT `+playbackColumns+exportFrom+w.SQL()+` ORDER BY p.start_at, p.id LIMIT ?`, w.With(exportPage)...)
+			if page, err = store.Collect(rows, err, func(r *sql.Rows) (Playback, error) { return scanPlayback(r.Scan) }); err != nil {
+				return err
+			}
+		}
+		if i >= len(page) {
+			break
+		}
+		p := page[i]
+		at, id = p.StartedAt.UnixMilli(), p.ID
 		if format == "json" {
 			if n > 0 {
 				if _, err := io.WriteString(out, ","); err != nil {
@@ -342,11 +366,11 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 		}
 	}
 	if format == "json" {
-		if _, err := io.WriteString(out, "]\n"); err != nil {
-			return err
-		}
+		_, err := io.WriteString(out, "]\n")
+		return err
 	}
-	return rows.Err()
+	table.Flush()
+	return table.Error()
 }
 
 // cell keeps a spreadsheet from running a name as a formula.

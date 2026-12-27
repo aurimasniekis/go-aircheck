@@ -80,7 +80,13 @@ const playbackColumns = `p.id, p.start_at, p.start_authoritative, p.first_observ
 
 // CROSS JOIN keeps SQLite from starting with the tracks: it would sort the
 // whole history to show one page of it.
-const playbackFrom = ` FROM playbacks p CROSS JOIN channels c ON c.id = p.channel_id CROSS JOIN tracks t ON t.id = p.track_id LEFT JOIN radio_programs r ON r.id = p.program_id` + trackJoins
+const playbackFrom = ` FROM playbacks p` + playbackJoins
+
+const playbackJoins = ` CROSS JOIN channels c ON c.id = p.channel_id CROSS JOIN tracks t ON t.id = p.track_id LEFT JOIN radio_programs r ON r.id = p.program_id` + trackJoins
+
+// exportFrom names the index: every page of a download starts where the last
+// one ended and needs no sorting, whatever the filters.
+const exportFrom = ` FROM playbacks p INDEXED BY playbacks_start` + playbackJoins
 
 func scanPlayback(row func(...any) error) (Playback, error) {
 	var p Playback
@@ -112,13 +118,18 @@ type PlaybackQuery struct {
 	Search                       string
 	Segments                     bool // also what is not music
 	Oldest                       bool // oldest first
+	paged                        bool // read by a cursor, which bounds the start
 }
 
 func (q PlaybackQuery) where(sc channels.Scope) *sqlq.Where {
 	var w sqlq.Where
-	sc.Filter(&w, "p.channel_id", "p.start_at")
+	start := "p.start_at"
+	if q.paged {
+		start = "+p.start_at" // or the index starts here on every page
+	}
+	sc.Filter(&w, "p.channel_id", start)
 	if !q.From.IsZero() {
-		w.Add("p.start_at >= ?", q.From.UnixMilli())
+		w.Add(start+" >= ?", q.From.UnixMilli())
 	}
 	if !q.To.IsZero() {
 		w.Add("p.start_at < ?", q.To.UnixMilli())

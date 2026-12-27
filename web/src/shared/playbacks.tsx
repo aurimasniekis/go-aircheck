@@ -14,12 +14,19 @@ import { clock, dayName, dayOf, useZone } from './time'
 
 type Filter = Omit<QueryOf<paths, '/playbacks'>, 'cursor' | 'limit'>
 
-/** Started is the day and time of a playback. A phone leaves out today's day. */
+/**
+ * Started is the day and time of a playback. On a phone the time comes first and
+ * an older day sits under it, in a box of one width: the column does not change
+ * with the days in the list. Today's day is left out there.
+ */
 function Started({ at, zone }: { at: string; zone: string }) {
   const today = dayOf(at, zone) === dayOf(Date.now(), zone)
   return (
-    <span className="tabular-nums">
-      <span className={cn('whitespace-nowrap', today && 'max-sm:hidden')}>{dayName(at, zone)}, </span>
+    <span className="tabular-nums max-sm:flex max-sm:w-18 max-sm:flex-col-reverse">
+      <span className={cn('whitespace-nowrap max-sm:text-meta max-sm:text-muted', today && 'max-sm:hidden')}>
+        {dayName(at, zone)}
+        <span className="max-sm:hidden">, </span>
+      </span>
       <span className="whitespace-nowrap">{clock(at, zone)}</span>
     </span>
   )

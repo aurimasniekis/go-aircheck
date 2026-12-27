@@ -12,6 +12,7 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/channels"
 	"github.com/aurimasniekis/go-aircheck/internal/guide"
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 var day = time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
@@ -46,7 +47,7 @@ func setup(t *testing.T) (*apptest.Server, *apptest.Client, channels.Channel) {
 
 func apply(t *testing.T, s *apptest.Server, c channels.Channel, list ...provider.Airing) guide.Applied {
 	t.Helper()
-	r, err := s.Guide.Apply(t.Context(), c, "2026-12-20", day, day.AddDate(0, 0, 1), list)
+	r, err := s.Guide.Apply(store.System(t.Context(), "test"), c, "2026-12-20", day, day.AddDate(0, 0, 1), list)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +213,7 @@ func TestAnnounce(t *testing.T) {
 		t.Helper()
 		before := events(t, s)
 		s.Guide.SetClock(func() time.Time { return at(h, m) })
-		if err := s.Guide.AnnounceDue(t.Context()); err != nil {
+		if err := s.Guide.AnnounceDue(store.System(t.Context(), "test")); err != nil {
 			t.Fatal(err)
 		}
 		return events(t, s) - before

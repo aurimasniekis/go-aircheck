@@ -71,7 +71,14 @@ type Airing struct {
 const airingColumns = `a.id, a.listing_id, l.title, a.title, a.description, a.start_at, a.end_at, a.category, a.genre, a.year, a.season, a.episode, coalesce(e.title, ''), a.age_rating, a.live, a.repeat, a.premiere,
 	a.status = 'removed', a.revision, CASE WHEN a.media_pinned > 0 THEN 'manual' ELSE l.match_status END, m.id, m.kind, m.title, m.original_title, m.year, m.poster_url, r.source, r.value, r.scale, r.votes, ` + channels.RefColumns
 
-const airingFrom = ` FROM airings a JOIN channels c ON c.id = a.channel_id JOIN listings l ON l.id = a.listing_id LEFT JOIN episodes e ON e.id = a.episode_id
+const airingFrom = ` FROM airings a JOIN channels c ON c.id = a.channel_id JOIN listings l ON l.id = a.listing_id` + airingJoins
+
+// exportFrom names the index and keeps the airings first: every page of a
+// download starts where the last one ended and needs no sorting, whatever the
+// filters.
+const exportFrom = ` FROM airings a INDEXED BY airings_time CROSS JOIN channels c ON c.id = a.channel_id CROSS JOIN listings l ON l.id = a.listing_id` + airingJoins
+
+const airingJoins = ` LEFT JOIN episodes e ON e.id = a.episode_id
 	LEFT JOIN media m ON m.id = a.media_id LEFT JOIN media_ratings r ON r.media_id = m.id AND r.source = (SELECT source FROM media_ratings WHERE media_id = m.id ORDER BY coalesce(votes, 0) DESC, source LIMIT 1)`
 
 func scanAiring(row func(...any) error) (Airing, error) {
@@ -120,6 +127,7 @@ type Query struct {
 	Live, Premiere     bool
 	Removed            bool // also those no longer in the schedule
 	Latest             bool // latest first
+	paged              bool // read by a cursor, which bounds the start
 }
 
 func (q Query) where(sc channels.Scope) *sqlq.Where {
@@ -130,7 +138,11 @@ func (q Query) where(sc channels.Scope) *sqlq.Where {
 	}
 	if !q.From.IsZero() {
 		// Bounding the start too lets the index of start times help.
-		w.Add("a.end_at > ? AND a.start_at > ?", q.From.UnixMilli(), q.From.Add(-24*time.Hour).UnixMilli())
+		start := "a.start_at"
+		if q.paged {
+			start = "+a.start_at" // or the index starts here on every page
+		}
+		w.Add("a.end_at > ? AND "+start+" > ?", q.From.UnixMilli(), q.From.Add(-24*time.Hour).UnixMilli())
 	}
 	if !q.To.IsZero() {
 		w.Add("a.start_at < ?", q.To.UnixMilli())
@@ -642,15 +654,12 @@ func (s *Service) Coverage(ctx context.Context, sc channels.Scope, from, to stri
 
 const maxExport = 1_000_000
 
+// exportPage is how many rows a download reads at a time. A page is read whole
+// before any of it is written, so that no database reader waits for the client.
+const exportPage = 1000
+
 func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, q Query, format string) error {
-	w := q.where(sc)
-	rows, err := s.st.Read().QueryContext(ctx, `SELECT `+airingColumns+airingFrom+w.SQL()+` ORDER BY a.start_at, a.id LIMIT ?`, w.With(maxExport)...)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
 	table := csv.NewWriter(out)
-	defer table.Flush()
 	enc := json.NewEncoder(out)
 	open := "["
 	if format == "csv" {
@@ -658,11 +667,33 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 			return err
 		}
 	}
-	for rows.Next() {
-		a, err := scanAiring(rows.Scan)
-		if err != nil {
+	q.paged = true
+	// The cursor starts before the first row that the period allows.
+	at, id := int64(math.MinInt64), int64(math.MinInt64)
+	if !q.From.IsZero() {
+		at = q.From.Add(-24 * time.Hour).UnixMilli()
+	}
+	var page []Airing
+	for n := 0; n < maxExport; n++ {
+		// A write may have waited for the client. The page read before it must
+		// not go out after the session or token has ended.
+		if err := ctx.Err(); err != nil {
 			return err
 		}
+		i := n % exportPage
+		if i == 0 {
+			w := q.where(sc)
+			w.Add("(a.start_at, a.id) > (?, ?)", at, id)
+			rows, err := s.st.Read().QueryContext(ctx, `SELECT `+airingColumns+exportFrom+w.SQL()+` ORDER BY a.start_at, a.id LIMIT ?`, w.With(exportPage)...)
+			if page, err = store.Collect(rows, err, func(r *sql.Rows) (Airing, error) { return scanAiring(r.Scan) }); err != nil {
+				return err
+			}
+		}
+		if i >= len(page) {
+			break
+		}
+		a := page[i]
+		at, id = a.StartAt.UnixMilli(), a.ID
 		if format == "json" {
 			if _, err := io.WriteString(out, open); err != nil {
 				return err
@@ -689,16 +720,15 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 	}
 	if format == "json" {
 		if open == "[" {
-			_, err = io.WriteString(out, "[")
+			if _, err := io.WriteString(out, "["); err != nil {
+				return err
+			}
 		}
-		if err == nil {
-			_, err = io.WriteString(out, "]\n")
-		}
-		if err != nil {
-			return err
-		}
+		_, err := io.WriteString(out, "]\n")
+		return err
 	}
-	return rows.Err()
+	table.Flush()
+	return table.Error()
 }
 
 // Cell keeps a spreadsheet from running a title as a formula.

@@ -98,7 +98,18 @@ function WhatWasIt({ channels }: { channels: Schemas['ChannelsRef'][] }) {
   const zone = useZone()
   const [slug, setSlug] = React.useState(channels[0]?.slug ?? '')
   const [at, setAt] = React.useState<string>()
+  const timeRef = React.useRef<HTMLInputElement>(null)
+  const boxRef = React.useRef<HTMLDivElement>(null)
   const q = useQuery({ ...playbackAtQuery({ channel: slug, at: at ?? '' }), enabled: !!slug && !!at })
+  // Clear empties the text too: an iPhone's own Reset leaves what was typed in
+  // the field. The button goes away, so the focus moves to the box around the
+  // field, not to the field: there an iPhone would likely open its picker, which
+  // writes the current time.
+  const clear = () => {
+    setAt(undefined)
+    if (timeRef.current) timeRef.current.value = ''
+    boxRef.current?.focus()
+  }
   return (
     <Card title="What was that song?" description="Choose the station and when you heard it.">
       <div className="flex flex-col gap-4">
@@ -114,7 +125,18 @@ function WhatWasIt({ channels }: { channels: Schemas['ChannelsRef'][] }) {
               </NativeSelect>
             )}
           </Field>
-          <Field label="Time">{(p) => <DateTimeInput {...p} value={at} onValueChange={setAt} max={new Date().toISOString()} />}</Field>
+          <Field label="Time">
+            {(p) => (
+              <div ref={boxRef} role="group" aria-label="When you heard it" tabIndex={-1} className="flex min-w-0 items-center gap-2 rounded-md">
+                <DateTimeInput {...p} ref={timeRef} className="min-w-0 flex-1" value={at} onValueChange={setAt} max={new Date().toISOString()} />
+                {at && (
+                  <Button size="sm" variant="ghost" className="shrink-0 max-sm:min-h-11" aria-label="Clear the time" onClick={clear}>
+                    Clear
+                  </Button>
+                )}
+              </div>
+            )}
+          </Field>
         </div>
         {at && (
           <QueryBoundary query={q} title="The time could not be looked up">

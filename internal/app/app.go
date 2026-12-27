@@ -34,13 +34,11 @@ import (
 	"github.com/aurimasniekis/go-x/metrics"
 	"github.com/aurimasniekis/go-x/outbox"
 	"github.com/aurimasniekis/go-x/ratelimit"
-	"github.com/aurimasniekis/go-x/sse"
 
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/link"
 
 	"github.com/aurimasniekis/go-aircheck/internal/channels"
 	"github.com/aurimasniekis/go-aircheck/internal/config"
-	"github.com/aurimasniekis/go-aircheck/internal/drain"
 	"github.com/aurimasniekis/go-aircheck/internal/guide"
 	"github.com/aurimasniekis/go-aircheck/internal/httpapi"
 	"github.com/aurimasniekis/go-aircheck/internal/identity"
@@ -93,16 +91,23 @@ type App struct {
 	modules  []modules.Module // core and those that are on
 	features map[string]bool
 	sessions *session.Manager
+	engine   *rbac.Engine
+	cookie   session.Cookie // of the sessions
 	auth     *webapi.API
-	health   *health.Checker
-	metrics  *metrics.Metrics // nil: off
-	storage  *storage.Service
-	relay    *outbox.Relay // nil: pulse is off
-	mcp      *mcpapi.Server
-	link     *link.Frozen
-	handler  http.Handler
-	mgmt     http.Handler
-	listener net.Listener
+	// rolePermissions returns what a role may do.
+	rolePermissions func(rbac.Role) []rbac.Permission
+	// tokenScope returns what an API token is limited to.
+	tokenScope func(ctx context.Context, id string) ([]rbac.Permission, error)
+	health     *health.Checker
+	metrics    *metrics.Metrics // nil: off
+	storage    *storage.Service
+	relay      *outbox.Relay // nil: pulse is off
+	mcp        *mcpapi.Server
+	link       *link.Frozen
+	recheck    time.Duration // of an open stream's session or token
+	handler    http.Handler
+	mgmt       http.Handler
+	listener   net.Listener
 }
 
 // Options tune New.
@@ -116,6 +121,11 @@ type Options struct {
 	OIDC []oidc.Option
 	// Listener, when set, is what Run serves on instead of http.listen.
 	Listener net.Listener
+	// StreamRecheck replaces how often an open stream checks its session or
+	// token again, for tests; 0 keeps go-x's 30 s.
+	StreamRecheck time.Duration
+	// wrapUsers stands between the sign-in API and the user store, for tests.
+	wrapUsers func(*identity.Store) webapi.UserStore
 }
 
 // New opens the database and wires every service. Close releases it.
@@ -131,7 +141,7 @@ func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Store: st, cfg: cfg, log: o.Log, listener: o.Listener}
+	a := &App{Store: st, cfg: cfg, log: o.Log, listener: o.Listener, recheck: o.StreamRecheck}
 	a.product()
 	if err := a.wire(ctx, o); err != nil {
 		return nil, errors.Join(err, st.Close())
@@ -225,17 +235,22 @@ func (a *App) wireAuth(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
-	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat(config.Ident(), "at"), sqlstore.Tokens[webapi.TokenScope](a.Store.DB),
+	users := identity.NewStore(a.Store)
+	users.JITRole = rbac.Role(a.cfg.Auth.OIDC.Role())
+	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat(config.Ident(), "at"), identity.NewTokens(users),
 		token.WithHasher(a.Store.Keys.Hasher(store.KeyAPIToken)))
 	if err != nil {
 		return err
 	}
-	users := identity.NewStore(a.Store)
-	users.JITRole = rbac.Role(a.cfg.Auth.OIDC.Role())
+	a.tokenScope = func(ctx context.Context, id string) ([]rbac.Permission, error) {
+		t, err := tokens.Get(ctx, id)
+		return t.Scope.Permissions, err
+	}
 	engine, err := rbac.New(ctx, identity.Policy(a.permissions()), users, rbac.WithLogger(a.log))
 	if err != nil {
 		return err
 	}
+	a.engine, a.rolePermissions = engine, engine.RolePermissions
 	a.Users = identity.NewUsers(users, hasher, a.sessions, tokens, engine)
 	if err := a.bootstrap(ctx); err != nil {
 		return err
@@ -250,17 +265,22 @@ func (a *App) wireAuth(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	var signInUsers webapi.UserStore = users
+	if o.wrapUsers != nil {
+		signInUsers = o.wrapUsers(users)
+	}
 	conf := webapi.Config{
-		PublicURL: a.cfg.PublicURL(), Users: users, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
+		PublicURL: a.cfg.PublicURL(), Users: signInUsers, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
 		RecoveryKey: recovery, Hasher: hasher,
 	}
 	if a.features["api_tokens"] {
 		conf.Tokens = tokens // without it there are no token endpoints, and no token is accepted
 	}
+	a.cookie = session.Cookie{Name: httpapi.CookieName, Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}
 	a.auth, err = webapi.New(conf, append([]webapi.Option{
 		webapi.WithPrefix(httpapi.Prefix + "/auth"), webapi.WithIssuer(config.Title), webapi.WithLogger(a.log),
 		webapi.WithRecorder(a.Store.Audit), webapi.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)), webapi.WithThrottle(throttle),
-		webapi.WithCookie(session.Cookie{Name: httpapi.CookieName, Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}),
+		webapi.WithCookie(a.cookie),
 		webapi.WithClientIP(func(r *http.Request) netip.Addr { return httpmw.ClientIPFrom(r.Context()) }),
 		webapi.WithLoopbackAlias(true), // localhost and 127.0.0.1 are the same installation
 	}, sso...)...)
@@ -333,15 +353,17 @@ func (a *App) routes(info buildinfo.Info) error {
 	}
 	api := http.NewServeMux()
 	a.API = ops.Mount(api, info.Version)
-	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(drain.Streams(changefeed.Handler(a.Store.Read(), a.Store.Changes,
-		changefeed.WithFilter(func(ctx context.Context, c changefeed.Change) bool {
-			perm, known := kinds[c.Type]
-			p, ok := webapi.PrincipalFrom(ctx)
-			return known && ok && p.Can(perm)
-		}),
-		changefeed.WithGuard(a.streamGuard)))))
+	// The stream ends with the session or token that opened it, and when the
+	// server begins to shut down.
+	whileValid := a.auth.EndWithSession(webapi.WithRecheck(a.recheck))
+	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(whileValid(untilDraining(a.changes(kinds)))))
 	api.HandleFunc("/", notFound)
-	authed := a.authenticate(api)
+	// So does a download, which lasts as long as its client takes to read it.
+	// It does not end at a shutdown, which waits a while for requests.
+	served := http.NewServeMux()
+	served.Handle("/", api)
+	served.Handle("GET "+httpapi.Downloads, whileValid(api))
+	authed := a.authenticate(served)
 
 	mux := http.NewServeMux()
 	mux.Handle(a.auth.Prefix()+"/", a.auth.Handler())
@@ -350,7 +372,7 @@ func (a *App) routes(info buildinfo.Info) error {
 		mux.HandleFunc(p, notFound)
 	}
 	if a.features["mcp"] {
-		h, err := a.mcp.Build(a.API.OpenAPI(), authed, info.Version)
+		h, err := a.mcp.Build(a.API.OpenAPI(), authed, info.Version, whileValid)
 		if err != nil {
 			return err
 		}
@@ -391,7 +413,7 @@ func (a *App) routes(info buildinfo.Info) error {
 	chain := []func(http.Handler) http.Handler{
 		httpmw.RequestID(httpmw.RequestIDConfig{}),
 		httpmw.Resolver{Trusted: proxies}.Middleware,
-		httpmw.AccessLog(httpmw.AccessLogConfig{Logger: a.log}),
+		httpmw.AccessLog(httpmw.AccessLogConfig{Logger: a.log, Level: httpapi.AccessLevel}),
 	}
 	if a.metrics != nil {
 		chain = append(chain, a.metrics.HTTPMiddleware)
@@ -432,7 +454,7 @@ func (a *App) terralinkHandler() (http.Handler, error) {
 	}
 	// Terraform sends a token and no cookies: without one the Link answers
 	// in its own protocol, not with the browser's sign-in checks.
-	bearer := a.auth.Bearer()(withActor(open))
+	bearer := a.auth.Bearer()(a.confirming(open))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			open.ServeHTTP(w, r)
@@ -442,31 +464,10 @@ func (a *App) terralinkHandler() (http.Handler, error) {
 	}), nil
 }
 
-// authenticate uses the API token when one is sent and the session otherwise,
-// and makes the caller the audit actor.
+// authenticate uses the API token when a Bearer one is sent and the session
+// otherwise, and makes the caller the audit actor.
 func (a *App) authenticate(next http.Handler) http.Handler {
-	next = withActor(next)
-	browser, bearer := a.auth.Browser()(next), a.auth.Bearer()(next)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "" {
-			bearer.ServeHTTP(w, r)
-			return
-		}
-		browser.ServeHTTP(w, r)
-	})
-}
-
-func withActor(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if p, ok := webapi.PrincipalFrom(r.Context()); ok {
-			actor := audit.Actor{Kind: audit.KindUser, ID: p.UserID, Name: p.Username}
-			if p.FromToken() {
-				actor.Via = "token " + p.TokenID
-			}
-			r = r.WithContext(store.WithActor(r.Context(), actor))
-		}
-		next.ServeHTTP(w, r)
-	})
+	return a.auth.Authenticate()(a.confirming(next))
 }
 
 func auditMeta(next http.Handler) http.Handler {
@@ -477,26 +478,14 @@ func auditMeta(next http.Handler) http.Handler {
 	})
 }
 
-// streamGuard ends a stream when its session does.
-func (a *App) streamGuard(r *http.Request) sse.Guard {
-	s, ok := session.FromContext(r.Context())
-	if !ok { // an API token: checked again when the client reconnects
-		return sse.Guard{}
-	}
-	w := a.sessions.Watch(s)
-	context.AfterFunc(r.Context(), w.Close)
-	return sse.Guard{Signal: w.C, Every: time.Minute, Check: func(ctx context.Context) error {
-		list, err := a.sessions.List(ctx, s.UserID)
-		if err != nil {
-			return err
-		}
-		for _, cur := range list {
-			if cur.ID == s.ID {
-				return nil
-			}
-		}
-		return sse.ErrUnauthenticated
-	}}
+// untilDraining ends a stream when the server begins to shut down, which
+// would otherwise wait for it: the client reconnects and resumes.
+func untilDraining(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := httpserver.StreamContext(r.Context())
+		defer cancel()
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 // Handler is the whole HTTP application.
@@ -522,7 +511,6 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	group := &httpserver.Group{Logger: a.log}
 	srv := httpserver.New(a.handler, cfg)
-	drain.CloseSilent(srv)
 	if a.listener != nil {
 		group.AddListener("api", srv, a.listener)
 	} else {
@@ -550,8 +538,12 @@ func (a *App) Run(ctx context.Context) error {
 func (a *App) StartJobs(ctx context.Context) (stop func()) {
 	ctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
-	for _, work := range collect(a.modules, func(m modules.Module) []func(context.Context) { return m.Workers }) {
-		wg.Go(func() { work(ctx) })
+	for _, m := range a.modules {
+		// As for a scheduled job: what a worker writes is the server's own.
+		as := store.System(ctx, m.ID)
+		for _, work := range m.Workers {
+			wg.Go(func() { work(as) })
+		}
 	}
 	a.Jobs.Start(ctx)
 	return func() {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-aircheck/internal/provider"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 	"github.com/aurimasniekis/go-aircheck/internal/watch"
 )
 
@@ -98,7 +99,7 @@ func (w *world) schedule(list ...provider.Airing) {
 		w.t.Fatal(err)
 	}
 	day := now.Truncate(24 * time.Hour)
-	if _, err := w.s.Guide.Apply(w.t.Context(), c, "2026-12-20", day, day.AddDate(0, 0, 1), list); err != nil {
+	if _, err := w.s.Guide.Apply(store.System(w.t.Context(), "test"), c, "2026-12-20", day, day.AddDate(0, 0, 1), list); err != nil {
 		w.t.Fatal(err)
 	}
 }
@@ -133,7 +134,7 @@ func (w *world) sent(want ...string) {
 func (w *world) tick(at time.Time) {
 	w.t.Helper()
 	w.at = at
-	if err := w.s.Watch.RemindDue(w.t.Context()); err != nil {
+	if err := w.s.Watch.RemindDue(store.System(w.t.Context(), "test")); err != nil {
 		w.t.Fatal(err)
 	}
 }
@@ -226,7 +227,7 @@ func TestRadio(t *testing.T) {
 	play := func(uid, artist string, at time.Time) {
 		t.Helper()
 		w.at = at
-		if _, err := w.s.Radio.Record(t.Context(), c, provider.Track{UID: uid, Artist: artist, Title: "Daina", Kind: "music"}, at, time.Hour); err != nil {
+		if _, err := w.s.Radio.Record(store.System(t.Context(), "test"), c, provider.Track{UID: uid, Artist: artist, Title: "Daina", Kind: "music"}, at, time.Hour); err != nil {
 			t.Fatal(err)
 		}
 	}

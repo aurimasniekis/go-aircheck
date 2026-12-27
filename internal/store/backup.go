@@ -89,7 +89,13 @@ func sweepPartials(dir string, now time.Time) {
 }
 
 func vacuumInto(ctx context.Context, src, dst string) (err error) {
-	u := url.URL{Scheme: "file", Path: filepath.ToSlash(src)}
+	// A relative path would be read as the host of the URL, so make it
+	// absolute first.
+	abs, err := filepath.Abs(src)
+	if err != nil {
+		return fmt.Errorf("database path: %w", err)
+	}
+	u := url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}
 	u.RawQuery = url.Values{"mode": {"ro"}, "_pragma": {"busy_timeout(30000)"}}.Encode()
 	db, err := sql.Open("sqlite", u.String())
 	if err != nil {
@@ -106,7 +112,11 @@ func vacuumInto(ctx context.Context, src, dst string) (err error) {
 }
 
 func checkCopy(ctx context.Context, path string) (err error) {
-	u := url.URL{Scheme: "file", Path: filepath.ToSlash(path), RawQuery: "mode=ro&immutable=1"}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("check backup: %w", err)
+	}
+	u := url.URL{Scheme: "file", Path: filepath.ToSlash(abs), RawQuery: "mode=ro&immutable=1"}
 	db, err := sql.Open("sqlite", u.String())
 	if err != nil {
 		return err

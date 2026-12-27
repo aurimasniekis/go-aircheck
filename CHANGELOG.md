@@ -3,6 +3,95 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## 0.1.2 - 2026-12-27
+
+### Changed
+
+- The storage page estimates the size of the audit log from the length of each
+  stored column. The total and the cleanup preview use the same measure. The count
+  of events is exact.
+- Resetting a user's two-factor sign-in ends their sessions and live updates, as
+  a new password or disabling the account does. If the sessions cannot be ended,
+  nothing changes and the request fails.
+- When an administrator disables or deletes an account, sets a new password for
+  it or resets its two-factor sign-in, its API tokens are revoked for good.
+  Enabling the account again brings none back: scripts, assistants and Terraform
+  need new tokens. If a token cannot be revoked, nothing changes and the request
+  fails. The audit log entry has `access_ended` and `tokens_revoked`, the number
+  of tokens. A change of roles or names revokes nothing, and neither does a
+  password that people change themselves. Enabling an account revokes any API
+  token it has and ends any session. The audit log entry has `tokens_revoked` when
+  there were any.
+- The audit log names how someone acted: `via` is `session` or `token`, and
+  `run` is the ID of that session or token. Older entries keep `token <id>`, so
+  a search for one form does not find the other.
+- Live updates close at once when their session ends or is replaced: by a
+  sign-out, a new password, a two-factor reset, disabling or deleting the account,
+  confirming your password or second factor again, or turning two-factor sign-in
+  on. They close within 30 seconds when a session expires, or an API token is
+  revoked or expires or its owner is disabled. The connection closes without an
+  `end` event. The interface reconnects by itself; other clients must handle a
+  closed connection. After a password change, other open tabs may need a reload.
+- Open live updates follow the roles of the account, and with an API token its
+  scope. New roles count for every change made after them. If the roles cannot
+  be read, the connection closes, and the client resumes where it was.
+- Saved roles are in force also when the client disconnects before the answer.
+- An MCP `subscriptions/listen` ends within 30 seconds of its API token being
+  revoked or expiring, or its owner being disabled. A tool call that is already
+  running finishes and is answered.
+- A change of your own password, two-factor sign-in, recovery codes or linked
+  identities is stored only while the session is valid and the account is as the
+  request found it. Otherwise nothing is stored, the answer is 401 (linking an
+  identity returns with `sso_error=failed`), and the audit log has the reason
+  `account_changed`.
+- An API token of your own is created or revoked only while the session is valid
+  and the account is as the request found it. Otherwise nothing is stored, the
+  answer is 401, and the audit log has the reason `account_changed`.
+- Unlinking an identity ends its sessions, and the first single sign-on of a new
+  account puts its role in force, also when the client disconnects.
+- A download of playbacks or schedules stops, and counts as failed, when you sign
+  out, confirm or change your password, or turn on two-factor sign-in before it
+  is complete. It also stops when its session or API token is revoked or
+  expires, within 30 seconds at most. Over HTTP/1.1 or later an incomplete answer
+  is an error.
+- Live updates that have closed send none of the changes they had already read.
+  The client gets them when it resumes.
+- A change is stored only while its caller may make it: the session or API token
+  is valid, the account enabled and the permission held at the moment of
+  storing. Otherwise nothing is stored. The answer is 401 when the session or
+  token has ended or the account is disabled, and 403 when only the permission is
+  gone. The audit log has the change as `denied`, with the reason `access_ended`
+  or `permission_removed`. A 401 or 403 that a change answers for a reason of its
+  own, such as the limit of a token, has no such entry.
+- A storage cleanup is in the audit log also when the client disconnects or a
+  removal fails halfway. The entry says what was removed. It has `incomplete` when
+  a removal stopped with an error after it had removed some entries, so the rest
+  may still be there.
+- A cleanup of the audit log confirms its caller before each batch. When their
+  access ends, or the permission goes, it removes no more and answers 401 or
+  403. What it removed stays removed: the answer says how many entries that
+  was, and the audit log has the cleanup as `denied` with the count and size.
+- An API token sets a token limit only while it has none of its own at the moment
+  of storing. Otherwise the answer is 403.
+- `Authorization: Bearer` without a token answers 401. With another scheme, such
+  as a proxy's `Basic`, the browser session counts.
+- A download of playbacks or schedules reads the database in parts and writes
+  each part with the database free, so slow downloads leave other requests
+  answered.
+
+### Fixed
+
+- An open Radio page shows new covers at once. Before, they came with a later
+  refresh.
+- The Time field of "What was that song?" on the Radio page has a Clear button.
+  On an iPhone, the Reset of the picker did not empty the field.
+- On a phone, the time column of a playback list keeps one width. The day of an
+  older play is now under its time, in small text.
+- `aircheck backup` works with a relative data directory, such as the default
+  `data`, and with a relative `-dir`. Before, it failed with "invalid uri
+  authority", wrote no file and exited 1. Anyone who ran it with a relative path
+  had no copies. An absolute path always worked.
+
 ## 0.1.1 - 2026-12-27
 
 ### Changed
