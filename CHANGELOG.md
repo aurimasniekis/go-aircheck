@@ -19,10 +19,9 @@ follow [Semantic Versioning](https://semver.org).
   tokens. If a token cannot be revoked, nothing changes and the request fails.
   The audit log entry has `access_ended` and `tokens_revoked`, the number of
   tokens. A change of roles or names revokes nothing, and neither does a password
-  that people change themselves. An account that was disabled before this update
-  still has its tokens: they are refused while it is disabled and work again once
-  it is enabled. To revoke them, set a new password or reset its two-factor sign-in
-  first.
+  that people change themselves. Enabling an account
+  revokes any API token it has and ends any session. The audit log entry has
+  `tokens_revoked` when there were any.
 - The audit log names how someone acted: `via` is `session` or `token`, and
   `run` is the ID of that session or token. Older entries keep `token <id>`, so
   a search for one form does not find the other.

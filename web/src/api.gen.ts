@@ -2046,7 +2046,7 @@ export interface paths {
         get: operations["get-user"];
         /**
          * Update a user
-         * @description A new password or disabling the account ends its sessions and revokes its API tokens for good: enabling the account again brings none back. A change of roles or names revokes nothing.
+         * @description A new password or disabling the account ends its sessions and revokes its API tokens for good. Enabling an account brings none back: what it still has is ended and revoked. A change of roles or names revokes nothing.
          *
          *     Requires `users:manage`.
          */

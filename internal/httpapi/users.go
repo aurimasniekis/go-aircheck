@@ -41,7 +41,7 @@ func AddUsers(ops *Operations, users *identity.Users) {
 			return VersionedOf(users.Create(ctx, in.Body.input()))
 		})
 	Add(ops, huma.Operation{OperationID: "update-user", Method: http.MethodPut, Path: "/users/{id}", Summary: "Update a user",
-		Description: "A new password or disabling the account ends its sessions and revokes its API tokens for good: enabling the account again brings none back. A change of roles or names revokes nothing.", Tags: tags}, manage,
+		Description: "A new password or disabling the account ends its sessions and revokes its API tokens for good. Enabling an account brings none back: what it still has is ended and revoked. A change of roles or names revokes nothing.", Tags: tags}, manage,
 		func(ctx context.Context, in *struct {
 			ByID
 			humakit.IfMatchInput

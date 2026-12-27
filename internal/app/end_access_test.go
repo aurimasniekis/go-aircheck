@@ -223,13 +223,73 @@ func TestOtherChangesKeepTokens(t *testing.T) {
 		map[string]string{"current_password": apptest.AdminPassword, "new_password": newPassword}, nil)
 	kept()
 
-	// An account that was disabled and kept its tokens keeps them while it
-	// stays disabled, whatever else changes.
+	// Enabling an account that is enabled is no change of its access.
+	admin.Put(http.StatusOK, path, bobChange(nil), nil)
+	kept()
+	unsaid()
+
+	// Other changes of a disabled account leave its tokens alone.
 	execSQL(t, s, `UPDATE users SET disabled = 1 WHERE id = ?`, bob.ID)
 	admin.Put(http.StatusOK, path, bobChange(map[string]any{"disabled": true, "display_name": "Robert"}), nil)
 	unsaid()
+	var revoked int
+	if err := s.Store.Read().QueryRowContext(t.Context(),
+		`SELECT count(*) FROM auth_api_tokens WHERE owner_id = ? AND revoked_at != 0`, bob.ID).Scan(&revoked); err != nil {
+		t.Fatal(err)
+	}
+	if revoked != 0 {
+		t.Errorf("%d tokens were revoked", revoked)
+	}
+}
+
+// Enabling an account revokes the API tokens it still has and ends its
+// sessions, in the transaction that enables it.
+func TestEnablingRevokesTokensLeft(t *testing.T) {
+	s := apptest.New(t)
+	admin := s.Admin()
+	var bob user
+	admin.Want(http.StatusCreated, "POST", "/api/v1/users", newUser("bob", "admin"), &bob)
+	browser := s.SignIn("bob", apptest.AdminPassword)
+	tokens := []*apptest.Client{s.WithToken(browser.Token("*:*")), s.WithToken(browser.Token("*:*"))}
+	for _, c := range tokens {
+		c.Want(http.StatusOK, "GET", myPreferences, nil, nil)
+	}
+	others := s.WithToken(admin.Token("*:*"))
+	path := "/api/v1/users/" + bob.ID
+	// A disabled account that has tokens.
+	execSQL(t, s, `UPDATE users SET disabled = 1 WHERE id = ?`, bob.ID)
+	refused := func() {
+		t.Helper()
+		for _, c := range append([]*apptest.Client{browser}, tokens...) {
+			c.Want(http.StatusUnauthorized, "GET", myPreferences, nil, nil)
+		}
+	}
+	refused()
+
+	// If they cannot be revoked, the account stays disabled.
+	execSQL(t, s, `CREATE TRIGGER keep_tokens BEFORE UPDATE OF revoked_at ON auth_api_tokens BEGIN SELECT RAISE(ABORT, 'no'); END`)
+	etag := admin.Want(http.StatusOK, "GET", path, nil, nil).Get("ETag")
+	admin.Want(http.StatusInternalServerError, "PUT", path, bobChange(nil), nil, http.Header{"If-Match": {etag}})
+	if got := admin.Want(http.StatusOK, "GET", path, nil, nil).Get("ETag"); got != etag {
+		t.Errorf("the account changed: %s, was %s", got, etag)
+	}
+	execSQL(t, s, `DROP TRIGGER keep_tokens`)
+
 	admin.Put(http.StatusOK, path, bobChange(nil), nil)
-	kept()
+	refused()
+	if e := lastEnding(t, admin, "user.update"); e.Details.AccessEnded || e.Details.TokensRevoked == nil || *e.Details.TokensRevoked != 2 {
+		t.Errorf("recorded %+v", e.Details)
+	}
+	others.Want(http.StatusOK, "GET", myPreferences, nil, nil)
+	again := s.WithToken(s.SignIn("bob", apptest.AdminPassword).Token("*:*"))
+	again.Want(http.StatusOK, "GET", myPreferences, nil, nil)
+
+	// With none left there is nothing to say.
+	admin.Put(http.StatusOK, path, bobChange(map[string]any{"disabled": true}), nil)
+	admin.Put(http.StatusOK, path, bobChange(nil), nil)
+	if e := lastEnding(t, admin, "user.update"); e.Details.AccessEnded || e.Details.TokensRevoked != nil {
+		t.Errorf("recorded %+v", e.Details)
+	}
 }
 
 // An administrator who ends their own access with their own token is answered

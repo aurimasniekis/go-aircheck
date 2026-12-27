@@ -283,7 +283,7 @@ func (s *Users) create(ctx context.Context, in UserInput, allowed func(*sqlitedb
 
 // Update replaces what an administrator controls on an account. A new
 // password or disabling the account ends its sessions and revokes its API
-// tokens.
+// tokens. Enabling it ends and revokes what is left of either.
 func (s *Users) Update(ctx context.Context, id string, in UserInput, match func(User) error) (User, error) {
 	hash, err := s.check(ctx, &in)
 	if err != nil {
@@ -312,7 +312,7 @@ func (s *Users) Update(ctx context.Context, id string, in UserInput, match func(
 		if err := keepAdmin(ctx, tx); err != nil {
 			return err
 		}
-		if hash != "" || in.Disabled {
+		if hash != "" || in.Disabled || cur.Disabled {
 			if _, err := s.sessions.RevokeUserTx(ctx, tx, id, "", "changed by an administrator"); err != nil {
 				return err
 			}
@@ -323,9 +323,19 @@ func (s *Users) Update(ctx context.Context, id string, in UserInput, match func(
 		details := map[string]any{"roles": u.Roles, "disabled": u.Disabled, "password_changed": hash != ""}
 		// Only when the account becomes disabled: a later change of a disabled
 		// account is not another end of its access.
-		if hash != "" || in.Disabled && !cur.Disabled {
+		switch {
+		case hash != "" || in.Disabled && !cur.Disabled:
 			if err := s.endTokens(ctx, tx, id, details); err != nil {
 				return err
+			}
+		case cur.Disabled && !in.Disabled:
+			// An enabled account starts without API tokens: its user makes new ones.
+			n, err := s.tokens.RevokeOwnerTx(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				details["tokens_revoked"] = n
 			}
 		}
 		return s.record(ctx, tx, "update", u, details)
