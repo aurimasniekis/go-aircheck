@@ -163,7 +163,7 @@ test.describe('away from the time zone of the installation', () => {
     await page.goto('/radio')
     const station = await page.getByLabel('Station', { exact: true }).inputValue()
     const list = (await (await page.context().request.get(`/api/v1/playbacks?channel=${station}&limit=200`)).json()) as { items: { started_at: string; track: { title: string } }[] }
-    // A day or so back, so that "Just played" does not move it.
+    // An hour or more back: nothing new is recorded around it.
     const song = list.items.find((p) => Date.now() - Date.parse(p.started_at) > 3_600_000)!
     const parts = (ms: number, options: Intl.DateTimeFormatOptions) =>
       Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', ...options }).formatToParts(ms).map((p) => [p.type, p.value]))
