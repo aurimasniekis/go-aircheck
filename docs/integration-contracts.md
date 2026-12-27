@@ -44,6 +44,6 @@ what is stable and why. Everything is below `/api/v1`.
 | `/guide/*`, `/airings`, `/schedule-changes`, `/stats/television` | guide | paged |
 | `/media`, `/people`, `/genres`, `/matches`, `/music/{kind}/{id}`, `/metadata/*`, `/artwork` | media | decisions are `POST …/decision` |
 | `/watchlists`, `/watchlists/try`, `/watchlist-matches` | watch | versioned |
-| `/exports/playbacks`, `/exports/airings` | radio, guide | CSV or JSON, streamed |
+| `/exports/playbacks`, `/exports/airings` | radio, guide | CSV or JSON, streamed. The connection closes before the end when the session or token that started the download ends, or when the rest cannot be read: over HTTP/1.1 or later an incomplete answer is an error |
 
 A disabled module's endpoints are not registered and answer 404 as a problem.

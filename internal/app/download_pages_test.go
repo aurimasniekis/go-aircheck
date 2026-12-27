@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aurimasniekis/go-aircheck/internal/app"
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-x/sqlitedb"
 )
@@ -38,7 +39,8 @@ const downloadStart = 1766188800000 // 2025-12-20
 // there are readers all complete, and other requests are answered meanwhile.
 func TestPausedDownloads(t *testing.T) {
 	const rows = 60_000 // more than the connection holds while nobody reads
-	s := apptest.New(t)
+	const recheck = 50 * time.Millisecond
+	s := apptest.NewWith(t, func(o *app.Options) { o.StreamRecheck = recheck })
 	admin := s.Admin()
 	addChannels(t, s)
 	const numbers = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) "
@@ -60,6 +62,8 @@ func TestPausedDownloads(t *testing.T) {
 		}
 		paused = append(paused, res)
 	}
+	// Their sessions are checked meanwhile, and other requests are answered.
+	time.Sleep(10 * recheck)
 	admin.Want(http.StatusOK, "GET", "/api/v1/channels", nil, nil)
 	for i, res := range paused {
 		b, err := io.ReadAll(res.Body)

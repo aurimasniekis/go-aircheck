@@ -660,7 +660,6 @@ const exportPage = 1000
 
 func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, q Query, format string) error {
 	table := csv.NewWriter(out)
-	defer table.Flush()
 	enc := json.NewEncoder(out)
 	open := "["
 	if format == "csv" {
@@ -676,6 +675,11 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 	}
 	var page []Airing
 	for n := 0; n < maxExport; n++ {
+		// A write may have waited for the client. The page read before it must
+		// not go out after the session or token has ended.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		i := n % exportPage
 		if i == 0 {
 			w := q.where(sc)
@@ -723,7 +727,8 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 		_, err := io.WriteString(out, "]\n")
 		return err
 	}
-	return nil
+	table.Flush()
+	return table.Error()
 }
 
 // Cell keeps a spreadsheet from running a title as a formula.

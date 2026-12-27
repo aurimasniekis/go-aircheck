@@ -63,7 +63,8 @@ repository.
   out keeps it; removing it is explicit. They are sealed with the master key.
 - **Live updates name, they do not carry.** The stream says "user 42 changed"
   and the interface fetches what it shows, which checks permissions as any
-  request does. A stream ends with the session or token that opened it.
+  request does. A stream ends with the session or token that opened it, and so
+  does a download: everything under `/exports/` is served that way.
 - **Streams follow the caller's roles.** A stream remembers the roles it read
   from the database. Whatever changes the roles or the state of an account
   writes a `user` entry to the change feed in the same transaction, so the

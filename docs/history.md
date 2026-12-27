@@ -19,7 +19,9 @@ autumn, both are listed.
 ## Take it with you
 
 Playbacks and schedules can be downloaded as CSV or JSON with the filters of the
-page. The API is `GET /api/v1/exports/playbacks` and `/exports/airings`.
+page. The API is `GET /api/v1/exports/playbacks` and `/exports/airings`. A
+download stops, and counts as failed, when you sign out, confirm or change your
+password, or turn on two-factor sign-in before it is complete.
 
 In CSV, a text that a spreadsheet would run as a formula starts with an
 apostrophe.

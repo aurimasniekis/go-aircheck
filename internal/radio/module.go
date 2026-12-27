@@ -279,7 +279,7 @@ func (s *Service) operations(ops *httpapi.Operations) {
 			hc.SetHeader("Content-Type", map[string]string{"csv": "text/csv; charset=utf-8", "json": "application/json"}[in.Format])
 			hc.SetHeader("Content-Disposition", `attachment; filename="playbacks.`+in.Format+`"`)
 			if err := s.export(hc.Context(), hc.BodyWriter(), sc, q, in.Format); err != nil {
-				s.log.WarnContext(hc.Context(), "export playbacks", "error", err)
+				httpapi.BreakOff(hc.Context(), s.log, "export playbacks", err)
 			}
 		}}, nil
 	})
@@ -305,7 +305,6 @@ const exportPage = 1000
 
 func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, q PlaybackQuery, format string) error {
 	table := csv.NewWriter(out)
-	defer table.Flush()
 	enc := json.NewEncoder(out)
 	if format == "json" {
 		if _, err := io.WriteString(out, "["); err != nil {
@@ -324,6 +323,11 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 	}
 	var page []Playback
 	for n := 0; n < maxExport; n++ {
+		// A write may have waited for the client. The page read before it must
+		// not go out after the session or token has ended.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		i := n % exportPage
 		if i == 0 {
 			w := q.where(sc)
@@ -362,11 +366,11 @@ func (s *Service) export(ctx context.Context, out io.Writer, sc channels.Scope, 
 		}
 	}
 	if format == "json" {
-		if _, err := io.WriteString(out, "]\n"); err != nil {
-			return err
-		}
+		_, err := io.WriteString(out, "]\n")
+		return err
 	}
-	return nil
+	table.Flush()
+	return table.Error()
 }
 
 // cell keeps a spreadsheet from running a name as a formula.

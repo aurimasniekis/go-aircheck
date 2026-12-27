@@ -358,7 +358,12 @@ func (a *App) routes(info buildinfo.Info) error {
 	whileValid := a.auth.EndWithSession(webapi.WithRecheck(a.recheck))
 	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(whileValid(untilDraining(a.changes(kinds)))))
 	api.HandleFunc("/", notFound)
-	authed := a.authenticate(api)
+	// So does a download, which lasts as long as its client takes to read it.
+	// It does not end at a shutdown, which waits a while for requests.
+	served := http.NewServeMux()
+	served.Handle("/", api)
+	served.Handle("GET "+httpapi.Downloads, whileValid(api))
+	authed := a.authenticate(served)
 
 	mux := http.NewServeMux()
 	mux.Handle(a.auth.Prefix()+"/", a.auth.Handler())
@@ -408,7 +413,7 @@ func (a *App) routes(info buildinfo.Info) error {
 	chain := []func(http.Handler) http.Handler{
 		httpmw.RequestID(httpmw.RequestIDConfig{}),
 		httpmw.Resolver{Trusted: proxies}.Middleware,
-		httpmw.AccessLog(httpmw.AccessLogConfig{Logger: a.log}),
+		httpmw.AccessLog(httpmw.AccessLogConfig{Logger: a.log, Level: httpapi.AccessLevel}),
 	}
 	if a.metrics != nil {
 		chain = append(chain, a.metrics.HTTPMiddleware)

@@ -51,6 +51,8 @@ make web build
   (Cloudflare, nginx `gzip`) or `"…-gzip"` or `"…-zstd"` (Caddy `encode`).
   AirCheck takes these back in `If-Match`, so saving works and you need not
   change the proxy.
+- With nginx, set `proxy_http_version 1.1`. Over HTTP/1.0 a client cannot tell a
+  download that broke off from a complete one.
 
 ## First steps
 

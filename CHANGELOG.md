@@ -48,6 +48,11 @@ follow [Semantic Versioning](https://semver.org).
   answer is 401, and the audit log has the reason `account_changed`.
 - Unlinking an identity ends its sessions, and the first single sign-on of a new
   account puts its role in force, also when the client disconnects.
+- A download of playbacks or schedules stops, and counts as failed, when you sign
+  out, confirm or change your password, or turn on two-factor sign-in before it
+  is complete. It also stops when its session or API token is revoked or
+  expires, within 30 seconds at most. Over HTTP/1.1 or later an incomplete answer
+  is an error.
 - Live updates that have closed send none of the changes they had already read.
   The client gets them when it resumes.
 - A change is stored only while its caller may make it: the session or API token
