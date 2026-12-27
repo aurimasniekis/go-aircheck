@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/api'
+import { useTimeZone } from '@aurimasniekis/ts-x-ui'
 
 /**
  * Broadcast times are shown in the time zone of the installation, or of the
@@ -8,10 +7,8 @@ import { api } from '@/api'
  */
 export const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
-export function useZone(): string {
-  const q = useQuery({ queryKey: ['features', 'zone'], queryFn: ({ signal }) => api.get('/features', { signal }), staleTime: 5 * 60_000 })
-  return q.data?.timezone || browserZone
-}
+// The same zone as that of ts-x-ui, which its fields read and show times in.
+export const useZone = (): string => useTimeZone() ?? browserZone
 
 type Time = string | number | Date
 const formats = new Map<string, Intl.DateTimeFormat>()

@@ -10,10 +10,3 @@
     grid-auto-columns: minmax(0, 1fr);
   }
 }
-
-/* Temporary, until ts-x-ui 0.2.0: iOS gives its own date and time fields a
-   width of their own, and they stick out of their card. */
-input:is([type='date'], [type='time'], [type='datetime-local']) {
-  -webkit-appearance: none;
-  appearance: none;
-}

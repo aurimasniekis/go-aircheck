@@ -52,13 +52,11 @@ function TelevisionStatistics() {
   const d = q.data
   return (
     <DashboardLayout
-      header={
+      header={<Page.Header title="Statistics" description="What was scheduled on television, by hours of the schedule." tabs={<StatisticsTabs />} />}
+      toolbar={
         <>
-          <Page.Header title="Statistics" description="What was scheduled on television, by hours of the schedule." tabs={<StatisticsTabs />} />
-          <div className="mb-(--space-form) flex flex-wrap items-center gap-2">
-            <PeriodPicker value={search} onChange={ask} />
-            <ChannelFilter type="television" value={channels} onChange={(v) => ask({ channels: joined(v) })} className="min-w-52 flex-1 sm:max-w-xs" />
-          </div>
+          <PeriodPicker value={search} onChange={ask} />
+          <ChannelFilter type="television" value={channels} onChange={(v) => ask({ channels: joined(v) })} className="min-w-52 flex-1 sm:max-w-xs" />
         </>
       }
       metrics={

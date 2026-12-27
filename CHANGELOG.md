@@ -3,6 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- With a time zone set under **Settings → General**, the Time field on the Radio
+  page reads and shows times in it, not in the zone of the browser, and names it
+  below the field. Relative times and their tooltips use it too. A time typed in
+  another zone now finds what was played at that time as the page shows it.
+- The Time field on the Radio page and the two days of an own period have a
+  button inside that empties them.
+- Other open tabs go on after a password change, without a reload.
+- The page always has its scrollbar, so it does not move sideways between short
+  and long pages.
+- The interface uses ts-x-ui 0.3.0.
+
 ## 0.1.2 - 2026-12-27
 
 ### Changed

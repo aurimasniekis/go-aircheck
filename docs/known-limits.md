@@ -26,8 +26,6 @@ What version 0.1.2 does not do, or does only partly.
 
 ## Interface
 
-- Relative times and some dates of the shared components use the time zone of the
-  browser. Schedules, history and statistics use the one of the installation.
 - The interface is in English. Titles and descriptions can be in
   [other languages](metadata-localization.md).
 

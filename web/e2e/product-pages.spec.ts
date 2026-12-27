@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
+import { csrf, demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
 import { DEMO_ADMIN } from './server'
 
 // The pages of the product, with the made-up data of cmd/demo.
@@ -99,31 +99,88 @@ test('with data: one of each', async ({ page }, info) => {
   }
 })
 
-// On a phone the picker's own Reset leaves the field as it was: Clear empties it.
+// The browser is in New York, the installation in Vilnius.
+test.describe('away from the time zone of the installation', () => {
+  const zone = 'Europe/Vilnius'
+  test.use({ timezoneId: 'America/New_York' })
+
+  const setZone = async (page: Page, timezone: string) => {
+    const { request } = page.context()
+    const etag = (await request.get('/api/v1/settings/general')).headers()['etag']!
+    const r = await request.put('/api/v1/settings/general', { headers: { ...(await csrf(page)), 'If-Match': etag }, data: { instance_name: 'Demo', timezone } })
+    expect(r.ok(), await r.text()).toBe(true)
+  }
+  test.beforeEach(({ page }) => setZone(page, zone))
+  // Other tests share the server.
+  test.afterEach(({ page }) => setZone(page, ''))
+
+  test('a time is typed and shown in the zone of the installation', async ({ page }, info) => {
+    await page.goto('/radio')
+    const station = await page.getByLabel('Station', { exact: true }).inputValue()
+    const list = (await (await page.context().request.get(`/api/v1/playbacks?channel=${station}&limit=200`)).json()) as { items: { started_at: string; track: { title: string } }[] }
+    // A day or so back, so that "Just played" does not move it.
+    const song = list.items.find((p) => Date.now() - Date.parse(p.started_at) > 3_600_000)!
+    const parts = (ms: number, options: Intl.DateTimeFormatOptions) =>
+      Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', ...options }).formatToParts(ms).map((p) => [p.type, p.value]))
+    // The minute after it started: a field has no seconds.
+    const t = parts(Date.parse(song.started_at) + 60_000, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    await page.getByLabel('Time', { exact: true }).fill(`${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}`)
+
+    const then = page.getByRole('listitem').filter({ has: page.getByText('Then', { exact: true }) })
+    await expect(then).toContainText(song.track.title)
+    const s = parts(Date.parse(song.started_at), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    await expect(then).toContainText(`${s.weekday} ${s.day} ${s.month}, ${s.hour}:${s.minute}`)
+    // The field says which zone it reads.
+    await expect(page.getByText(`(${zone})`)).toBeVisible()
+
+    await goodPage(page)
+    await picture(page, `demo-${info.project.name}-radio-time-zone`)
+  })
+})
+
 test('the time of a song is cleared, and another one asked', async ({ page }, info) => {
+  const phone = info.project.name === 'phone'
   await page.goto('/radio')
   const time = page.getByLabel('Time', { exact: true })
   const clear = page.getByRole('button', { name: 'Clear the time' })
   await expect(clear).toHaveCount(0)
   const station = page.getByLabel('Station', { exact: true })
-  const offLine = async () => Math.abs((await time.boundingBox())!.y - (await station.boundingBox())!.y)
   await time.fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 16))
   await expect(page.getByText('Then', { exact: true })).toBeVisible()
   await expect(clear).toBeVisible()
-  // A finger needs 44 px. A desktop keeps the two fields side by side, in line.
-  if (info.project.name === 'phone') expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  else expect(await offLine(), 'Time in line with Station').toBeLessThanOrEqual(1)
+  // A desktop keeps the two fields side by side, in line.
+  if (!phone) expect(Math.abs((await time.boundingBox())!.y - (await station.boundingBox())!.y), 'Time in line with Station').toBeLessThanOrEqual(1)
   await goodPage(page)
   await picture(page, `demo-${info.project.name}-radio-time`)
-  await clear.click()
+  // As after closing the picker: the field no longer has the focus. (The
+  // button does not take the focus from a field that has it.)
+  await time.blur()
+  await (phone ? clear.tap() : clear.click())
   await expect(time).toHaveValue('')
-  // Not on the field: there an iPhone would likely open its picker.
-  await expect(page.getByRole('group', { name: 'When you heard it' })).toBeFocused()
   await expect(page.getByText('Then', { exact: true })).toHaveCount(0)
   await expect(clear).toHaveCount(0)
+  // After a tap the focus stays off the field: an iPhone would likely open its
+  // picker, which writes the current time. A mouse keeps it in the field.
+  if (phone) await expect(time).not.toBeFocused()
+  else await expect(time).toBeFocused()
   await goodPage(page)
-  await page.keyboard.press('Tab')
-  await expect(time).toBeFocused()
   await time.fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 16))
   await expect(page.getByText('Then', { exact: true })).toBeVisible()
+})
+
+test('the days of the history are cleared', async ({ page }, info) => {
+  const then = new Date(Date.now() - 10 * 86_400_000)
+  const day = then.toISOString().slice(0, 10)
+  // As the list writes it: Sat 26 Dec
+  const name = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(then).replace(',', '')
+  await page.goto(`/history?period=own&from=${day}&to=${day}`)
+  const newest = page.getByRole('table', { name: 'Playbacks' }).locator('tbody tr').first()
+  await expect(newest).toContainText(name)
+  await goodPage(page)
+  await picture(page, `demo-${info.project.name}-history-days`)
+  await page.getByRole('button', { name: 'Clear to date' }).click()
+  await page.getByRole('button', { name: 'Clear from date' }).click()
+  await expect(page).not.toHaveURL(/[?&](from|to)=/)
+  await expect(newest).not.toContainText(name)
+  await goodPage(page)
 })
