@@ -62,8 +62,30 @@ repository.
 - **Secrets are never returned.** The API says that one is stored. Leaving it
   out keeps it; removing it is explicit. They are sealed with the master key.
 - **Live updates name, they do not carry.** The stream says "user 42 changed"
-  and the interface fetches what it shows, so permissions are checked once. A
-  stream ends with the session or token that opened it.
+  and the interface fetches what it shows, which checks permissions as any
+  request does. A stream ends with the session or token that opened it.
+- **Streams follow the caller's roles.** A stream remembers the roles it read
+  from the database. Whatever changes the roles or the state of an account
+  writes a `user` entry to the change feed in the same transaction, so the
+  stream reads them again when it reaches one of its caller's own account,
+  before it decides about that entry and those after it. New code that changes
+  roles must record the change too. Entries have no gaps between their numbers
+  until old ones are cleaned up; after a gap the stream also reads again.
+  - A stream that is behind may still name changes made before a role was
+    removed, but none made after it that the caller may not see.
+  - If the roles cannot be read, the stream ends before the change it could not
+    decide about. The client reconnects after the last change it was sent.
+  - What a role may do is part of the program. A new version starts with new
+    streams. An application that changes it while running is followed from the
+    next change on, if `App.rolePermissions` answers with the new definition.
+- **Account changes confirm the session.** The sign-in API puts a check in
+  the context of each account change a signed-in user asks for. The account
+  store calls it in the transaction that writes, so the session must be live
+  and the account unchanged at that moment. A refused change stores nothing,
+  answers 401 (linking an identity redirects with `sso_error=failed`) and is
+  audited with the reason `account_changed`. A new write of this kind goes
+  through `Store.change` in `internal/identity`, and a wrapper around the
+  store has to pass the context on. Sessions and accounts share one database.
 - **SQLite with one writer.** Enough for one server and simple to back up. An
   application that needs several servers needs another store.
 

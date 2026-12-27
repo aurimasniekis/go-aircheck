@@ -92,16 +92,20 @@ type App struct {
 	features map[string]bool
 	sessions *session.Manager
 	auth     *webapi.API
-	health   *health.Checker
-	metrics  *metrics.Metrics // nil: off
-	storage  *storage.Service
-	relay    *outbox.Relay // nil: pulse is off
-	mcp      *mcpapi.Server
-	link     *link.Frozen
-	recheck  time.Duration // of an open stream's session or token
-	handler  http.Handler
-	mgmt     http.Handler
-	listener net.Listener
+	// rolePermissions returns what a role may do.
+	rolePermissions func(rbac.Role) []rbac.Permission
+	// tokenScope returns what an API token is limited to.
+	tokenScope func(ctx context.Context, id string) ([]rbac.Permission, error)
+	health     *health.Checker
+	metrics    *metrics.Metrics // nil: off
+	storage    *storage.Service
+	relay      *outbox.Relay // nil: pulse is off
+	mcp        *mcpapi.Server
+	link       *link.Frozen
+	recheck    time.Duration // of an open stream's session or token
+	handler    http.Handler
+	mgmt       http.Handler
+	listener   net.Listener
 }
 
 // Options tune New.
@@ -118,6 +122,8 @@ type Options struct {
 	// StreamRecheck replaces how often an open stream checks its session or
 	// token again, for tests; 0 keeps go-x's 30 s.
 	StreamRecheck time.Duration
+	// wrapUsers stands between the sign-in API and the user store, for tests.
+	wrapUsers func(*identity.Store) webapi.UserStore
 }
 
 // New opens the database and wires every service. Close releases it.
@@ -232,12 +238,17 @@ func (a *App) wireAuth(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	a.tokenScope = func(ctx context.Context, id string) ([]rbac.Permission, error) {
+		t, err := tokens.Get(ctx, id)
+		return t.Scope.Permissions, err
+	}
 	users := identity.NewStore(a.Store)
 	users.JITRole = rbac.Role(a.cfg.Auth.OIDC.Role())
 	engine, err := rbac.New(ctx, identity.Policy(a.permissions()), users, rbac.WithLogger(a.log))
 	if err != nil {
 		return err
 	}
+	a.rolePermissions = engine.RolePermissions
 	a.Users = identity.NewUsers(users, hasher, a.sessions, tokens, engine)
 	if err := a.bootstrap(ctx); err != nil {
 		return err
@@ -252,8 +263,12 @@ func (a *App) wireAuth(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	var signInUsers webapi.UserStore = users
+	if o.wrapUsers != nil {
+		signInUsers = o.wrapUsers(users)
+	}
 	conf := webapi.Config{
-		PublicURL: a.cfg.PublicURL(), Users: users, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
+		PublicURL: a.cfg.PublicURL(), Users: signInUsers, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
 		RecoveryKey: recovery, Hasher: hasher,
 	}
 	if a.features["api_tokens"] {
@@ -335,16 +350,10 @@ func (a *App) routes(info buildinfo.Info) error {
 	}
 	api := http.NewServeMux()
 	a.API = ops.Mount(api, info.Version)
-	changes := changefeed.Handler(a.Store.Read(), a.Store.Changes,
-		changefeed.WithFilter(func(ctx context.Context, c changefeed.Change) bool {
-			perm, known := kinds[c.Type]
-			p, ok := webapi.PrincipalFrom(ctx)
-			return known && ok && p.Can(perm)
-		}))
 	// The stream ends with the session or token that opened it, and when the
 	// server begins to shut down.
 	whileValid := a.auth.EndWithSession(webapi.WithRecheck(a.recheck))
-	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(whileValid(untilDraining(changes))))
+	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(whileValid(untilDraining(a.changes(kinds)))))
 	api.HandleFunc("/", notFound)
 	authed := a.authenticate(api)
 
@@ -355,7 +364,7 @@ func (a *App) routes(info buildinfo.Info) error {
 		mux.HandleFunc(p, notFound)
 	}
 	if a.features["mcp"] {
-		h, err := a.mcp.Build(a.API.OpenAPI(), authed, info.Version)
+		h, err := a.mcp.Build(a.API.OpenAPI(), authed, info.Version, whileValid)
 		if err != nil {
 			return err
 		}

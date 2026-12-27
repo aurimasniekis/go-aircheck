@@ -16,10 +16,24 @@ follow [Semantic Versioning](https://semver.org).
 - The audit log names how someone acted: `via` is `session` or `token`, and
   `run` is the ID of that session or token. Older entries keep `token <id>`, so
   a search for one form does not find the other.
-- Live updates close when their session or API token ends: at once after a
-  sign-out, otherwise within 30 seconds. The connection closes without an `end`
+- Live updates close at once when their session is ended: by a sign-out, a new
+  password, a two-factor reset, or disabling or deleting the account. They close
+  within 30 seconds when a session expires, or an API token is revoked or
+  expires or its owner is disabled. The connection closes without an `end`
   event. The interface reconnects by itself; other clients must handle a closed
   connection. After a password change, other open tabs may need a reload.
+- Open live updates follow the roles of the account, and with an API token its
+  scope. New roles count for every change made after them. If the roles cannot
+  be read, the connection closes, and the client resumes where it was.
+- Saved roles are in force also when the client disconnects before the answer.
+- An MCP `subscriptions/listen` ends within 30 seconds of its API token being
+  revoked or expiring, or its owner being disabled. A tool call that is already
+  running finishes and is answered.
+- A change of your own password, two-factor sign-in, recovery codes or linked
+  identities is stored only while the session is valid and the account is as the
+  request found it. Otherwise nothing is stored, the answer is 401 (linking an
+  identity returns with `sso_error=failed`), and the audit log has the reason
+  `account_changed`.
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
 
