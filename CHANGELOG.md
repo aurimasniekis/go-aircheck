@@ -11,8 +11,18 @@ follow [Semantic Versioning](https://semver.org).
   stored column. The total and the cleanup preview use the same measure. The count
   of events is exact.
 - Resetting a user's two-factor sign-in ends their sessions and live updates, as
-  a new password or disabling the account does. API tokens keep working. If the
-  sessions cannot be ended, nothing changes and the request fails.
+  a new password or disabling the account does. If the sessions cannot be ended,
+  nothing changes and the request fails.
+- When an administrator disables or deletes an account, sets a new password for it
+  or resets its two-factor sign-in, its API tokens are revoked for good. Enabling
+  the account again brings none back: scripts, assistants and Terraform need new
+  tokens. If a token cannot be revoked, nothing changes and the request fails.
+  The audit log entry has `access_ended` and `tokens_revoked`, the number of
+  tokens. A change of roles or names revokes nothing, and neither does a password
+  that people change themselves. An account that was disabled before this update
+  still has its tokens: they are refused while it is disabled and work again once
+  it is enabled. To revoke them, set a new password or reset its two-factor sign-in
+  first.
 - The audit log names how someone acted: `via` is `session` or `token`, and
   `run` is the ID of that session or token. Older entries keep `token <id>`, so
   a search for one form does not find the other.

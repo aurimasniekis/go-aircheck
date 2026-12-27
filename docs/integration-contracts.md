@@ -30,7 +30,7 @@ what is stable and why. Everything is below `/api/v1`.
 | `GET/PUT /preferences` | core | the caller's own interface preferences: `{value: object}`, at most 64 KiB |
 | `GET /version`, `GET /health` | core | go-x `buildinfo`, `health` |
 | `GET/PUT /settings/{section}` | core | versioned; sections `general`, `retention`, and `mcp`, `pulse`, `webhooks` while their module is on |
-| `/users`, `/users/{id}`, `/users/{id}/reset-two-factor` | users | versioned. A new password, disabling and a two-factor reset end the user's sessions; API tokens are not revoked, those of a disabled user are refused while it lasts. After a two-factor reset the password alone signs in, until the user turns two-factor on again |
+| `/users`, `/users/{id}`, `/users/{id}/reset-two-factor` | users | versioned. A new password, disabling and a two-factor reset end the user's sessions and revoke their API tokens for good, as deleting does; a change of roles or names, and a password people change themselves, revoke nothing. The audit entry has `access_ended` and `tokens_revoked`. After a two-factor reset the password alone signs in, until the user turns two-factor on again |
 | `GET /audit-events`, `POST /audit-events/verify` | audit | filters `action, actor_id, target_kind, target_id, outcome, since, until` |
 | `GET /jobs`, `POST /jobs/{name}/run` | jobs | `{name, description, interval_seconds, running, last_run_at, last_duration_ms, last_error, next_run_at, runs, failures}`; run answers 202 at once, 409 while the job is running |
 | `GET /storage`, `POST /storage/{category}/cleanup` | storage | `{database: {size_bytes, wal_bytes}, disk: {total_bytes, free_bytes}, categories: [{id,label,description,count,bytes,oldest_at,cleanable}], checked_at}`; cleanup takes `{older_than_days, dry_run}`, both required, and answers `{count, bytes, dry_run}`. The audit log has `storage.cleanup` with what was removed, and `incomplete` when it stopped halfway. A cleanup of the audit log stops when its caller's access ends: it answers 401 or 403 with the number of entries removed until then, and the audit log has it as `denied` |
@@ -39,7 +39,7 @@ what is stable and why. Everything is below `/api/v1`.
 | `/webhooks`, `/webhooks/{id}`, `/webhooks/{id}/test`, `/webhooks/{id}/rotate-secret`, `/webhook-deliveries`, `/webhook-deliveries/{id}/retry`, `/event-types` | webhooks | versioned; create and rotate-secret answer with `secret`, which is shown only then |
 | `GET /terralink` | terralink | what the Link serves, its resource types and their attributes |
 | `/provider-types`, `/providers`, `/providers/{id}`, `…/test`, `…/discover` | sources | versioned; the key is never returned |
-| `/channels`, `/channels/{id}`, `/channels/bulk`, `DELETE /channels/{id}/history`, `/token-limits` | channels | versioned; by ID or short name, also a former one |
+| `/channels`, `/channels/{id}`, `/channels/bulk`, `DELETE /channels/{id}/history`, `/token-limits` | channels | versioned; by ID or short name, also a former one. A token limit stays in the list after its token is revoked, until it is lifted |
 | `/now-playing`, `/playbacks`, `/playbacks/at`, `/tracks`, `/artists`, `/radio-programs`, `/stats/radio/*` | radio | paged; `from` and `to` are local dates or times with an offset |
 | `/guide/*`, `/airings`, `/schedule-changes`, `/stats/television` | guide | paged |
 | `/media`, `/people`, `/genres`, `/matches`, `/music/{kind}/{id}`, `/metadata/*`, `/artwork` | media | decisions are `POST …/decision` |
