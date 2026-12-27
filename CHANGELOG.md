@@ -66,6 +66,8 @@ follow [Semantic Versioning](https://semver.org).
 
 - An open Radio page shows new covers at once. Before, they came with a later
   refresh.
+- The Time field of "What was that song?" on the Radio page has a Clear button.
+  On an iPhone, the Reset of the picker did not empty the field.
 
 ## 0.1.1 - 2026-12-27
 

@@ -58,3 +58,32 @@ test('with data: one of each', async ({ page }, info) => {
     await picture(page, `demo-${info.project.name}-one-${name}`)
   }
 })
+
+// On a phone the picker's own Reset leaves the field as it was: Clear empties it.
+test('the time of a song is cleared, and another one asked', async ({ page }, info) => {
+  await page.goto('/radio')
+  const time = page.getByLabel('Time', { exact: true })
+  const clear = page.getByRole('button', { name: 'Clear the time' })
+  await expect(clear).toHaveCount(0)
+  const station = page.getByLabel('Station', { exact: true })
+  const offLine = async () => Math.abs((await time.boundingBox())!.y - (await station.boundingBox())!.y)
+  await time.fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 16))
+  await expect(page.getByText('Then', { exact: true })).toBeVisible()
+  await expect(clear).toBeVisible()
+  // A finger needs 44 px. A desktop keeps the two fields side by side, in line.
+  if (info.project.name === 'phone') expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  else expect(await offLine(), 'Time in line with Station').toBeLessThanOrEqual(1)
+  await goodPage(page)
+  await picture(page, `demo-${info.project.name}-radio-time`)
+  await clear.click()
+  await expect(time).toHaveValue('')
+  // Not on the field: there an iPhone would likely open its picker.
+  await expect(page.getByRole('group', { name: 'When you heard it' })).toBeFocused()
+  await expect(page.getByText('Then', { exact: true })).toHaveCount(0)
+  await expect(clear).toHaveCount(0)
+  await goodPage(page)
+  await page.keyboard.press('Tab')
+  await expect(time).toBeFocused()
+  await time.fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 16))
+  await expect(page.getByText('Then', { exact: true })).toBeVisible()
+})
