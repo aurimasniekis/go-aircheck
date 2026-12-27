@@ -82,7 +82,7 @@ function Rotation({ filter }: { filter: StatsFilter }) {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <MetricCard label="Plays of a track" value={r.plays_per_track.toFixed(1)} hint="on average" />
               <MetricCard label="Until it returns" value={r.median_repeat_minutes ? minutesText(r.median_repeat_minutes) : '–'} hint="for half of the repeats" />
-              <MetricCard label="Repeats" value={`${(r.repeat_share * 100).toFixed(0)}%`} hint="of all plays" />
+              <MetricCard label="Repeats" value={`${r.repeat_share.toFixed(0)}%`} hint="of all plays" />
               <MetricCard label="Only once" value={formatCount(r.once_only)} hint={`of ${formatCount(r.tracks)} tracks`} />
             </div>
             <div className="grid gap-4 lg:grid-cols-3">

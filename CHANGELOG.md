@@ -12,6 +12,7 @@ follow [Semantic Versioning](https://semver.org).
   on iOS, and Just played shows today's songs with the time only.
 - Browsers and phones that do not read an SVG icon now show one: added
   `favicon.ico`, an icon for the iOS home screen and a web app manifest.
+- Statistics, Rotation: "Repeats" showed 100 times the real percentage.
 
 ## 0.1.0 - 2026-12-26
 
