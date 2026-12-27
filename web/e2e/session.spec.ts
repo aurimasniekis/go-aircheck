@@ -15,6 +15,13 @@ function totp(key: string) {
 }
 
 const ended = (page: Page) => page.getByRole('dialog', { name: 'Your session has ended' })
+/** Marks the tab when the dialog appears, also if it is gone before anyone looks. */
+const watchForEnd = () => {
+  new MutationObserver(() => {
+    if ([...document.querySelectorAll('[role="dialog"]')].some((d) => d.textContent?.includes('Your session has ended'))) sessionStorage.setItem('session-ended', 'yes')
+  }).observe(document, { childList: true, subtree: true })
+}
+const sawEnd = (page: Page) => page.evaluate(() => sessionStorage.getItem('session-ended'))
 const streams = (page: Page) => {
   const seen = { count: 0 }
   page.on('response', (r) => new URL(r.url()).pathname === '/api/v1/changes' && r.ok() && seen.count++)
@@ -24,6 +31,7 @@ const streams = (page: Page) => {
 // A new password, confirming again and turning two-factor sign-in on each
 // replace the session, and the server closes the live updates of the old one.
 test('another tab goes on when the session is replaced', async ({ page }) => {
+  await page.context().addInitScript(watchForEnd)
   await signIn(page)
   const other = await page.context().newPage()
   const errors: string[] = []
@@ -39,10 +47,19 @@ test('another tab goes on when the session is replaced', async ({ page }) => {
     await expect.poll(() => live.count, { timeout: 20_000 }).toBeGreaterThan(before)
     const made = await page.context().request.post('/api/v1/users', { headers: await csrf(page), data: { username, password: 'another-password', roles: ['viewer'] } })
     expect(made.status(), await made.text()).toBe(201)
-    await expect(other.getByRole('row', { name: new RegExp(username) })).toBeVisible()
-    await expect(ended(other)).toHaveCount(0)
-    await expect(ended(page)).toHaveCount(0)
+    // The rows are behind an open dialog, hidden from the accessibility tree.
+    await expect(other.getByRole('row', { name: new RegExp(username), includeHidden: true })).toBeVisible()
+    for (const tab of [other, page]) {
+      await expect(ended(tab)).toHaveCount(0)
+      expect(await sawEnd(tab), 'the session was said to have ended').toBeNull()
+    }
   }
+  const dialog = other.getByRole('dialog', { name: /user/i })
+  const openNewUser = () => other.getByRole('button', { name: 'New user' }).click()
+
+  // A half-filled form stays as it is.
+  await openNewUser()
+  await dialog.getByLabel('Username').fill('half-filled')
 
   let before = live.count
   await page.goto('/settings/security')
@@ -53,6 +70,9 @@ test('another tab goes on when the session is replaced', async ({ page }) => {
   await page.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByRole('textbox', { name: 'New password', exact: true })).toHaveValue('')
   await recovers('after-password', before)
+  await expect(dialog.getByLabel('Username')).toHaveValue('half-filled')
+  await other.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 
   before = live.count
   const again = await page.context().request.post('/api/v1/auth/reauth', { headers: await csrf(page), data: { password } })
@@ -69,12 +89,12 @@ test('another tab goes on when the session is replaced', async ({ page }) => {
   await recovers('after-two-factor', before)
 
   // And it may still change something, though its CSRF token is an old one.
-  await other.getByRole('button', { name: 'New user' }).click()
-  const dialog = other.getByRole('dialog')
+  await openNewUser()
   await dialog.getByLabel('Username').fill('from-the-other-tab')
   await dialog.getByLabel('Password', { exact: true }).fill('another-password')
   await dialog.getByRole('radio', { name: /Viewer/ }).click()
   await dialog.getByRole('button', { name: /^(Create|Add)/ }).click()
   await expect(other.getByRole('row', { name: /from-the-other-tab/ })).toBeVisible()
+  expect(await sawEnd(other)).toBeNull()
   expect(errors).toEqual([])
 })
