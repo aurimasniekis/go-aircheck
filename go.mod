@@ -4,9 +4,9 @@ go 1.27.5
 
 require (
 	github.com/aurimasniekis/go-pulse v0.2.2
-	github.com/aurimasniekis/go-x/apperr v0.3.0
+	github.com/aurimasniekis/go-x/apperr v0.4.0
 	github.com/aurimasniekis/go-x/audit v0.3.0
-	github.com/aurimasniekis/go-x/auditchain v0.3.0
+	github.com/aurimasniekis/go-x/auditchain v0.6.0
 	github.com/aurimasniekis/go-x/auth/oidc v0.2.0
 	github.com/aurimasniekis/go-x/auth/password v0.1.1
 	github.com/aurimasniekis/go-x/auth/rbac v0.1.0
@@ -33,7 +33,7 @@ require (
 	github.com/aurimasniekis/go-x/pubsub v0.1.0
 	github.com/aurimasniekis/go-x/ratelimit v0.3.0
 	github.com/aurimasniekis/go-x/spa v0.2.1
-	github.com/aurimasniekis/go-x/sqlitedb v0.3.0
+	github.com/aurimasniekis/go-x/sqlitedb v0.3.1
 	github.com/aurimasniekis/go-x/sqlkeystore v0.2.0
 	github.com/aurimasniekis/go-x/sqlmigrate v0.3.0
 	github.com/aurimasniekis/go-x/sse v0.1.0

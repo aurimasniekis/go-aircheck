@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- The storage page estimates the size of the audit log from the length of each
+  stored column. The total and the cleanup preview use the same measure. The count
+  of events is exact.
+
 ## 0.1.1 - 2026-12-27
 
 ### Changed
