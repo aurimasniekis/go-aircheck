@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- Saving works behind a proxy that compresses answers, such as Cloudflare. It
+  failed with "the resource changed" for channels, providers, watchlists, users,
+  settings, webhooks and media corrections.
+
 ## 0.1.0 - 2026-12-26
 
 The first release.
