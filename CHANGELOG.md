@@ -47,6 +47,8 @@ follow [Semantic Versioning](https://semver.org).
   access ends, or the permission goes, it removes no more and answers 401 or
   403. What it removed stays removed: the answer says how many entries that
   was, and the audit log has the cleanup as `denied` with the count and size.
+- An API token sets a token limit only while it has none of its own at the moment
+  of storing. Otherwise the answer is 403.
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
 
