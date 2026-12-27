@@ -61,8 +61,8 @@ type demoChannel struct{ id, name, lean string }
 //nolint:gochecknoglobals // read-only table
 var stations = []demoChannel{
 	{"d1", "Kanalas Vienas", "news"}, {"d2", "Kanalas Du", "series"}, {"d3", "Kino Vakaras", "movie"}, {"d4", "Sporto Arena", "sports"},
-	{"d5", "Gamta TV", "documentary"}, {"d6", "Vaikų Pasaulis", "children"}, {"d7", "Miesto TV", "news"}, {"d8", "Serialų Kanalas", "series"},
-	{"d9", "Kino Plius", "movie"}, {"d10", "Muzikos TV", "music"}, {"d11", "Žinios 24", "news"}, {"d12", "Laisvalaikis", "entertainment"}, {"d13", "Žemaitijos televizija", "regional"},
+	{"d5", "Gamta TV", "documentary"}, {"d6", "Vaikų Pasaulis", "children"}, {"d7", "Miesto TV", "regional"}, {"d8", "Serialų Kanalas", "series"},
+	{"d9", "Kino Plius", "movie"}, {"d10", "Muzikos TV", "music"}, {"d11", "Žinios 24", "news"}, {"d12", "Laisvalaikis", "entertainment"},
 }
 
 type slot struct {
@@ -103,7 +103,7 @@ func day(c demoChannel, date string, loc *time.Location, moved bool) []map[strin
 		switch f := films[x%8]; {
 		case c.lean == "regional": // the longest titles a phone has to hold, all day
 			minutes = 35
-			entry["title"] = "Savaitės apžvalga su pokalbiais studijoje ir reportažais iš visų Žemaitijos miestelių"
+			entry["title"] = "Savaitės apžvalga su pokalbiais studijoje ir reportažais iš visų apylinkių miestelių"
 		case c.lean == "movie", evening && c.lean != "news" && c.lean != "children" && c.lean != "sports" && x%3 == 0:
 			minutes = f.minutes + int(x/16%3)*5
 			entry["title"] = f.title
