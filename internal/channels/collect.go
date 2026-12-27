@@ -86,7 +86,9 @@ func (s *Service) Succeeded(ctx context.Context, tx *sqlitedb.Tx, c Channel, at,
 	switch {
 	case c.State.Failures >= failingAfter && c.Publish:
 		return s.st.Announce(ctx, tx, change)
-	case c.State.Failures > 0 || gapped:
+	// The first success ends the "waiting" that browsers show. Notify keeps
+	// no verb, so "recovered" is not seen for it.
+	case c.State.Failures > 0 || gapped || last.IsZero():
 		return s.st.Notify(ctx, tx, change)
 	}
 	return nil

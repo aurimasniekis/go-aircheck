@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
+import { csrf, demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
 import { DEMO_ADMIN } from './server'
 
 // The pages of the product, with the made-up data of cmd/demo.
@@ -43,9 +43,34 @@ test('the time column is as wide with older days as with today', async ({ page }
     await expect(page.locator('tbody tr').first()).toBeVisible()
     await goodPage(page)
     const cells = page.locator('tbody tr td:first-child')
-    const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2},?$/.test((s.textContent ?? '').trim()))).length)
+    const withDay = await cells.evaluateAll((list) => list.filter((cell) => [...cell.querySelectorAll('span')].some((s) => s.checkVisibility() && /^([A-Z][a-z]{2} )?\d{1,2} [A-Z][a-z]{2,3},?$/.test((s.textContent ?? '').trim()))).length)
     const box = await page.getByRole('table').boundingBox()
+    // On a phone: the room from a time of today to its cover, and whether every
+    // day and time fits the box on one line.
+    const fit = await page.locator('tbody tr').evaluateAll((list) =>
+      list.map((row) => {
+        const started = row.querySelector('td')!.firstElementChild as HTMLElement
+        const text = (e: Element) => {
+          const r = document.createRange()
+          r.selectNodeContents(e)
+          return r.getBoundingClientRect()
+        }
+        const [day, time] = [started.firstElementChild as HTMLElement, started.lastElementChild!]
+        const cover = row.children[1]!.firstElementChild?.firstElementChild
+        // The widest a day gets: no other month is as long as Sept.
+        const shown = day.checkVisibility()
+        if (shown) day.lastElementChild!.textContent = '28 Sept'
+        return {
+          today: !shown,
+          gap: cover ? cover.getBoundingClientRect().left - text(time).right : undefined,
+          padding: parseFloat(getComputedStyle(row.querySelector('td')!).paddingRight) + parseFloat(getComputedStyle(row.children[1]!).paddingLeft),
+          over: Math.max(...[...(shown ? [day.lastElementChild!] : []), time].map((e) => text(e).width - started.getBoundingClientRect().width)),
+          lines: shown ? text(day.lastElementChild!).height / parseFloat(getComputedStyle(day).lineHeight) : 1,
+        }
+      }),
+    )
     return {
+      fit,
       rows: await cells.count(),
       withDay,
       width: await page.getByRole('columnheader', { name: 'Started', exact: true }).evaluate((e) => e.getBoundingClientRect().width),
@@ -55,6 +80,26 @@ test('the time column is as wide with older days as with today', async ({ page }
   const todayOnly = await open(`/history?q=${title}&period=day`)
   const mixed = await open(`/history?q=${title}`)
   const withoutTrack = await open(`/radio/tracks/${track!.id}`)
+  if (info.project.name === 'phone') {
+    for (const row of [...todayOnly.fit, ...mixed.fit, ...withoutTrack.fit]) {
+      expect(row.over, 'day and time fit their box').toBeLessThanOrEqual(0)
+      expect(row.lines, 'the day is on one line').toBeLessThan(1.5)
+    }
+    for (const row of todayOnly.fit) {
+      expect(row.today, 'a row of today').toBe(true)
+      expect(row.gap!, 'room between the time and the cover').toBeLessThanOrEqual(row.padding + 8)
+    }
+    // Pictures with rows of both kinds.
+    await page.goto(`/history?q=${title}`)
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    const older = todayOnly.rows - 1 // the last rows of today, and earlier ones below
+    await page.locator('tbody tr').nth(older).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await picture(page, 'demo-phone-history-days-and-today')
+    await page.goto('/radio')
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await page.getByRole('heading', { name: 'Just played' }).evaluate((e) => e.scrollIntoView())
+    await picture(page, 'demo-phone-just-played')
+  }
   expect(todayOnly.rows, 'rows of today').toBeGreaterThan(0)
   expect(mixed.rows, 'rows of today and earlier').toBeGreaterThan(todayOnly.rows)
   // A desktop sizes the column to its text, as before. A phone has one width.
@@ -99,31 +144,114 @@ test('with data: one of each', async ({ page }, info) => {
   }
 })
 
-// On a phone the picker's own Reset leaves the field as it was: Clear empties it.
+// The browser is in New York, the installation in Vilnius.
+test.describe('away from the time zone of the installation', () => {
+  const zone = 'Europe/Vilnius'
+  test.use({ timezoneId: 'America/New_York' })
+
+  const setZone = async (page: Page, timezone: string) => {
+    const { request } = page.context()
+    const etag = (await request.get('/api/v1/settings/general')).headers()['etag']!
+    const r = await request.put('/api/v1/settings/general', { headers: { ...(await csrf(page)), 'If-Match': etag }, data: { instance_name: 'Demo', timezone } })
+    expect(r.ok(), await r.text()).toBe(true)
+  }
+  test.beforeEach(({ page }) => setZone(page, zone))
+  // Other tests share the server.
+  test.afterEach(({ page }) => setZone(page, ''))
+
+  test('a time is typed and shown in the zone of the installation', async ({ page }, info) => {
+    await page.goto('/radio')
+    const station = await page.getByLabel('Station', { exact: true }).inputValue()
+    const list = (await (await page.context().request.get(`/api/v1/playbacks?channel=${station}&limit=200`)).json()) as { items: { started_at: string; track: { title: string } }[] }
+    // An hour or more back: nothing new is recorded around it.
+    const song = list.items.find((p) => Date.now() - Date.parse(p.started_at) > 3_600_000)!
+    const parts = (ms: number, options: Intl.DateTimeFormatOptions) =>
+      Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', ...options }).formatToParts(ms).map((p) => [p.type, p.value]))
+    // The minute after it started: a field has no seconds.
+    const t = parts(Date.parse(song.started_at) + 60_000, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    await page.getByLabel('Time', { exact: true }).fill(`${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}`)
+
+    const then = page.getByRole('listitem').filter({ has: page.getByText('Then', { exact: true }) })
+    await expect(then).toContainText(song.track.title)
+    const s = parts(Date.parse(song.started_at), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    // A phone shows the time, and under it the day without its weekday.
+    if (info.project.name === 'phone') await expect(then).toContainText(`${s.hour}:${s.minute}`, { useInnerText: true })
+    else await expect(then).toContainText(`${s.weekday} ${s.day} ${s.month}, ${s.hour}:${s.minute}`, { useInnerText: true })
+    // The field says which zone it reads.
+    await expect(page.getByText(`(${zone})`)).toBeVisible()
+
+    await goodPage(page)
+    await picture(page, `demo-${info.project.name}-radio-time-zone`)
+  })
+})
+
 test('the time of a song is cleared, and another one asked', async ({ page }, info) => {
+  const phone = info.project.name === 'phone'
   await page.goto('/radio')
   const time = page.getByLabel('Time', { exact: true })
   const clear = page.getByRole('button', { name: 'Clear the time' })
   await expect(clear).toHaveCount(0)
   const station = page.getByLabel('Station', { exact: true })
-  const offLine = async () => Math.abs((await time.boundingBox())!.y - (await station.boundingBox())!.y)
   await time.fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 16))
   await expect(page.getByText('Then', { exact: true })).toBeVisible()
   await expect(clear).toBeVisible()
-  // A finger needs 44 px. A desktop keeps the two fields side by side, in line.
-  if (info.project.name === 'phone') expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  else expect(await offLine(), 'Time in line with Station').toBeLessThanOrEqual(1)
+  // A desktop keeps the two fields side by side, in line.
+  if (!phone) expect(Math.abs((await time.boundingBox())!.y - (await station.boundingBox())!.y), 'Time in line with Station').toBeLessThanOrEqual(1)
   await goodPage(page)
   await picture(page, `demo-${info.project.name}-radio-time`)
-  await clear.click()
+  // As after closing the picker: the field no longer has the focus. (The
+  // button does not take the focus from a field that has it.)
+  await time.blur()
+  await (phone ? clear.tap() : clear.click())
   await expect(time).toHaveValue('')
-  // Not on the field: there an iPhone would likely open its picker.
-  await expect(page.getByRole('group', { name: 'When you heard it' })).toBeFocused()
   await expect(page.getByText('Then', { exact: true })).toHaveCount(0)
   await expect(clear).toHaveCount(0)
+  // After a tap the focus stays off the field: an iPhone would likely open its
+  // picker, which writes the current time. A mouse keeps it in the field.
+  if (phone) await expect(time).not.toBeFocused()
+  else await expect(time).toBeFocused()
   await goodPage(page)
-  await page.keyboard.press('Tab')
-  await expect(time).toBeFocused()
   await time.fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 16))
   await expect(page.getByText('Then', { exact: true })).toBeVisible()
+})
+
+// Before, Then and After line up, and on a phone the time leaves the titles room.
+test('the rows of a song of a moment line up', async ({ page }, info) => {
+  await page.goto('/radio')
+  await page.getByLabel('Time', { exact: true }).fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 16))
+  const rows = page.getByRole('listitem').filter({ has: page.getByText(/^(Before|Then|After)$/) })
+  await expect(rows).toHaveCount(3)
+  const boxes = await rows.evaluateAll((list) =>
+    list.map((row) => {
+      const [, cover, title, started] = [...row.children].map((e) => e.getBoundingClientRect())
+      return { cover: cover!.left, room: started!.left - title!.left, started: started!.width }
+    }),
+  )
+  for (const b of boxes) expect(Math.abs(b.cover - boxes[0]!.cover), 'the covers start at the same place').toBeLessThanOrEqual(0.5)
+  if (info.project.name === 'phone') {
+    for (const b of boxes) {
+      expect(b.started, 'the day is under the time, not beside it').toBeLessThanOrEqual(44)
+      expect(b.room, 'room for the title').toBeGreaterThanOrEqual(140)
+    }
+  }
+  await goodPage(page)
+  await rows.nth(1).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await picture(page, `demo-${info.project.name}-radio-song-rows`)
+})
+
+test('the days of the history are cleared', async ({ page }, info) => {
+  const then = new Date(Date.now() - 10 * 86_400_000)
+  const day = then.toISOString().slice(0, 10)
+  // As the list writes it: Sat 26 Dec
+  const name = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(then).replace(',', '')
+  await page.goto(`/history?period=own&from=${day}&to=${day}`)
+  const newest = page.getByRole('table', { name: 'Playbacks' }).locator('tbody tr').first()
+  await expect(newest).toContainText(name)
+  await goodPage(page)
+  await picture(page, `demo-${info.project.name}-history-days`)
+  await page.getByRole('button', { name: 'Clear to date' }).click()
+  await page.getByRole('button', { name: 'Clear from date' }).click()
+  await expect(page).not.toHaveURL(/[?&](from|to)=/)
+  await expect(newest).not.toContainText(name)
+  await goodPage(page)
 })

@@ -38,7 +38,7 @@ export function PeriodPicker({ value, onChange, fallback = 'week', without = [] 
       <div className="no-scrollbar max-w-full overflow-x-auto">
         <Segmented label="Period" value={period} onValueChange={(p) => onChange({ period: p === fallback ? undefined : p, from: undefined, to: undefined })} options={periods.filter((p) => !without.includes(p.value))} />
       </div>
-      {period === 'own' && <DateRangeInput aria-label="Dates" value={{ from: value.from, to: value.to }} onValueChange={(r) => onChange({ period: 'own', from: r.from, to: r.to })} />}
+      {period === 'own' && <DateRangeInput aria-label="Dates" value={{ from: value.from, to: value.to }} clearable onValueChange={(r) => onChange({ period: 'own', from: r.from, to: r.to })} />}
     </div>
   )
 }

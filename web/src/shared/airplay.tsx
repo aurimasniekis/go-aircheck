@@ -17,7 +17,7 @@ export const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
 // A day's label belongs under its bar. Without this the axis has labels at round
-// times of the browser's zone, and names a day twice.
+// times, and names a day twice.
 const underBars: NonNullable<TimeChartProps['options']> = (o) => ({
   ...o,
   axes: o.axes?.map((axis, i) => (i ? axis : { ...axis, splits: (u) => thinned([...(u.data[0] ?? [])], u.width / 72) })),
