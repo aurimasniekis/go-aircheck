@@ -55,7 +55,7 @@ function AiringPage() {
                       </NavLink>
                       <span className="text-meta text-muted">{[a.media.original_title !== a.media.title && a.media.original_title, a.media.year].filter(Boolean).join(' · ')}</span>
                       {/* One line with the rating: the number comes later, and nothing below moves. */}
-                      <span className="flex items-center gap-3 empty:hidden">
+                      <span className="flex min-h-6 items-center gap-3 empty:hidden">
                         <RatingMark rating={a.media.rating} />
                         <MatchedImdbLink media={a.media.id} />
                       </span>

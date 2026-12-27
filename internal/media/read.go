@@ -395,7 +395,7 @@ func (s *Service) Get(ctx context.Context, sc channels.Scope, id int64) (m Media
 	if m.Titles, err = all(rows, err, func(r *sql.Rows) (t string, err error) { return t, r.Scan(&t) }); err != nil {
 		return m, err
 	}
-	rows, err = q.QueryContext(ctx, `SELECT namespace, entity, external_id FROM external_ids WHERE owner_kind = 'media' AND owner_id = ? ORDER BY namespace`, id)
+	rows, err = q.QueryContext(ctx, `SELECT namespace, entity, external_id FROM external_ids WHERE owner_kind = 'media' AND owner_id = ? ORDER BY namespace, entity, external_id`, id)
 	if m.ExternalIDs, err = all(rows, err, func(r *sql.Rows) (x ExternalID, err error) { return x, r.Scan(&x.Namespace, &x.Entity, &x.Value) }); err != nil {
 		return m, err
 	}

@@ -154,6 +154,7 @@ test('with data: a link to IMDb, where the number is known', async ({ page }, in
     await expect(link).toHaveAttribute('href', `https://www.imdb.com/title/${number}`)
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noreferrer')
+    expect((await link.boundingBox())!.height, 'tall enough to touch').toBeGreaterThanOrEqual(24)
   }
   const themes = async (name: string) => {
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -180,8 +181,16 @@ test('with data: a link to IMDb, where the number is known', async ({ page }, in
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       if (known) {
         await goes(number!)
+        await expect(link).toHaveAccessibleName(/^.+ on IMDb \(opens in a new tab\)$/)
         // Near the top: a phone shows it without scrolling.
         await expect(link).toBeInViewport({ ratio: 1 })
+        if (info.project.name === 'phone') {
+          const top = (await link.boundingBox())!.y
+          for (const name of ['Fetch again', 'Correct']) {
+            const button = (await page.getByRole('button', { name, exact: true }).boundingBox())!
+            expect(top - (button.y + button.height), `room under "${name}"`).toBeGreaterThanOrEqual(12)
+          }
+        }
       } else await expect(link).toHaveCount(0)
       await themes(`title-${name}`)
 
@@ -197,8 +206,7 @@ test('with data: a link to IMDb, where the number is known', async ({ page }, in
 })
 
 // The number is asked for apart from the programme.
-test('with data: the programme page does not wait or move for the IMDb number', async ({ page }) => {
-  const day = new Date(Date.now() + 3_600_000).toISOString()
+test('with data: the programme page does not wait or move for the IMDb number', async ({ page }) => {  const day = new Date(Date.now() + 3_600_000).toISOString()
   const list = (await (await page.context().request.get(`/api/v1/airings?category=movie&limit=100&from=${encodeURIComponent(day)}`)).json()) as { items: { id: number; media?: { id: number } }[] }
   let found: { airing: number; media: number } | undefined
   for (const a of list.items) {
@@ -226,6 +234,27 @@ test('with data: the programme page does not wait or move for the IMDb number', 
   release()
   await expect(link).toBeVisible()
   expect((await below.boundingBox())!.y, 'nothing moved').toBe(before)
+
+  // Without a rating the number is all its line has. The poster is taller, so still nothing moves.
+  await page.unroute(address)
+  await page.route(`**/api/v1/airings/${found!.airing}`, async (route) => {
+    const response = await route.fetch()
+    const json = (await response.json()) as { media: { rating?: unknown } }
+    delete json.media.rating
+    await route.fulfill({ response, json })
+  })
+  const held2 = new Promise<void>((resolve) => (release = resolve))
+  await page.route(address, async (route) => {
+    await held2
+    await route.continue()
+  })
+  await page.reload()
+  await expect(below).toBeVisible()
+  await expect(link).toHaveCount(0)
+  const unrated = (await below.boundingBox())!.y
+  release()
+  await expect(link).toBeVisible()
+  expect((await below.boundingBox())!.y, 'nothing moved without a rating').toBe(unrated)
 
   await page.unroute(address)
   await page.route(address, (route) => route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{"title":"Not Found","status":404}' }))

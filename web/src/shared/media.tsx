@@ -51,12 +51,21 @@ export const pages: Record<string, (m: Pick<Media, 'kind'>, id: string) => strin
   tvdb: (m, id) => `https://thetvdb.com/dereferrer/${m.kind === 'series' ? 'series' : 'movie'}/${id}`,
 }
 
+// Numbers come from providers. Anything else would make a link to somewhere else.
+const imdbNumber = /^tt[0-9]+$/
+
 /** ImdbLink goes to the title on IMDb. Without its number there is none. */
-export function ImdbLink({ media }: { media?: Pick<Media, 'kind' | 'external_ids'> }) {
-  const number = media?.external_ids?.find((x) => x.namespace === 'imdb')
+export function ImdbLink({ media }: { media?: Pick<Media, 'kind' | 'title' | 'external_ids'> }) {
+  const number = media?.external_ids?.find((x) => x.namespace === 'imdb' && imdbNumber.test(x.value))
   if (!media || !number) return null
   return (
-    <a href={pages.imdb!(media, number.value)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-meta text-accent-fg underline">
+    <a
+      href={pages.imdb!(media, number.value)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${media.title} on IMDb (opens in a new tab)`}
+      className="inline-flex min-h-6 shrink-0 items-center gap-1 text-meta text-accent-fg underline"
+    >
       {sourceName('imdb')}
       <ExternalLink aria-hidden="true" className="size-3" />
     </a>

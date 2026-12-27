@@ -45,7 +45,8 @@ function MediaPage() {
                 back={{ to: '/discover', label: 'Discover' }}
                 description={m.tagline}
                 eyebrow={
-                  <span className="flex flex-wrap items-center gap-2">
+                  // On a phone the buttons are right above: the link keeps clear of them.
+                  <span className="flex flex-wrap items-center gap-2 max-md:has-[a]:pt-2">
                     {[kindName(m.kind), m.year, m.runtime_minutes && minutesText(m.runtime_minutes), m.original_title !== m.title && m.original_title].filter(Boolean).join(' · ')}
                     <RatingMark rating={m.rating} />
                     <ImdbLink media={m} />
