@@ -1,4 +1,4 @@
-// Package channels keeps the radio stations and television channels Aircheck
+// Package channels keeps the radio stations and television channels AirCheck
 // knows. Discovering a channel only lists it; nothing is collected for it
 // until someone turns it on, and turning it off keeps its history.
 package channels

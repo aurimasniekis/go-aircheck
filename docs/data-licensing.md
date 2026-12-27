@@ -1,10 +1,10 @@
 # Data and licences
 
-Aircheck itself is under the Apache License 2.0. The data it collects is not: it
+AirCheck itself is under the Apache License 2.0. The data it collects is not: it
 belongs to the services and broadcasters it comes from. This page is a summary,
 not legal advice; the terms of the services count.
 
-| Source | Terms in short | What Aircheck does |
+| Source | Terms in short | What AirCheck does |
 | ------ | -------------- | ------------------ |
 | Power Hit Radio | No public API. The address is the one the station's website uses | One request a minute, an honest client name, no audio |
 | [TV24](https://tv.ee/) | Name <https://tv.ee/> where its data is shown. Limits by the hour | Names it in the interface and to assistants. Stays below the limits |
@@ -15,13 +15,13 @@ not legal advice; the terms of the services count.
 
 ## For you
 
-- Aircheck is meant for your own use. Publishing the guide, the history or the
+- AirCheck is meant for your own use. Publishing the guide, the history or the
   pictures to others can need a permission.
 - Exports have the same terms as their source. Name it.
 - Details of films that are no longer scheduled are not refreshed by themselves.
   Where a service limits how long its data may be kept, use **Fetch again** or
   remove its provider's data.
-- No key of a service is part of Aircheck or its images. You use your own.
+- No key of a service is part of AirCheck or its images. You use your own.
 
 Seerr and other programs were studied to see how they use these services. No code
 and no key was copied.

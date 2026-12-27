@@ -165,7 +165,7 @@ function MediaPage() {
               </Page.Section>
             )}
             <Page.Section title="Was on">
-              <Times query={past} none="It was not on while Aircheck was collecting." />
+              <Times query={past} none="It was not on while AirCheck was collecting." />
             </Page.Section>
             <Credits of="movies" />
             {editing && <CorrectDialog media={m} etag={etag} onClose={() => setEditing(false)} />}

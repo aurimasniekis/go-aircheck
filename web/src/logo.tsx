@@ -1,4 +1,4 @@
-/** The mark of Aircheck: a check whose tip transmits. Also change public/favicon.svg and docs/public/logo.svg. */
+/** The mark of AirCheck: a check whose tip transmits. Also change public/favicon.svg and docs/public/logo.svg. */
 export const Logo = () => (
   <svg viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
     <rect width="24" height="24" rx="6" fill="var(--accent-primary-solid)" />

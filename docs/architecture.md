@@ -10,7 +10,7 @@ browser ── HTTPS ──▶ one Go process ──▶ one SQLite file (WAL)
                                      radio, schedules, metadata, reminders
 ```
 
-What Aircheck does with broadcasts:
+What AirCheck does with broadcasts:
 
 ```text
 station, TV24 ──▶ collectors ──▶ history ──▶ guide, statistics, exports

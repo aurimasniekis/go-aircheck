@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- The name is written AirCheck in the interface, the documentation and the README.
+  Commands, paths, event names and AIRCHECK_ variables keep the lower-case name.
+
 ## 0.1.0 - 2026-12-26
 
 The first release.

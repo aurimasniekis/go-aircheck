@@ -2,7 +2,7 @@
   <img src="docs/public/logo.svg" alt="" width="72" height="72">
 </p>
 
-<h1 align="center">Aircheck</h1>
+<h1 align="center">AirCheck</h1>
 
 <p align="center">
   <strong>Remembers what was on.</strong><br>
@@ -32,7 +32,7 @@
 </p>
 
 What was that song yesterday at half past six? Which well-rated films are on tonight? Did they move my series?
-Aircheck collects it, keeps it, and answers.
+AirCheck collects it, keeps it, and answers.
 
 ## Features
 
@@ -105,7 +105,7 @@ pnpm 11.
 | [TMDB](docs/tmdb.md), [TheTVDB](docs/tvdb.md) | Films, series, people, ratings and pictures | your own |
 | [MusicBrainz](docs/musicbrainz.md), [Cover Art Archive](docs/cover-art-archive.md) | Artists, recordings and covers | none |
 
-The data belongs to its sources, and running Aircheck makes you responsible for their terms:
+The data belongs to its sources, and running AirCheck makes you responsible for their terms:
 [data and licences](docs/data-licensing.md). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 What it does not do is in [known limits](docs/known-limits.md).
@@ -116,7 +116,7 @@ The [documentation site](https://aurimasniekis.github.io/go-aircheck/) is made f
 
 | | |
 | --- | --- |
-| [What is Aircheck?](docs/introduction.md) · [Quick start](docs/getting-started.md) | begin |
+| [What is AirCheck?](docs/introduction.md) · [Quick start](docs/getting-started.md) | begin |
 | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Backup](docs/backup-restore.md) · [Troubleshooting](docs/troubleshooting.md) | run it |
 | [Guide](docs/television-guide.md) · [Radio](docs/radio-tracking.md) · [Matching](docs/metadata-matching.md) · [Watchlists](docs/watchlists.md) | use it |
 | [API and webhooks](docs/integrations.md) · [MCP](docs/mcp.md) · [Events](docs/event-schemas.md) · [Terraform](docs/terralink.md) | connect it |

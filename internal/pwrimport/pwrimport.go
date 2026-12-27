@@ -1,5 +1,5 @@
 // Package pwrimport brings the history of the Power Hit Radio tracker
-// (go-pwr-tracker) into Aircheck. The source is only read. Running it again
+// (go-pwr-tracker) into AirCheck. The source is only read. Running it again
 // adds what is new; nothing is published and no watchlist hears of it.
 package pwrimport
 
@@ -53,7 +53,7 @@ type Options struct {
 type Count struct {
 	Source  int `json:"source"`
 	Added   int `json:"added"`
-	Merged  int `json:"merged"` // Aircheck had it already, from its own collection
+	Merged  int `json:"merged"` // AirCheck had it already, from its own collection
 	Known   int `json:"known"`  // imported before
 	Updated int `json:"updated"`
 }
@@ -76,13 +76,13 @@ type Report struct {
 	FirstPlayback    time.Time `json:"first_playback"`
 	LastPlayback     time.Time `json:"last_playback"`
 	RawPayloads      int       `json:"raw_payloads_left_out"`
-	ChangedKeys      int       `json:"changed_keys"` // names whose key Aircheck computes differently
+	ChangedKeys      int       `json:"changed_keys"` // names whose key AirCheck computes differently
 	Checked          int       `json:"checked"`      // playbacks compared field by field after the import
 	Mismatches       int       `json:"mismatches"`
 	MismatchExamples []string  `json:"mismatch_examples"`
 }
 
-// OK reports whether everything of the source is in Aircheck as it was.
+// OK reports whether everything of the source is in AirCheck as it was.
 func (r Report) OK() bool {
 	return r.Mismatches == 0 && r.Checked == r.Playbacks.Source && r.Observations.Source == r.Observations.Added+r.Observations.Known
 }
@@ -500,7 +500,7 @@ func (im *importer) playback(ctx context.Context, tx *sqlitedb.Tx, p play) error
 		return nil
 	}
 	if p.uid.Valid {
-		// Aircheck ran beside the tracker and saw the same playing.
+		// AirCheck ran beside the tracker and saw the same playing.
 		err := tx.QueryRowContext(ctx, `UPDATE playbacks SET first_observed_at = min(first_observed_at, ?), last_observed_at = max(last_observed_at, ?),
 			observation_count = observation_count + ? WHERE channel_id = ? AND upstream_uid = ? RETURNING id`, first, last, p.count, im.channel.ID, p.uid.String).Scan(&id)
 		if err == nil {
@@ -707,14 +707,14 @@ func (r Report) Print(w io.Writer) {
 	}
 	line("Shows %d, pauses in collection %d, names with another key %d", r.Programs, r.Gaps, r.ChangedKeys)
 	if r.RawPayloads > 0 {
-		line("Left out: %d raw answers. Aircheck does not keep them.", r.RawPayloads)
+		line("Left out: %d raw answers. AirCheck does not keep them.", r.RawPayloads)
 	}
 	line("Checked    %d of %d playbacks, %d differ", r.Checked, r.Playbacks.Source, r.Mismatches)
 	if len(r.MismatchExamples) > 0 {
 		line("  %s", strings.Join(r.MismatchExamples, "\n  "))
 	}
 	if r.OK() {
-		line("Everything in the source is in Aircheck. (%s)", r.Duration)
+		line("Everything in the source is in AirCheck. (%s)", r.Duration)
 	} else {
 		line("NOT COMPLETE: look at the lines above. (%s)", r.Duration)
 	}

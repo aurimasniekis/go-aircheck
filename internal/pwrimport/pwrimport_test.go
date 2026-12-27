@@ -180,7 +180,7 @@ func TestProductionCopy(t *testing.T) {
 }
 
 // sameStatistics asks the tracker's own questions of its database, and
-// compares the answers with Aircheck's.
+// compares the answers with AirCheck's.
 func sameStatistics(t *testing.T, s *apptest.Server, db *sql.DB, from, to string) {
 	t.Helper()
 	utc := func(v string) string {

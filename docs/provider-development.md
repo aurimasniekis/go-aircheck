@@ -1,7 +1,7 @@
 # Provider development
 
 A provider is a package below `internal/provider` and an entry in
-`internal/app/product.go`. The rest of Aircheck does not know its name.
+`internal/app/product.go`. The rest of AirCheck does not know its name.
 
 ## A radio station
 
@@ -41,7 +41,7 @@ Give every ID its namespace.
 
 - **Say only what the source says.** An empty field is right; a guess is not.
 - Use `provider.NewClient`. It limits the size of answers, refuses private
-  addresses and names Aircheck.
+  addresses and names AirCheck.
 - Return the errors of the package: `ErrUnauthorized`, `ErrRateLimited` with its
   wait, `ErrNotFound`, `ErrInvalid`. They decide the state people see and when it
   is tried again.

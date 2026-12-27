@@ -21,7 +21,7 @@ const (
 	// headers and backup files.
 	Name = "aircheck"
 	// Title is the name people see.
-	Title = "Aircheck"
+	Title = "AirCheck"
 	// Description is one sentence about the product, for the API document.
 	Description = "Tracks what radio stations play and what television channels schedule."
 	// EnvPrefix starts every environment variable of the server.

@@ -17,7 +17,7 @@ requested or downloaded from it.
 
 An external number belongs to a source and a kind. TMDB's film 603, TMDB's series
 603 and TheTVDB's series 603 are three things. When two sources share an ID, such
-as the one of IMDb, they are the same entry in Aircheck.
+as the one of IMDb, they are the same entry in AirCheck.
 
 To find one by number: `GET /api/v1/media?external_id=tmdb:603&kind=movie`.
 

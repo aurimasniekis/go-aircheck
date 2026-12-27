@@ -1,6 +1,6 @@
 # Metadata providers
 
-They know what a programme or a track is. None is needed: without one, Aircheck
+They know what a programme or a track is. None is needed: without one, AirCheck
 shows what the broadcaster wrote.
 
 | | [TMDB](tmdb.md) | [TheTVDB](tvdb.md) | [MusicBrainz](musicbrainz.md) | [Cover Art Archive](cover-art-archive.md) |

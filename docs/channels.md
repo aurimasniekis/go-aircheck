@@ -1,6 +1,6 @@
 # Channels
 
-A provider lists many channels. Aircheck collects only those you enable.
+A provider lists many channels. AirCheck collects only those you enable.
 
 <Shot name="channels" alt="The channels page: a list of channels with their kind, tags, state and the time of the last answer" caption="Channels: turned on, turned off, and how they are." />
 

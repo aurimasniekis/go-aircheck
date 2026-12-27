@@ -9,7 +9,7 @@ Type `tmdb`: films, series, people, posters and ratings, in many languages.
 4. **Test**.
 
 The API is free for non-commercial use. A commercial use needs an agreement with
-TMDB. Aircheck has no key of its own.
+TMDB. AirCheck has no key of its own.
 
 Ratings are TMDB's, of 10, with their number of votes. A film nobody voted for
 has no rating, rather than 0.

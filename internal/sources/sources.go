@@ -32,7 +32,7 @@ const (
 	Metadata  = "metadata"
 )
 
-// Type is a kind of provider Aircheck can use.
+// Type is a kind of provider AirCheck can use.
 type Type struct {
 	ID              string                `json:"id"`
 	Family          string                `json:"family" enum:"broadcast,metadata"`

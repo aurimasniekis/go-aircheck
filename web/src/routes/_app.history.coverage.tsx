@@ -14,7 +14,7 @@ import { addDays, dayClock, dayLabel, dayOf, useZone } from '@/shared/time'
 
 export const Route = createFileRoute('/_app/history/coverage')({ validateSearch: searchParams(periodParams), component: Coverage })
 
-const reasons: Record<Schemas['RadioGap']['reason'], string> = { provider_outage: 'The station did not answer', collector_down: 'Aircheck was not running', imported: 'Missing in the imported history' }
+const reasons: Record<Schemas['RadioGap']['reason'], string> = { provider_outage: 'The station did not answer', collector_down: 'AirCheck was not running', imported: 'Missing in the imported history' }
 
 function Coverage() {
   const search = Route.useSearch()

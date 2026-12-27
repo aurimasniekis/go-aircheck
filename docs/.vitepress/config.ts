@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 const repository = 'https://github.com/aurimasniekis/go-aircheck'
 
 export default defineConfig({
-  title: 'Aircheck',
+  title: 'AirCheck',
   description: 'Self-hosted: follows what radio stations play and what television channels schedule, with metadata, history, statistics and watchlists.',
   // Records of how it was built and of one installation's move, for the repository only.
   srcExclude: ['implementation-plan.md', 'production-*.md', 'migration-validation.md'],
@@ -28,7 +28,7 @@ export default defineConfig({
         text: 'Start',
         collapsed: false,
         items: [
-          { text: 'What is Aircheck?', link: '/introduction' },
+          { text: 'What is AirCheck?', link: '/introduction' },
           { text: 'Quick start', link: '/getting-started' },
           { text: 'Tour in pictures', link: '/tour' },
         ],

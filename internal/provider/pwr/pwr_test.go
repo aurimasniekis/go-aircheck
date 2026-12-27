@@ -80,7 +80,7 @@ func TestStartWhenClocksGoBack(t *testing.T) {
 func TestErrors(t *testing.T) {
 	status := http.StatusOK
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.Header.Get("User-Agent"); !strings.HasPrefix(ua, "Aircheck/") {
+		if ua := r.Header.Get("User-Agent"); !strings.HasPrefix(ua, "AirCheck/") {
 			t.Errorf("user agent %q", ua)
 		}
 		w.Header().Set("Retry-After", "120")

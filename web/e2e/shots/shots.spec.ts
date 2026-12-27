@@ -39,7 +39,7 @@ test('pictures', async ({ page, browser, server }, info) => {
   expect(now.items[0]?.current?.track.kind, 'the station has the news: try again in 4 minutes').toBe('music')
   const general = await get('/settings/general')
   const saved = await api.put('/api/v1/settings/general', {
-    data: { instance_name: 'Aircheck', timezone: 'Europe/Vilnius' },
+    data: { instance_name: 'AirCheck', timezone: 'Europe/Vilnius' },
     headers: { ...(await csrf(page)), 'If-Match': general.headers()['etag']! },
   })
   expect(saved.ok(), await saved.text()).toBeTruthy()
