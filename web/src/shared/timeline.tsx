@@ -26,7 +26,7 @@ const looks: Partial<Record<Airing['category'], string>> = {
  * and the hours in view are in the page, so hundreds of channels stay quick.
  * Both axes stay in place while it scrolls.
  */
-export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readonly Schemas['GuideRow'][]; from: number; to: number; zone: string; now: number; /** The time shown first. */ scrollTo: number }) {
+export function Timeline({ rows, from, to, zone, now, scrollTo, opened }: { rows: readonly Schemas['GuideRow'][]; from: number; to: number; zone: string; now: number; /** The time shown first. */ scrollTo: number; /** The day the reader asked for. "today" stays the same one over midnight. */ opened: string }) {
   const mobile = useIsMobile()
   const side = mobile ? 88 : 200
   const hourWidth = mobile ? 180 : 240
@@ -45,17 +45,28 @@ export function Timeline({ rows, from, to, zone, now, scrollTo }: { rows: readon
     setView((v) => (v.left === left && v.right === right ? v : { left, right }))
   }, [hourWidth])
 
+  // On opening, the grid goes to the time. It follows later ones only while it
+  // stands where it put itself, so a reader who has moved it is left there.
+  const placed = React.useRef({ opened: '', left: 0 })
   React.useLayoutEffect(() => {
-    if (box.current) box.current.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+    const e = box.current
+    const key = `${opened} ${hourWidth}`
+    // Compared with what was read back, which the browser may have rounded or cut off.
+    if (e && (placed.current.opened !== key || e.scrollLeft === placed.current.left)) {
+      e.scrollLeft = Math.max(0, ((scrollTo - from) / HOUR) * hourWidth - hourWidth / 2)
+      placed.current = { opened: key, left: e.scrollLeft }
+    }
     look()
-  }, [scrollTo, from, hourWidth, look])
+  }, [opened, scrollTo, from, hourWidth, look])
 
   const hours: number[] = []
   for (let t = Math.ceil(from / HOUR) * HOUR; t < to; t += HOUR / 2) if (x(t) >= view.left - hourWidth && x(t) <= view.right) hours.push(t)
   const line = now > from && now < to ? x(now) : undefined
 
   return (
-    <section ref={box} onScroll={look} aria-label="Programme guide" className="relative h-[calc(100dvh-15rem)] min-h-80 overflow-auto rounded-lg border border-subtle bg-surface">
+    // A day keeps its own position. Without a name per day the router takes the
+    // one of the day before along to the new address and puts it back.
+    <section ref={box} onScroll={look} data-scroll-restoration-id={`timeline-${from}`} aria-label="Programme guide" className="relative h-[calc(100dvh-15rem)] min-h-80 overflow-auto rounded-lg border border-subtle bg-surface">
       <div className="relative" style={{ width: side + width, height: AXIS + virtual.getTotalSize() }}>
         <div aria-hidden="true" className="sticky top-0 z-20 border-b border-subtle bg-surface" style={{ height: AXIS }}>
           <div className="sticky left-0 z-10 h-full border-r border-subtle bg-surface" style={{ width: side }} />

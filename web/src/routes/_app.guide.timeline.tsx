@@ -52,7 +52,7 @@ function GuideTimeline() {
         {(grid) =>
           grid.rows?.length ? (
             // The evening is what people look for on another day.
-            <Timeline rows={grid.rows} from={from.getTime()} to={to.getTime()} zone={zone} now={now} scrollTo={day === today ? Math.floor(now / 1_800_000) * 1_800_000 : startOf(day, zone, '19:00').getTime()} />
+            <Timeline rows={grid.rows} from={from.getTime()} to={to.getTime()} zone={zone} now={now} opened={search.day ?? 'today'} scrollTo={day === today ? Math.floor(now / 1_800_000) * 1_800_000 : startOf(day, zone, '19:00').getTime()} />
           ) : (
             <NoChannels filtered={channels.length > 0 || !!search.favorites} />
           )
