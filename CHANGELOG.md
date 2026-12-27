@@ -61,6 +61,9 @@ follow [Semantic Versioning](https://semver.org).
   of storing. Otherwise the answer is 403.
 - `Authorization: Bearer` without a token answers 401. With another scheme, such
   as a proxy's `Basic`, the browser session counts.
+- A download of playbacks or schedules reads the database in parts and writes
+  each part with the database free, so slow downloads leave other requests
+  answered.
 
 ### Fixed
 
