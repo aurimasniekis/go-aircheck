@@ -9,8 +9,8 @@ import * as React from 'react'
 import { AiringMarks, AiringRow, categoryName, ChannelMark, episodeText, OnAir, Rows, useNow } from '@/shared/broadcast'
 import { changeItems } from '@/shared/changes'
 import { MatchDialog } from '@/shared/match-dialog'
-import { MatchBadge, matchStates, Poster, RatingMark } from '@/shared/media'
-import { airingQuery } from '@/shared/queries'
+import { ImdbLink, MatchBadge, matchStates, Poster, RatingMark } from '@/shared/media'
+import { airingQuery, mediaQuery } from '@/shared/queries'
 import { clock, dayClock, lengthOf, minutesText, useZone } from '@/shared/time'
 import { Credits } from '@/shared/credits'
 
@@ -54,7 +54,11 @@ function AiringPage() {
                         {a.media.title}
                       </NavLink>
                       <span className="text-meta text-muted">{[a.media.original_title !== a.media.title && a.media.original_title, a.media.year].filter(Boolean).join(' · ')}</span>
-                      <RatingMark rating={a.media.rating} />
+                      {/* One line with the rating: the number comes later, and nothing below moves. */}
+                      <span className="flex min-h-6 items-center gap-3 empty:hidden">
+                        <RatingMark rating={a.media.rating} />
+                        <MatchedImdbLink media={a.media.id} />
+                      </span>
                     </span>
                   </Card>
                 )}
@@ -142,4 +146,10 @@ function AiringPage() {
       }}
     </QueryBoundary>
   )
+}
+
+/** The programme only names its title; the title's numbers are asked for apart. */
+function MatchedImdbLink({ media }: { media: number }) {
+  const q = useQuery(mediaQuery(media))
+  return <ImdbLink media={q.data?.data} />
 }

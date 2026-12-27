@@ -5,6 +5,12 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- A link to IMDb on the page of a matched programme, and at the top of the page
+  of a film or series, when its IMDb number is known. On the page of a title it
+  replaces the IMDb button under **Elsewhere**.
+
 ### Fixed
 
 - **Guide → Timeline** opens another day in the evening, not where the day

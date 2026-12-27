@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { Badge, cn, Tooltip } from '@aurimasniekis/ts-x-ui'
 import { NavLink } from '@aurimasniekis/ts-x-ui/navigation'
-import { Clapperboard, Star, Tv } from 'lucide-react'
-import type { Airing, MediaRef, Rating } from './queries'
+import { Clapperboard, ExternalLink, Star, Tv } from 'lucide-react'
+import type { Airing, Media, MediaRef, Rating } from './queries'
 
 const proxied = (url: string) => `/api/v1/artwork?url=${encodeURIComponent(url)}`
 
@@ -43,6 +43,34 @@ export function RatingMark({ rating, className }: { rating?: Rating; className?:
 }
 
 export const kindName = (kind: string) => (kind === 'series' ? 'Series' : 'Film')
+
+/** pages are the addresses of a title in other databases, by the database of its number. */
+export const pages: Record<string, (m: Pick<Media, 'kind'>, id: string) => string> = {
+  tmdb: (m, id) => `https://www.themoviedb.org/${m.kind === 'series' ? 'tv' : 'movie'}/${id}`,
+  imdb: (_, id) => `https://www.imdb.com/title/${id}`,
+  tvdb: (m, id) => `https://thetvdb.com/dereferrer/${m.kind === 'series' ? 'series' : 'movie'}/${id}`,
+}
+
+// Numbers come from providers. Anything else would make a link to somewhere else.
+const imdbNumber = /^tt[0-9]+$/
+
+/** ImdbLink goes to the title on IMDb. Without its number there is none. */
+export function ImdbLink({ media }: { media?: Pick<Media, 'kind' | 'title' | 'external_ids'> }) {
+  const number = media?.external_ids?.find((x) => x.namespace === 'imdb' && imdbNumber.test(x.value))
+  if (!media || !number) return null
+  return (
+    <a
+      href={pages.imdb!(media, number.value)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${media.title} on IMDb (opens in a new tab)`}
+      className="inline-flex min-h-6 shrink-0 items-center gap-1 text-meta text-accent-fg underline"
+    >
+      {sourceName('imdb')}
+      <ExternalLink aria-hidden="true" className="size-3" />
+    </a>
+  )
+}
 
 export const matchStates: Record<Airing['match'], { label: string; tone: React.ComponentProps<typeof Badge>['tone']; about: string }> = {
   automatic: { label: 'Matched', tone: 'success', about: 'Found automatically, with enough evidence.' },

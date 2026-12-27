@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -208,6 +209,29 @@ func TestOutage(t *testing.T) {
 	drain(t, s)
 	if a := airings(admin)["one20"]; a.Match != "automatic" {
 		t.Errorf("afterwards: %+v", a)
+	}
+}
+
+// A title may have two numbers in one database. Which comes first must not
+// change from one answer to the next.
+func TestExternalIDsOrder(t *testing.T) {
+	s, admin, _ := setup(t)
+	schedule(t, s, "one", winter(12))
+	drain(t, s)
+	id := airings(admin)["one12"].Media.ID
+	for _, v := range []string{"tt9", "tt0000001"} {
+		if _, err := s.Store.Write().ExecContext(t.Context(), `INSERT INTO external_ids (namespace, entity, external_id, owner_kind, owner_id) VALUES ('imdb', 'movie', ?, 'media', ?)`, v, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var m media.Media
+	admin.Want(http.StatusOK, "GET", "/api/v1/media/"+strconv.FormatInt(id, 10), nil, &m)
+	var got []string
+	for _, x := range m.ExternalIDs {
+		got = append(got, x.Namespace+" "+x.Value)
+	}
+	if want := []string{"imdb tt0000001", "imdb tt0000603", "imdb tt9", "tmdb 603"}; !slices.Equal(got, want) {
+		t.Errorf("numbers %q, want %q", got, want)
 	}
 }
 
