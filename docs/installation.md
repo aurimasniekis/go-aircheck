@@ -5,7 +5,7 @@ It needs no other service.
 
 ## With Docker
 
-The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.1` is
+The image is `ghcr.io/aurimasniekis/aircheck`, for amd64 and arm64. Tag `0.1.2` is
 that version, and `0.1` follows its fixes. With the
 [`compose.yaml`](https://github.com/aurimasniekis/go-aircheck/blob/main/compose.yaml)
 of the repository:
@@ -26,7 +26,7 @@ archive for Linux and macOS, on amd64 and arm64, with the program, an example
 configuration and the licence:
 
 ```sh
-tar xzf aircheck_0.1.1_linux_amd64.tar.gz
+tar xzf aircheck_0.1.2_linux_amd64.tar.gz
 ./aircheck serve
 ```
 

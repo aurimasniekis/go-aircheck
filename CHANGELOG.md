@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions
 follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.2 - 2026-12-27
 
 ### Changed
 
@@ -13,24 +13,25 @@ follow [Semantic Versioning](https://semver.org).
 - Resetting a user's two-factor sign-in ends their sessions and live updates, as
   a new password or disabling the account does. If the sessions cannot be ended,
   nothing changes and the request fails.
-- When an administrator disables or deletes an account, sets a new password for it
-  or resets its two-factor sign-in, its API tokens are revoked for good. Enabling
-  the account again brings none back: scripts, assistants and Terraform need new
-  tokens. If a token cannot be revoked, nothing changes and the request fails.
-  The audit log entry has `access_ended` and `tokens_revoked`, the number of
-  tokens. A change of roles or names revokes nothing, and neither does a password
-  that people change themselves. Enabling an account
-  revokes any API token it has and ends any session. The audit log entry has
-  `tokens_revoked` when there were any.
+- When an administrator disables or deletes an account, sets a new password for
+  it or resets its two-factor sign-in, its API tokens are revoked for good.
+  Enabling the account again brings none back: scripts, assistants and Terraform
+  need new tokens. If a token cannot be revoked, nothing changes and the request
+  fails. The audit log entry has `access_ended` and `tokens_revoked`, the number
+  of tokens. A change of roles or names revokes nothing, and neither does a
+  password that people change themselves. Enabling an account revokes any API
+  token it has and ends any session. The audit log entry has `tokens_revoked` when
+  there were any.
 - The audit log names how someone acted: `via` is `session` or `token`, and
   `run` is the ID of that session or token. Older entries keep `token <id>`, so
   a search for one form does not find the other.
-- Live updates close at once when their session is ended: by a sign-out, a new
-  password, a two-factor reset, or disabling or deleting the account. They close
-  within 30 seconds when a session expires, or an API token is revoked or
-  expires or its owner is disabled. The connection closes without an `end`
-  event. The interface reconnects by itself; other clients must handle a closed
-  connection. After a password change, other open tabs may need a reload.
+- Live updates close at once when their session ends or is replaced: by a
+  sign-out, a new password, a two-factor reset, disabling or deleting the account,
+  confirming your password or second factor again, or turning two-factor sign-in
+  on. They close within 30 seconds when a session expires, or an API token is
+  revoked or expires or its owner is disabled. The connection closes without an
+  `end` event. The interface reconnects by itself; other clients must handle a
+  closed connection. After a password change, other open tabs may need a reload.
 - Open live updates follow the roles of the account, and with an API token its
   scope. New roles count for every change made after them. If the roles cannot
   be read, the connection closes, and the client resumes where it was.
@@ -63,8 +64,9 @@ follow [Semantic Versioning](https://semver.org).
   or `permission_removed`. A 401 or 403 that a change answers for a reason of its
   own, such as the limit of a token, has no such entry.
 - A storage cleanup is in the audit log also when the client disconnects or a
-  removal fails halfway. The entry says what was removed, and has `incomplete`
-  when some of it stayed.
+  removal fails halfway. The entry says what was removed. It has `incomplete` when
+  a removal stopped with an error after it had removed some entries, so the rest
+  may still be there.
 - A cleanup of the audit log confirms its caller before each batch. When their
   access ends, or the permission goes, it removes no more and answers 401 or
   403. What it removed stays removed: the answer says how many entries that
