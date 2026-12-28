@@ -21,6 +21,8 @@ function format(zone: string, key: string, options: Intl.DateTimeFormatOptions) 
 
 /** 21:05 */
 export const clock = (t: Time, zone: string) => format(zone, 'clock', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t))
+/** EET, or GMT+2 */
+export const zoneName = (t: Time, zone: string) => format(zone, 'zone', { timeZoneName: 'short' }).formatToParts(new Date(t)).find((p) => p.type === 'timeZoneName')!.value
 /** 26 Dec */
 export const shortDay = (t: Time, zone: string) => format(zone, 'short', { day: 'numeric', month: 'short' }).format(new Date(t))
 /** Sat 26 Dec */
