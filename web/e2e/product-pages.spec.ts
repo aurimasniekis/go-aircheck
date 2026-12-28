@@ -500,6 +500,79 @@ test.describe('the guide timeline', () => {
     for (const row of [0, 1]) expect((await rows.nth(row).boundingBox())!.height).toBe(64)
   })
 
+  test('a channel says nothing about a day until its schedule is there', async ({ page }) => {
+    await open(page)
+    let answer = () => {}
+    const held = new Promise<void>((done) => (answer = done))
+    await page.route('**/api/v1/guide/grid?*', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Day after' }).click()
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(1)
+    await settle(page)
+    await expect(grid(page).getByText('No schedule for this day')).toHaveCount(0)
+    answer()
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  })
+
+  test('a short overlap is drawn as none, a long one takes a lane', async ({ page }, info) => {
+    await page.clock.install({ time: today('10:29:00') })
+    const yesterday = new Date(today('00:00:00').getTime() - 3_600_000).toISOString()
+    const programmes = [
+      [
+        ['Late', yesterday, today('00:31:00').toISOString()],
+        ['Night', today('00:30:00').toISOString(), today('01:30:00').toISOString()],
+        ['First', today('09:50:00').toISOString(), today('10:31:00').toISOString()],
+        ['Second', today('10:30:00').toISOString(), today('11:00:00').toISOString()],
+      ],
+      [
+        ['Long', today('09:50:00').toISOString(), today('10:50:00').toISOString()],
+        ['Within', today('10:30:00').toISOString(), today('11:00:00').toISOString()],
+      ],
+    ]
+    await page.route('**/api/v1/guide/grid?*', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.json()) as { rows: { airings: object[] }[] }
+      const like = body.rows.flatMap((r) => r.airings)[0]!
+      programmes.forEach((list, row) => (body.rows[row]!.airings = list.map(([title, start_at, end_at], i) => ({ ...like, id: 900_000 + row * 10 + i, title, start_at, end_at }))))
+      await route.fulfill({ response, json: body })
+    })
+    await open(page)
+    const rows = grid(page).getByRole('listitem')
+    const link = (name: string) => grid(page).getByRole('link', { name: new RegExp(`^${name},`) })
+    const box = async (name: string) => (await link(name).boundingBox())!
+    const beside = async (a: string, b: string) => {
+      const [first, second] = [await box(a), await box(b)]
+      expect(second.y).toBe(first.y)
+      expect(first.x + first.width).toBeLessThanOrEqual(second.x + 1)
+    }
+
+    await expect(link('First')).toHaveAccessibleName(/^First, 09:50 – 10:31/)
+    await expect(link('First')).toContainText('09:50 – 10:31')
+    await expect(link('Second')).toHaveAccessibleName(/^Second, 10:30 – 11:00/)
+    await beside('First', 'Second')
+    await expect(rows.nth(0).getByRole('button', { name: /more in/ })).toHaveCount(0)
+    await picture(page, `timeline-overlap-${info.project.name}`)
+
+    // The tint goes to the next programme with the clock.
+    await expect(link('First')).toHaveClass(/bg-linear-to-r/)
+    await expect(link('Second')).not.toHaveClass(/bg-linear-to-r/)
+    await page.clock.fastForward('03:00')
+    await expect(link('Second')).toHaveClass(/bg-linear-to-r/)
+    await expect(link('First')).not.toHaveClass(/bg-linear-to-r/)
+
+    // One lane fits on a phone, two with a mouse.
+    if (info.project.name === 'phone') await expect(rows.nth(1).getByRole('button', { name: /\+1 more in/ })).toBeVisible()
+    else expect((await box('Within')).y).toBeGreaterThan((await box('Long')).y)
+
+    // One that began yesterday keeps its days.
+    await read(page, { left: 0, top: 0 })
+    const dated = /^Late, \w{3} \d+ \w{3} 23:00 – \w{3} \d+ \w{3} 00:31/
+    await expect(link('Late')).toHaveAccessibleName(dated)
+    await beside('Late', 'Night')
+  })
+
   test('back to today returns to the place, and the clock leaves it there', async ({ page }) => {
     await page.clock.install({ time: today('10:10:00') })
     await open(page)
