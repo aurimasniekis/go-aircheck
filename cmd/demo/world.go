@@ -291,6 +291,11 @@ func database(w http.ResponseWriter, r *http.Request) {
 			e["genres"] = []object{{"id": 1, "name": f.genre}}
 			e["production_countries"] = []object{{"iso_3166_1": "LT"}}
 			e["credits"] = object{"cast": cast, "crew": []object{{"id": 100 + number(f.director)%1000, "name": f.director, "job": "Director"}}}
+			// Numbers no real title has. One film and one series have none.
+			if f.id != 1002 && f.id != 2002 {
+				imdb := fmt.Sprintf("tt9900%d", f.id)
+				e["imdb_id"], e["external_ids"] = imdb, object{"imdb_id": imdb}
+			}
 			if f.series {
 				e["seasons"] = []object{{"season_number": 1, "name": "Season 1", "episode_count": 8, "air_date": fmt.Sprintf("%d-04-01", f.year)}, {"season_number": 2, "name": "Season 2", "episode_count": 8, "air_date": fmt.Sprintf("%d-04-01", f.year+1)}}
 			}

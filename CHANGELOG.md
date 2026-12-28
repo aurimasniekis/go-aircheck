@@ -5,6 +5,26 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-28
+
+### Added
+
+- A link to IMDb on the page of a matched programme, and at the top of the page
+  of a film or series, when its IMDb number is known. On the page of a title it
+  replaces the IMDb button under **Elsewhere**.
+
+### Changed
+
+- On a phone, the covers in playback lists are closer to the time, about as far
+  from it as from the title. The titles have more room.
+
+### Fixed
+
+- **Guide → Timeline** opens another day in the evening, not where the day before
+  it was.
+- Today's timeline follows the time until you move it. It no longer jumps back to
+  the present while you read another time.
+
 ## 0.1.3 - 2026-12-27
 
 ### Changed
