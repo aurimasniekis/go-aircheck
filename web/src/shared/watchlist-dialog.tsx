@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Button, Card, Dialog, Field, HStack, IconButton, Input, NativeSelect, Notice, NumberInput, Segmented, SwitchRow, Text } from '@aurimasniekis/ts-x-ui'
+import { Button, Card, Dialog, Field, HStack, IconButton, Input, NativeSelect, Notice, NumberInput, Segmented, SwitchRow, Text, holdIncomplete } from '@aurimasniekis/ts-x-ui'
 import { ApiError, errorMessage, useAppMutation } from '@aurimasniekis/ts-x-ui/api'
 import { MultiSelect, TagsInput } from '@aurimasniekis/ts-x-ui/inputs'
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
@@ -27,6 +27,7 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
   const [enabled, setEnabled] = React.useState(w?.enabled ?? true)
   const [rule, setRule] = React.useState<WatchRule>(w?.rule ?? start?.rule ?? { target: 'television', match: 'all', conditions: [{ field: 'title', op: 'contains', values: [] }], channels: [], lead_minutes: [30] })
   const [touched, setTouched] = React.useState(false)
+  const form = React.useRef<HTMLFormElement>(null)
   const change = (patch: Partial<WatchRule>) => {
     setTouched(true)
     setRule((r) => ({ ...r, ...patch }))
@@ -60,7 +61,7 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={() => attempt.mutate(rule)} loading={attempt.isPending}>
+            <Button onClick={() => holdIncomplete(form.current!) || attempt.mutate(rule)} loading={attempt.isPending}>
               Try it
             </Button>
             <Button variant="primary" type="submit" form="watchlist-form" loading={save.isPending}>
@@ -72,9 +73,13 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
         <UnsavedChangesGuard when={touched && !save.isPending && !save.isSuccess} />
         <form
           id="watchlist-form"
+          ref={form}
+          // So that a partly filled number says so at its field, not in the browser's bubble.
+          noValidate
           className="flex flex-col gap-(--space-form)"
           onSubmit={(e) => {
             e.preventDefault()
+            if (holdIncomplete(e.currentTarget) || !e.currentTarget.reportValidity()) return
             save.mutate({ name, enabled, rule, slug: w?.slug })
           }}
         >

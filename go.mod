@@ -16,7 +16,7 @@ require (
 	github.com/aurimasniekis/go-x/auth/token v0.11.0
 	github.com/aurimasniekis/go-x/auth/webapi v0.7.0
 	github.com/aurimasniekis/go-x/buildinfo v0.1.0
-	github.com/aurimasniekis/go-x/changefeed v0.2.0
+	github.com/aurimasniekis/go-x/changefeed v0.4.0
 	github.com/aurimasniekis/go-x/cli v0.2.0
 	github.com/aurimasniekis/go-x/config v0.2.0
 	github.com/aurimasniekis/go-x/health v0.2.0
@@ -57,7 +57,7 @@ require (
 	github.com/aurimasniekis/go-x/backoff v0.2.0 // indirect
 	github.com/aurimasniekis/go-x/clock v0.1.1 // indirect
 	github.com/aurimasniekis/go-x/redact v0.1.0 // indirect
-	github.com/aurimasniekis/go-x/sse v0.1.0 // indirect
+	github.com/aurimasniekis/go-x/sse v0.1.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect
 	github.com/casbin/casbin/v2 v2.135.0 // indirect

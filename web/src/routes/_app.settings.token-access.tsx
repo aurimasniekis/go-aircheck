@@ -1,4 +1,5 @@
-import { Button, Dialog, EmptyState, Field, NativeSelect, NumberInput } from '@aurimasniekis/ts-x-ui'
+import type * as React from 'react'
+import { Button, Dialog, EmptyState, Field, holdIncomplete, NativeSelect, NumberInput } from '@aurimasniekis/ts-x-ui'
 import { QueryBoundary, useAppMutation, useClient } from '@aurimasniekis/ts-x-ui/api'
 import { MultiSelect } from '@aurimasniekis/ts-x-ui/inputs'
 import { SettingsList, SettingsPage, SettingsRow, SettingsSection } from '@aurimasniekis/ts-x-ui/settings'
@@ -44,8 +45,9 @@ function TokenAccess() {
   const taken = !!editing?.adding && !!free && !free.some((t) => t.id === editing.token_id) && !save.isPending
   const choices = [...(free ?? []), ...(taken ? [{ id: editing.token_id, name: tokenName(editing.token_id) }] : [])]
   const nothing = !!editing?.adding && !editing.channels?.length && !editing.history_days
-  const submit = () => {
-    if (!editing || taken) return
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!editing || taken || holdIncomplete(e.currentTarget)) return
     if (nothing) return setEditing({ ...editing, tried: true })
     save.mutate({ token_id: editing.token_id, channels: editing.channels ?? [], history_days: editing.history_days ?? 0 }, { onSuccess: dialog.opened!.close })
   }
@@ -85,13 +87,13 @@ function TokenAccess() {
                 <Button variant="ghost" onClick={dialog.opened!.close}>
                   Cancel
                 </Button>
-                <Button variant="primary" loading={save.isPending} disabled={taken} onClick={submit}>
+                <Button variant="primary" type="submit" form="token-limit-form" loading={save.isPending} disabled={taken}>
                   Save
                 </Button>
               </>
             }
           >
-            <div className="flex flex-col gap-(--space-form)">
+            <form id="token-limit-form" noValidate className="flex flex-col gap-(--space-form)" onSubmit={submit}>
               {editing.adding ? (
                 <Field label="Token" error={taken ? 'This token was limited or revoked meanwhile. Choose another, or close this and look at the list.' : undefined}>
                   {(p) => (
@@ -119,7 +121,7 @@ function TokenAccess() {
               <Field label="History" hint="Empty: all of it.">
                 {(p) => <NumberInput {...p} integer min={0} unit="days" value={editing.history_days || undefined} onValueChange={(v) => setEditing({ ...editing, history_days: v ?? 0 })} />}
               </Field>
-            </div>
+            </form>
           </Dialog.Content>
         </Dialog>
       )}

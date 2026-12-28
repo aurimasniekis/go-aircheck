@@ -3,16 +3,19 @@ package app_test
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptrace"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/aurimasniekis/go-x/auth/rbac"
+	"github.com/aurimasniekis/go-x/changefeed"
 
 	"github.com/aurimasniekis/go-aircheck/internal/app"
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
@@ -181,6 +184,84 @@ func TestChangeStreamKeepsTokenScope(t *testing.T) {
 	admin.Want(http.StatusCreated, "POST", "/api/v1/users", newUser("bob", "viewer"), nil)
 	next(t, session, "change")
 	next(t, token, "change")
+}
+
+// The changes of the last seconds, which a new stream replays, are told by the
+// same rules as later ones: by the caller's role and by a token's scope.
+func TestChangeStreamFiltersReplayedChanges(t *testing.T) {
+	s := apptest.New(t)
+	admin := s.Admin()
+	admin.Want(http.StatusCreated, "POST", "/api/v1/users", newUser("vera", "viewer"), nil)
+	viewer := s.SignIn("vera", apptest.AdminPassword)
+	scoped := s.WithToken(admin.Token("users:manage"))
+	must(t, announce(s, [2]string{"user", "hidden"}, [2]string{"channel", "shown"}, [2]string{"user", "last"}))
+
+	for name, c := range map[string]struct {
+		client    *apptest.Client
+		want, not []string
+	}{
+		"administrator": {client: admin, want: []string{"user/hidden", "channel/shown", "user/last"}},
+		"viewer":        {client: viewer, want: []string{"channel/shown"}, not: []string{"user/"}},
+		"token scope":   {client: scoped, want: []string{"user/hidden", "user/last"}, not: []string{"channel/"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			end := latest(t, s)
+			position, changes := replayed(t, s, c.client, end)
+			// The handler was given within, and replays.
+			if position.Within != 60 || position.Latest != end {
+				t.Fatalf("position %+v, want within 60 and latest %d", position, end)
+			}
+			for _, want := range c.want {
+				if !slices.Contains(changes, want) {
+					t.Errorf("%s was not replayed: %v", want, changes)
+				}
+			}
+			for _, not := range c.not {
+				if slices.ContainsFunc(changes, func(got string) bool { return strings.HasPrefix(got, not) }) {
+					t.Errorf("replayed %v, want nothing of %q", changes, not)
+				}
+			}
+		})
+	}
+}
+
+type streamPosition struct{ Seq, Within, Latest int64 }
+
+// replayed opens a stream that asks for the changes of the last minute, and
+// returns its position and, as "type/id", the changes up to end that follow.
+// A change made after end, to a channel and to a user, shows that the replay is over.
+func replayed(t *testing.T, s *apptest.Server, c *apptest.Client, end int64) (position streamPosition, changes []string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), soon)
+	defer cancel()
+	res := c.Do(ctx, "GET", "/api/v1/changes?live=1&within=60", nil, nil)
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("change stream: %s", res.Status)
+	}
+	event := ""
+	for sc := bufio.NewScanner(res.Body); sc.Scan(); {
+		if name, ok := strings.CutPrefix(sc.Text(), "event: "); ok {
+			event = name
+		}
+		data, ok := strings.CutPrefix(sc.Text(), "data: ")
+		if !ok {
+			continue
+		}
+		if event == "position" {
+			must(t, json.Unmarshal([]byte(data), &position))
+			must(t, announce(s, [2]string{"channel", "after"}, [2]string{"user", "after"}))
+			continue
+		}
+		var change changefeed.Change
+		must(t, json.Unmarshal([]byte(data), &change))
+		if change.Seq > end {
+			return position, changes
+		}
+		changes = append(changes, change.Type+"/"+change.ID)
+	}
+	t.Fatalf("the stream ended after %v: %v", changes, ctx.Err())
+	return position, nil
 }
 
 // soon is far below the server's shutdown deadline of 15 s: a shutdown that
