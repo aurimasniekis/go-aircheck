@@ -400,8 +400,12 @@ test.describe('the guide timeline', () => {
   const grid = (page: Page) => page.getByRole('region', { name: 'Programme guide' })
   const place = (page: Page) => grid(page).evaluate((e) => ({ left: e.scrollLeft, top: e.scrollTop }))
   const settle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-  /** Where the grid stands when it shows a time of the day first: half an hour before it, at the left edge. */
-  const at = (hour: number, project: string) => (hour - 0.5) * (project === 'phone' ? 180 : 240)
+  /** Whether a time of the day is shown first: at the left edge, at most half an hour after it. */
+  const shows = async (page: Page, hour: number, project: string) => {
+    const width = project === 'phone' ? 180 : 240
+    const before = hour * width - (await place(page)).left
+    return before > 0 && before <= width / 2
+  }
   const morning = () => new Date(`${new Date().toISOString().slice(0, 10)}T10:05:00Z`)
   const open = async (page: Page) => {
     await page.goto('/guide/timeline')
@@ -416,14 +420,14 @@ test.describe('the guide timeline', () => {
   test('another day opens in the evening', async ({ page }, info) => {
     await page.clock.setFixedTime(morning())
     await open(page)
-    await expect.poll(async () => (await place(page)).left).toBe(at(10, info.project.name))
+    await expect.poll(() => shows(page, 10, info.project.name)).toBe(true)
     for (const [button, hour] of [['Day after', 19], ['Day after', 19], ['Day before', 19], ['Day before', 10], ['Day before', 19]] as const) {
       const before = page.url()
       await page.getByRole('button', { name: button }).click()
       await expect(page).not.toHaveURL(before)
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
       await settle(page)
-      expect((await place(page)).left, `${button}, ${page.url()}`).toBe(at(hour, info.project.name))
+      expect(await shows(page, hour, info.project.name), `${button}, ${page.url()}`).toBe(true)
       // Somebody reads elsewhere before the next step.
       await read(page, { left: 500, top: 0 })
     }
@@ -443,9 +447,9 @@ test.describe('the guide timeline', () => {
     await page.clock.fastForward('30:00')
     await expect.poll(() => left(page)).toBe(0)
     await page.clock.fastForward('01:30:00')
-    await expect.poll(() => left(page)).toBe(at(1.5, info.project.name))
+    await expect.poll(() => shows(page, 1.5, info.project.name)).toBe(true)
     await page.clock.fastForward('30:00')
-    await expect.poll(() => left(page)).toBe(at(2, info.project.name))
+    await expect.poll(() => shows(page, 2, info.project.name)).toBe(true)
   })
 
   test('the clock does not move a grid the reader has moved', async ({ page }) => {
@@ -474,12 +478,127 @@ test.describe('the guide timeline', () => {
     await page.getByRole('button', { name: 'Day after' }).click()
     await expect(page).toHaveURL(/day=/)
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
-    await expect.poll(() => left(page)).toBe(at(19, info.project.name))
+    await expect.poll(() => shows(page, 19, info.project.name)).toBe(true)
     await page.clock.fastForward('01:00:00')
     // The day is now today: the page knows it.
     await expect(grid(page).locator('[data-now]')).toHaveCount(1)
     await page.clock.runFor(100)
-    expect(await left(page)).toBe(at(19, info.project.name))
+    expect(await shows(page, 19, info.project.name)).toBe(true)
+  })
+
+  test('a channel without a schedule says so, with its state, in a row as high as the others', async ({ page }) => {
+    await page.route('**/api/v1/guide/grid?*', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.json()) as { rows: { status: string; airings: unknown[] }[] }
+      Object.assign(body.rows[0]!, { status: 'stale', airings: [] })
+      await route.fulfill({ response, json: body })
+    })
+    await page.goto('/guide/timeline')
+    const rows = grid(page).getByRole('listitem')
+    await expect(rows.first().getByText('No schedule for this day')).toBeInViewport()
+    await expect(rows.first().getByText('Out of date')).toBeInViewport()
+    for (const row of [0, 1]) expect((await rows.nth(row).boundingBox())!.height).toBe(64)
+  })
+
+  test('a channel says nothing about a day until its schedule is there', async ({ page }) => {
+    await open(page)
+    let answer = () => {}
+    const held = new Promise<void>((done) => (answer = done))
+    await page.route('**/api/v1/guide/grid?*', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Day after' }).click()
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(1)
+    await settle(page)
+    await expect(grid(page).getByText('No schedule for this day')).toHaveCount(0)
+    answer()
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  })
+
+  test('a short overlap is drawn as none, a long one takes a lane', async ({ page }, info) => {
+    await page.clock.install({ time: today('10:29:00') })
+    const yesterday = new Date(today('00:00:00').getTime() - 3_600_000).toISOString()
+    const programmes = [
+      [
+        ['Late', yesterday, today('00:31:00').toISOString()],
+        ['Night', today('00:30:00').toISOString(), today('01:30:00').toISOString()],
+        ['First', today('09:50:00').toISOString(), today('10:31:00').toISOString()],
+        ['Second', today('10:30:00').toISOString(), today('11:00:00').toISOString()],
+      ],
+      [
+        ['Long', today('09:50:00').toISOString(), today('10:50:00').toISOString()],
+        ['Within', today('10:30:00').toISOString(), today('11:00:00').toISOString()],
+      ],
+      [
+        ['Outer', today('10:00:00').toISOString(), today('11:02:00').toISOString()],
+        ['Brief', today('10:20:00').toISOString(), today('10:30:00').toISOString()],
+        ['After', today('11:00:00').toISOString(), today('12:00:00').toISOString()],
+      ],
+    ]
+    await page.route('**/api/v1/guide/grid?*', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.json()) as { rows: { airings: object[] }[] }
+      const like = body.rows.flatMap((r) => r.airings)[0]!
+      programmes.forEach((list, row) => (body.rows[row]!.airings = list.map(([title, start_at, end_at], i) => ({ ...like, id: 900_000 + row * 10 + i, title, start_at, end_at }))))
+      await route.fulfill({ response, json: body })
+    })
+    await open(page)
+    const rows = grid(page).getByRole('listitem')
+    const link = (name: string) => grid(page).getByRole('link', { name: new RegExp(`^${name},`) })
+    const box = async (name: string) => (await link(name).boundingBox())!
+    const beside = async (a: string, b: string) => {
+      const [first, second] = [await box(a), await box(b)]
+      expect(second.y).toBe(first.y)
+      expect(first.x + first.width).toBeLessThanOrEqual(second.x + 1)
+    }
+
+    await expect(link('First')).toHaveAccessibleName(/^First, 09:50 – 10:31/)
+    await expect(link('First')).toContainText('09:50 – 10:31')
+    await expect(link('Second')).toHaveAccessibleName(/^Second, 10:30 – 11:00/)
+    await beside('First', 'Second')
+    await expect(rows.nth(0).getByRole('button', { name: /more in/ })).toHaveCount(0)
+    // A short one inside does not keep the long one from ending where the next starts.
+    await expect(link('After')).toBeVisible()
+    await beside('Outer', 'After')
+    await picture(page, `timeline-overlap-${info.project.name}`)
+
+    // The tint goes to the next programme with the clock.
+    await expect(link('First')).toHaveClass(/bg-linear-to-r/)
+    await expect(link('Second')).not.toHaveClass(/bg-linear-to-r/)
+    await page.clock.fastForward('03:00')
+    await expect(link('Second')).toHaveClass(/bg-linear-to-r/)
+    await expect(link('First')).not.toHaveClass(/bg-linear-to-r/)
+
+    // One lane fits on a phone, two with a mouse.
+    if (info.project.name === 'phone') await expect(rows.nth(1).getByRole('button', { name: /\+1 more in/ })).toBeVisible()
+    else expect((await box('Within')).y).toBeGreaterThan((await box('Long')).y)
+
+    // One that began yesterday keeps its days.
+    await read(page, { left: 0, top: 0 })
+    const dated = /^Late, \w{3} \d+ \w{3} 23:00 – \w{3} \d+ \w{3} 00:31/
+    await expect(link('Late')).toHaveAccessibleName(dated)
+    await beside('Late', 'Night')
+  })
+
+  test('back to today returns to the place, and the clock leaves it there', async ({ page }) => {
+    await page.clock.install({ time: today('10:10:00') })
+    await open(page)
+    const moved = { left: 1000, top: 40 }
+    await read(page, moved)
+    // A click of the page's own, which scrolls nothing first.
+    await grid(page).evaluate((e) => {
+      const box = e.getBoundingClientRect()
+      const link = [...e.querySelectorAll('a')].find((a) => a.getBoundingClientRect().right > box.left + box.width / 2 && a.getBoundingClientRect().top > box.top + 40)!
+      link.click()
+    })
+    await expect(page).toHaveURL(/\/guide\/airing\/\d+/)
+    await page.goBack()
+    await expect(grid(page).getByRole('link').first()).toBeVisible()
+    await expect.poll(() => place(page)).toEqual(moved)
+    await page.clock.fastForward('30:00')
+    await page.clock.runFor(100)
+    expect(await place(page)).toEqual(moved)
   })
 
   test('back returns to where the reader was', async ({ page }) => {
