@@ -7,6 +7,11 @@ follow [Semantic Versioning](https://semver.org).
 
 ## 0.1.7 - 2026-12-28
 
+### Added
+
+- `GET /api/v1/changes?live=1` takes `within`, a number of seconds, and replays
+  the changes of that time. See Integration contracts.
+
 ### Changed
 
 - The interface uses ts-x-ui 0.5.0.

@@ -21,23 +21,28 @@ what is stable and why. Everything is below `/api/v1`.
 
 ## Changes of the last seconds
 
-`GET /changes?live=1` with no `after` sends a `position` event first, so a page
-can start its stream after the data it already has. With `within=S`, a whole
-number of seconds, the stream also replays the changes of the last S seconds. The
-client sends S as how long ago its first request began, plus a margin.
+`GET /changes?live=1` with no position starts at the newest change. It sends a
+`position` event first and then only what changes from there on. A page that
+read its data before it opened the stream adds `within=S`, a whole number of
+seconds: the stream then also replays the changes of the last S seconds. S is
+the time since the page's first request began, plus a margin.
 
-- `within` counts only with `live=1` and no position (`after` or `Last-Event-ID`).
-  With a position it is ignored. A negative or malformed value gets 400, and only
-  then.
+- `within` counts only with `live=1` and no position (`after` or
+  `Last-Event-ID`); otherwise it is ignored, whatever its value. When it counts,
+  a negative or malformed value gets 400. A value above 300 is not an error: the
+  replay is then not covered. A negative or malformed position always gets 400.
+  These answers are plain text.
 - When the replay is covered, the event is `position`, its id is `seq`, and its
   data is `{"seq":N,"within":S,"latest":M}`. `seq` (N) is the position before the
   first replayed change. `latest` (M) is the newest change when the stream read the
   log. Changes after N up to M are replayed, later ones are live. N equals M when
   nothing was replayed.
-- It is covered when S is at most 300, when at most 1000 changes were recorded in
-  that time, and when the log reaches back that far. Otherwise the data is
+- It is covered when S is at most 300, when at most 1000 changes were recorded
+  in that time, and when the log reaches back that far. Otherwise the data is
   `{"seq":N}` with the newest N, and no `within` or `latest`. The stream goes on
-  live, and the client fetches its data again. No `gap` is sent for this.
+  live. No `gap` is sent for this. A client that sent `within` and finds none in
+  the data fetches its data again, after this event. It uses `seq` in place of
+  `latest`: every change that follows is new.
 - A replayed change passes the same filter as a live one. The caller's roles, and
   with a token its scope, decide whether it is sent.
 - A change's time is when it was recorded, before its commit. The margin must cover
