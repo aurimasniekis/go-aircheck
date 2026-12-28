@@ -355,8 +355,9 @@ type Media struct {
 	humakit.ETagField
 }
 
-// VersionOf is the source of the entity tag.
-func (m Media) VersionOf() any { return m.Version }
+// VersionOf is the ETag source: only what a correction changes. A refresh
+// raises Version and is no reason to refuse one. GET never answers 304 by it.
+func (m Media) VersionOf() any { return m.Overrides }
 
 // Get returns a film or series.
 func (s *Service) Get(ctx context.Context, sc channels.Scope, id int64) (m Media, err error) {
@@ -524,9 +525,6 @@ func (s *Service) Person(ctx context.Context, sc channels.Scope, id int64) (p Pe
 // provider's at the next refresh, which is queued.
 func (s *Service) Override(ctx context.Context, id int64, in Overrides, check func(Media) error) (Media, error) {
 	cur, err := s.Get(ctx, channels.Scope{}, id)
-	if err == nil && check != nil {
-		err = check(cur)
-	}
 	if err != nil {
 		return cur, err
 	}
@@ -538,6 +536,21 @@ func (s *Service) Override(ctx context.Context, id int64, in Overrides, check fu
 		return cur, err
 	}
 	err = s.st.Tx(ctx, "media.update", func(tx *sqlitedb.Tx) error {
+		// Read again where nothing else can write. The check looks only at
+		// what VersionOf covers.
+		if check != nil {
+			var stored string
+			if err := tx.QueryRowContext(ctx, `SELECT overrides FROM media WHERE id = ?`, id).Scan(&stored); err != nil {
+				return err
+			}
+			latest := Media{ID: id}
+			if err := json.Unmarshal([]byte(stored), &latest.Overrides); err != nil {
+				return err
+			}
+			if err := check(latest); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE media SET overrides = ?1, title = coalesce(?2, title), overview = coalesce(?3, overview), year = coalesce(?4, year), poster_url = coalesce(?5, poster_url), version = version + 1 WHERE id = ?6`,
 			string(raw), in.Title, in.Overview, in.Year, in.PosterURL, id); err != nil {
 			return err

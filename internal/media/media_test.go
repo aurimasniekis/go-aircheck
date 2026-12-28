@@ -24,6 +24,7 @@ import (
 type tmdb struct {
 	down     atomic.Bool
 	searches atomic.Int64
+	title    atomic.Value // of film 603, when it has changed
 }
 
 func (f *tmdb) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +52,11 @@ func (f *tmdb) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(m{"results": []m{}})
 	case "/movie/603":
-		answer(m{"id": 603, "title": "Winter Tale", "original_title": "Žiemos pasaka", "original_language": "lt", "release_date": "2020-01-05", "overview": "Snow.", "poster_path": "/w.jpg", "vote_count": 0, "vote_average": 0.0,
+		title, ok := f.title.Load().(string)
+		if !ok {
+			title = "Winter Tale"
+		}
+		answer(m{"id": 603, "title": title, "original_title": "Žiemos pasaka", "original_language": "lt", "release_date": "2020-01-05", "overview": "Snow.", "poster_path": "/w.jpg", "vote_count": 0, "vote_average": 0.0,
 			"genres": []m{{"id": 1, "name": "Drama"}}, "credits": m{"cast": []m{{"id": 7, "name": "Ona Onaitė", "character": "Queen", "order": 0}}, "crew": []m{{"id": 8, "name": "Jonas Jonaitis", "job": "Director"}}},
 			"external_ids": m{"imdb_id": "tt0000603"}})
 	case "/movie/604":
@@ -326,6 +331,34 @@ func TestOverrides(t *testing.T) {
 	admin.Want(http.StatusOK, "GET", path, nil, &m)
 	if m.Title != "Winter Tale" {
 		t.Errorf("without the override %q", m.Title)
+	}
+}
+
+// A correction is refused when another one was made meanwhile, not when the
+// provider was asked again.
+func TestCorrectionAfterRefresh(t *testing.T) {
+	s, admin, f := setup(t)
+	schedule(t, s, "one", winter(20))
+	drain(t, s)
+	path := "/api/v1/media/" + strconv.FormatInt(airings(admin)["one20"].Media.ID, 10)
+	var m media.Media
+	etag := admin.Want(http.StatusOK, "GET", path, nil, &m).Get("ETag")
+
+	f.title.Store("Winter's Tale")
+	s.Media.SetClock(func() time.Time { return now.Add(time.Hour) })
+	admin.Want(http.StatusNoContent, "POST", path+"/refresh", nil, nil)
+	drain(t, s)
+	// The tag is the same, and the new title is still answered.
+	was := m.Version
+	h := admin.Want(http.StatusOK, "GET", path, nil, &m, http.Header{"If-None-Match": {etag}})
+	if m.Title != "Winter's Tale" || m.Version == was || h.Get("ETag") != etag {
+		t.Fatalf("after a refresh: %q, version %d was %d, tag %s was %s", m.Title, m.Version, was, h.Get("ETag"), etag)
+	}
+	admin.Want(http.StatusOK, "PUT", path, map[string]any{"overview": "Ice."}, nil, http.Header{"If-Match": {etag}})
+	admin.Want(http.StatusPreconditionFailed, "PUT", path, map[string]any{"overview": "Sleet."}, nil, http.Header{"If-Match": {etag}})
+	admin.Want(http.StatusOK, "GET", path, nil, &m)
+	if m.Overview != "Ice." {
+		t.Errorf("overview %q", m.Overview)
 	}
 }
 

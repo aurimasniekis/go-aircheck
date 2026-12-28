@@ -12,8 +12,10 @@ follow [Semantic Versioning](https://semver.org).
 ### Fixed
 
 - A dialog keeps the record it was opened for.
-- Saving no longer overwrites a change made meanwhile: the dialog says that
-  the record changed, and keeps what you typed.
+- When a record changed while its dialog was open, saving says so and keeps
+  what you typed.
+- A correction of a film or series can be saved after its details are fetched
+  again.
 - Of several records asked for, only the last one opens. A record that cannot
   be loaded is said.
 
