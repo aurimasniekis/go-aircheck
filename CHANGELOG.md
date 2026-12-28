@@ -13,9 +13,8 @@ follow [Semantic Versioning](https://semver.org).
   day, is a little further from the left edge. A very short programme is drawn
   narrower and no longer covers the next one. One that runs at most 5 minutes
   into the next is drawn up to where that starts; its times stay as they are.
-  On a keyboard, the arrow keys move
-  between programmes and Tab goes past the grid. On a slow phone, opening the
-  timeline and scrolling it sideways takes longer than before.
+  On a keyboard, the arrow keys move between programmes and Tab goes past the
+  grid. On a slow phone, opening the timeline takes longer than before.
 
 ### Fixed
 

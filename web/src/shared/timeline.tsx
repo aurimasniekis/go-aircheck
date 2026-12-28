@@ -25,20 +25,24 @@ const about = (a: Airing) => [episodeText(a), a.category !== 'unknown' && catego
 const SLIGHT = 5 * 60_000
 
 /**
- * Where such programmes are drawn to end, by their id. Only the box is shorter:
- * the whole overlap would take a lane of its own, and on a phone there is room
- * for one. Programmes with the same start, or inside another, are left alone.
+ * Where such programmes are drawn to end, by their id: at the first later start
+ * that is in their last 5 minutes, whatever else is in between. Only the box is
+ * shorter: the whole overlap would take a lane of its own, and on a phone there
+ * is room for one. Programmes with the same start are left alone.
  */
 function drawnEnds(rows: Props['rows']) {
   const ends = new Map<string, string>()
   for (const r of rows) {
-    const list = (r.airings ?? []).map((a) => ({ a, from: Date.parse(a.start_at), to: Date.parse(a.end_at) })).sort((x, y) => x.from - y.from || y.to - x.to)
-    let reach = -Infinity
+    const list = (r.airings ?? []).map((a) => ({ a, from: Date.parse(a.start_at), to: Date.parse(a.end_at) })).sort((x, y) => x.from - y.from)
     list.forEach((x, i) => {
-      const inside = x.to <= reach
-      reach = Math.max(reach, x.to)
-      const next = list[i + 1]
-      if (!inside && next && next.from > x.from && next.from < x.to && x.to - next.from <= SLIGHT && next.to > x.to) ends.set(String(x.a.id), next.a.start_at)
+      // Sorted by start, so nothing after the programme's end needs a look.
+      for (let j = i + 1; j < list.length && list[j]!.from < x.to; j++) {
+        const next = list[j]!
+        if (next.from > x.from && x.to - next.from <= SLIGHT) {
+          ends.set(String(x.a.id), next.a.start_at)
+          break
+        }
+      }
     })
   }
   return ends

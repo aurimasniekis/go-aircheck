@@ -530,6 +530,11 @@ test.describe('the guide timeline', () => {
         ['Long', today('09:50:00').toISOString(), today('10:50:00').toISOString()],
         ['Within', today('10:30:00').toISOString(), today('11:00:00').toISOString()],
       ],
+      [
+        ['Outer', today('10:00:00').toISOString(), today('11:02:00').toISOString()],
+        ['Brief', today('10:20:00').toISOString(), today('10:30:00').toISOString()],
+        ['After', today('11:00:00').toISOString(), today('12:00:00').toISOString()],
+      ],
     ]
     await page.route('**/api/v1/guide/grid?*', async (route) => {
       const response = await route.fetch()
@@ -553,6 +558,9 @@ test.describe('the guide timeline', () => {
     await expect(link('Second')).toHaveAccessibleName(/^Second, 10:30 – 11:00/)
     await beside('First', 'Second')
     await expect(rows.nth(0).getByRole('button', { name: /more in/ })).toHaveCount(0)
+    // A short one inside does not keep the long one from ending where the next starts.
+    await expect(link('After')).toBeVisible()
+    await beside('Outer', 'After')
     await picture(page, `timeline-overlap-${info.project.name}`)
 
     // The tint goes to the next programme with the clock.
