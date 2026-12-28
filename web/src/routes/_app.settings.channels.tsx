@@ -13,6 +13,7 @@ import { ListVideo, Star } from 'lucide-react'
 import { api, queryClient, type Schemas } from '@/api'
 import { ChannelDialog } from '@/shared/channel-dialog'
 import { ChannelMark, StateBadge } from '@/shared/broadcast'
+import { useOpened } from '@/shared/opened'
 import { channelQuery, channelsQuery, type Channel } from '@/shared/queries'
 
 const yes = ['true', 'false'] as const
@@ -35,7 +36,7 @@ function Channels() {
   const mayDelete = useCan('history:delete')
   const confirm = useConfirm()
   const q = useQuery(channelsQuery({}))
-  const [editing, setEditing] = React.useState<{ channel: Channel; etag?: string }>()
+  const editing = useOpened<{ channel: Channel; etag?: string }>()
   const ask = (patch: Partial<typeof search>) => void navigate({ search: (old) => ({ ...old, ...patch }), replace: true })
   const invalidate = [['channels'], ['schedule'], ['playback']]
   const bulk = useAppMutation({
@@ -50,10 +51,11 @@ function Channels() {
   const erase = useAppMutation({ mutationFn: (c: Channel) => api.delete('/channels/{id}/history', { path: { id: c.id }, query: { confirm: c.slug } }), success: (_: unknown, c: Channel) => `The history of ${c.name} was deleted.`, invalidate })
   const change = bulk.mutate
   const all = q.data?.items ?? []
-  const edit = async (c: Channel) => {
-    const { data, etag } = await queryClient.fetchQuery({ ...channelQuery(c.id), staleTime: 0 })
-    setEditing({ channel: data, etag })
-  }
+  const edit = (c: Channel) =>
+    editing.load(async () => {
+      const { data, etag } = await queryClient.fetchQuery({ ...channelQuery(c.id), staleTime: 0 })
+      return { channel: data, etag }
+    })
   const columns = React.useMemo<Column<Channel>[]>(
     () => [
       {
@@ -138,15 +140,17 @@ function Channels() {
         defaultSort={{ id: 'enabled', desc: true }}
         rowActions={(c) => [
           manage && { label: c.enabled ? 'Stop collecting' : 'Collect', onSelect: () => change({ channels: [c.id], enabled: !c.enabled }) },
-          manage && { label: 'Edit', onSelect: () => void edit(c) },
+          manage && { label: 'Edit', onSelect: () => edit(c) },
           mayDelete &&
             !!c.state.first_success_at && {
               label: 'Delete its history',
               destructive: true,
               separated: true,
               disabled: c.enabled,
-              onSelect: () =>
-                void confirm({ title: `Delete the history of ${c.name}?`, description: 'Everything that was collected of this channel goes. It cannot be brought back.', tone: 'danger', confirmLabel: 'Delete the history', typeToConfirm: c.slug }).then((ok) => ok && erase.mutate(c)),
+              onSelect: () => {
+                editing.drop()
+                void confirm({ title: `Delete the history of ${c.name}?`, description: 'Everything that was collected of this channel goes. It cannot be brought back.', tone: 'danger', confirmLabel: 'Delete the history', typeToConfirm: c.slug }).then((ok) => ok && erase.mutate(c))
+              },
             },
         ]}
         bulkActions={({ ids, clear }) => (
@@ -191,7 +195,7 @@ function Channels() {
           />
         }
       />
-      {editing && <ChannelDialog {...editing} onClose={() => setEditing(undefined)} />}
+      {editing.opened && <ChannelDialog key={editing.opened.key} {...editing.opened.value} onClose={editing.opened.close} />}
     </SettingsPage>
   )
 }

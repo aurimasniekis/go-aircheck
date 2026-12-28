@@ -1,4 +1,5 @@
-import { demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
+import type { Page } from '@playwright/test'
+import { csrf, demoTest as test, expect, goodPage, picture, signIn } from './fixtures'
 import { DEMO_ADMIN } from './server'
 
 // What people do with the product. The tests share one server, so each keeps
@@ -131,4 +132,237 @@ test('the history is exported as it is filtered', async ({ page }) => {
   const lines = text.trim().split('\n')
   expect(lines.length).toBeGreaterThan(10)
   expect(lines.slice(1).every((l) => l.includes('Mira Vale'))).toBe(true)
+})
+
+/** Changes a record as somebody else would, while the page has it. */
+async function change(page: Page, path: string, edit: (now: Record<string, unknown>) => object) {
+  const now = await page.request.get(path)
+  const res = await page.request.put(path, { headers: { ...(await csrf(page)), 'If-Match': now.headers()['etag']! }, data: edit((await now.json()) as Record<string, unknown>) })
+  expect(res.ok(), await res.text()).toBe(true)
+}
+
+test('a watchlist that was changed meanwhile is not saved over', async ({ page }) => {
+  await page.goto('/watchlists')
+  const made = await page.request.post('/api/v1/watchlists', { headers: await csrf(page), data: { name: 'Ferries', enabled: true, rule: { target: 'television', match: 'all', conditions: [{ field: 'title', op: 'contains', values: ['ferry'] }] } } })
+  const path = `/api/v1/watchlists/${((await made.json()) as { id: string }).id}`
+  await page.goto(path.replace('/api/v1', ''))
+  await page.getByRole('button', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit Ferries' })
+  await dialog.getByRole('textbox', { name: /^Name/ }).fill('Night ferries')
+  await change(page, path, (w) => ({ name: 'Harbours', enabled: true, rule: w.rule, slug: w.slug }))
+  // The page behind the dialog has the newer one.
+  await expect(page.locator('h1')).toHaveText('Harbours')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Someone else changed this watchlist')
+  await expect(dialog.getByRole('textbox', { name: /^Name/ })).toHaveValue('Night ferries')
+  expect(await (await page.request.get(path)).json()).toMatchObject({ name: 'Harbours' })
+  await picture(page, 'flow-watchlist-conflict')
+  await page.request.delete(path, { headers: await csrf(page) })
+})
+
+test('a title that was corrected meanwhile is not saved over', async ({ page }) => {
+  await page.goto('/discover?when=any')
+  await page.getByRole('main').getByRole('link', { name: /Orbit Nine/ }).first().click()
+  await expect(page).toHaveURL(/\/discover\/\d+/)
+  const path = `/api/v1/media/${page.url().split('/').pop()}`
+  await page.getByRole('button', { name: 'Correct' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Correct Orbit Nine' })
+  await dialog.getByRole('textbox', { name: 'Description' }).fill('Mine')
+  await change(page, path, () => ({ title: 'Orbit Ten' }))
+  await expect(page.locator('h1')).toHaveText('Orbit Ten')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Someone else changed this title')
+  await expect(dialog.getByRole('textbox', { name: 'Description' })).toHaveValue('Mine')
+  expect(await (await page.request.get(path)).json()).toMatchObject({ title: 'Orbit Ten', overrides: { title: 'Orbit Ten' } })
+  await picture(page, 'flow-correct-conflict')
+  await change(page, path, () => ({}))
+})
+
+/** Holds back the answers about single records until the test lets one through. */
+async function holdBack(page: Page, records: 'channels' | 'providers') {
+  const waiting = new Map<string, () => void>()
+  await page.route(new RegExp(`/api/v1/${records}/[^/?]+$`), async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    await new Promise<void>((release) => waiting.set(route.request().url().split('/').pop()!, release))
+    await route.continue()
+  })
+  return async (id: string) => {
+    await expect.poll(() => waiting.has(id)).toBe(true)
+    const answered = page.waitForResponse((r) => r.url().endsWith(`/${records}/${id}`))
+    waiting.get(id)!()
+    waiting.delete(id)
+    await (await answered).finished()
+    // What the page makes of an answer is not to be waited for when it makes nothing of it.
+    await page.waitForTimeout(300)
+  }
+}
+
+for (const records of ['channels', 'providers'] as const) {
+  test(`of two ${records} asked for, only the last one opens`, async ({ page }) => {
+    await page.goto(`/settings/${records}`)
+    const items = ((await (await page.request.get(`/api/v1/${records}${records === 'providers' ? '?family=broadcast' : ''}`)).json()) as { items: { id: string; name: string }[] }).items
+    const [a, b] = [items[0]!, items[1]!]
+    const release = await holdBack(page, records)
+    const edit = async (r: { name: string }) => {
+      if (records === 'channels') {
+        await page.getByPlaceholder('Search channels').fill(r.name)
+        await page.getByRole('row').filter({ has: page.getByText(r.name, { exact: true }) }).getByRole('button', { name: /[Aa]ctions/ }).click()
+      } else await page.getByRole('button', { name: `Actions for ${r.name}` }).click()
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+    }
+    const dialog = page.getByRole('dialog')
+    // The fields are of the record that the title names.
+    const holds = async (r: { name: string }) => {
+      if (records === 'providers') await dialog.getByRole('button', { name: 'More' }).click()
+      await expect(dialog.getByRole('textbox', { name: /^Name/ })).toHaveValue(r.name)
+    }
+
+    // The late answer comes last.
+    await edit(a)
+    await edit(b)
+    await release(b.id)
+    await expect(dialog).toHaveAccessibleName(`Edit ${b.name}`)
+    await release(a.id)
+    await expect(dialog).toHaveAccessibleName(`Edit ${b.name}`)
+    await holds(b)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // It comes first.
+    await edit(b)
+    await edit(a)
+    await release(b.id)
+    await expect(dialog).toHaveCount(0)
+    await release(a.id)
+    await expect(dialog).toHaveAccessibleName(`Edit ${a.name}`)
+    await holds(a)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // A record that cannot be loaded is said, and nothing opens.
+    await page.route(new RegExp(`/api/v1/${records}/${a.id}$`), (route) => route.fulfill({ status: 404, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Not Found', status: 404, detail: 'It is no longer there.' }) }))
+    await edit(a)
+    await expect(page.getByText('It is no longer there.')).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+  })
+}
+
+test('a dialog that is open is not replaced by one that was asked for before', async ({ page }) => {
+  await page.goto('/settings/providers')
+  const { items } = (await (await page.request.get('/api/v1/providers?family=broadcast')).json()) as { items: { id: string; name: string }[] }
+  const release = await holdBack(page, 'providers')
+  await page.getByRole('button', { name: `Actions for ${items[0]!.name}` }).click()
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a provider' }).click()
+  await release(items[0]!.id)
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Add a provider')
+})
+
+test.describe('token limits', () => {
+  type Limit = { token_id: string; channels: string[] | null; history_days: number }
+  const limits = async (page: Page) => ((await (await page.request.get('/api/v1/token-limits')).json()) as { items: Limit[] }).items
+  const own = async (page: Page) => (await (await page.request.get('/api/v1/auth/tokens')).json()) as { id: string; name: string }[]
+  const put = async (page: Page, id: string, history_days: number) => expect(await page.request.put(`/api/v1/token-limits/${id}`, { headers: await csrf(page), data: { channels: [], history_days } })).toBeOK()
+  const byId = (list: Limit[]) => [...list].sort((a, b) => a.token_id.localeCompare(b.token_id))
+  /** A picture of the page as it is, and one as wide as a phone. */
+  const pictures = async (page: Page, name: string) => {
+    const size = page.viewportSize()!
+    await goodPage(page)
+    await picture(page, `flow-${name}`)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await goodPage(page)
+    await picture(page, `flow-${name}-390`)
+    await page.setViewportSize(size)
+  }
+  const add = (page: Page) => page.getByRole('button', { name: 'Limit a token' })
+  const row = (page: Page, text: string) => page.getByRole('list', { name: 'Limits' }).getByRole('listitem').filter({ hasText: text })
+
+  // Each test leaves the limits as it found them.
+  let before: Limit[]
+  test.beforeEach(async ({ page }) => {
+    before = await limits(page)
+  })
+  test.afterEach(async ({ page }) => {
+    const ids = before.map((l) => l.token_id)
+    for (const l of await limits(page)) if (!ids.includes(l.token_id)) await put(page, l.token_id, 0)
+  })
+
+  test('adding offers only tokens without a limit, and adds no empty one', async ({ page }) => {
+    const tokens = await own(page)
+    const free = tokens.filter((t) => !before.some((l) => l.token_id === t.id))
+    expect(free.length).toBeLessThan(tokens.length)
+    await page.goto('/settings/token-access')
+    await add(page).click()
+    const dialog = page.getByRole('dialog', { name: 'Limit a token' })
+    const choice = dialog.getByRole('combobox', { name: 'Token' })
+    await expect(choice.getByRole('option')).toHaveText(free.map((t) => t.name))
+
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog.getByText('Without either there is no limit.')).toBeVisible()
+    expect(await limits(page)).toEqual(before)
+    await pictures(page, 'token-limit-empty')
+
+    const chosen = free[1]!
+    await choice.selectOption(chosen.id)
+    await dialog.getByRole('textbox', { name: 'History' }).fill('7')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(byId(await limits(page))).toEqual(byId([...before, { token_id: chosen.id, channels: null, history_days: 7 }]))
+
+    // With every token limited there is nothing to add, and the page says so.
+    for (const t of free) await put(page, t.id, 3)
+    await expect(page.getByText('All your tokens are limited.')).toBeVisible()
+    await expect(add(page)).toBeDisabled()
+    await pictures(page, 'token-limits-all')
+  })
+
+  test('a token that is limited while the dialog is open is left as it is', async ({ page }) => {
+    await page.goto('/settings/token-access')
+    await add(page).click()
+    const dialog = page.getByRole('dialog', { name: 'Limit a token' })
+    const id = await dialog.getByRole('combobox', { name: 'Token' }).inputValue()
+    await dialog.getByRole('textbox', { name: 'History' }).fill('7')
+    await put(page, id, 90)
+    await expect(dialog.getByText('This token was limited or revoked meanwhile.')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(dialog.getByRole('combobox', { name: 'Token' })).toHaveValue(id)
+  })
+
+  test('the limit of a revoked token is shown and changed, and no other one', async ({ page }) => {
+    const made = await page.request.post('/api/v1/auth/tokens', { headers: await csrf(page), data: { name: 'Soon gone', permissions: [], expires_in: 3600 } })
+    const { id } = (await made.json()) as { id: string }
+    await put(page, id, 5)
+    expect(await page.request.delete(`/api/v1/auth/tokens/${id}`, { headers: await csrf(page) })).toBeOK()
+    const others = (await limits(page)).filter((l) => l.token_id !== id)
+
+    await page.goto('/settings/token-access')
+    await expect(row(page, id)).toContainText('not one of your tokens: revoked, or somebody else’s')
+    await expect(row(page, 'Kitchen radio')).not.toContainText('not one of your tokens')
+    await pictures(page, 'token-limits-revoked')
+    await row(page, id).getByRole('button', { name: /^Edit/ }).click()
+    const dialog = page.getByRole('dialog', { name: `Limit ${id}` })
+    await expect(dialog.getByRole('status', { name: 'Token' })).toHaveText(id)
+    await expect(dialog.getByRole('combobox', { name: 'Token' })).toHaveCount(0)
+    await dialog.getByRole('textbox', { name: 'History' }).fill('9')
+    await pictures(page, 'token-limit-revoked-edit')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(byId(await limits(page))).toEqual(byId([...others, { token_id: id, channels: null, history_days: 9 }]))
+  })
+
+  for (const [when, answer] of [
+    ['have not loaded', undefined],
+    ['could not be loaded', { status: 409, contentType: 'application/problem+json', body: '{"title":"Conflict","status":409}' }],
+  ] as const) {
+    test(`no token is offered while the limits ${when}`, async ({ page }) => {
+      await page.route(/\/api\/v1\/token-limits$/, (route) => (answer ? route.fulfill(answer) : undefined))
+      const tokens = page.waitForResponse(/\/api\/v1\/auth\/tokens$/)
+      await page.goto('/settings/token-access')
+      await (await tokens).finished()
+      if (answer) await expect(page.getByText('The limits could not be loaded')).toBeVisible()
+      await expect(add(page)).toBeDisabled()
+      await expect(page.getByText('All your tokens are limited.')).toHaveCount(0)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+  }
 })

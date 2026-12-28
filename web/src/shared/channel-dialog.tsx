@@ -4,6 +4,7 @@ import { serverSubmit, useAppForm } from '@aurimasniekis/ts-x-ui/forms'
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
 import { useStore } from '@tanstack/react-form'
 import { api, type Schemas } from '@/api'
+import { Conflict, isConflict } from './opened'
 import type { Channel } from './queries'
 
 const names = ['name', 'slug', 'tags', 'timezone', 'logo_url', 'enabled', 'favorite', 'enrich', 'publish'] as const
@@ -45,7 +46,7 @@ export function ChannelDialog({ channel: c, etag, onClose }: { channel: Channel;
         <UnsavedChangesGuard when={dirty} />
         <form.AppForm>
           <form.FormRoot id="channel-form">
-            <form.FormErrors />
+            {isConflict(save.error) ? <Conflict what="channel" /> : <form.FormErrors />}
             <form.AppField name="enabled">{(f) => <f.SwitchField label="Collect it" hint="Turned off, its history stays." />}</form.AppField>
             <form.AppField name="favorite">{(f) => <f.SwitchField label="Favourite" hint="Shown first, and announced when programmes start." />}</form.AppField>
             <form.AppField name="name">{(f) => <f.TextField label="Name" placeholder={c.original_name} maxLength={100} />}</form.AppField>

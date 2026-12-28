@@ -11,6 +11,7 @@ import { ScanSearch } from 'lucide-react'
 import { api } from '@/api'
 import { MatchDialog } from '@/shared/match-dialog'
 import { MatchBadge, matchStates } from '@/shared/media'
+import { useOpened } from '@/shared/opened'
 import { queueQuery, type Listing } from '@/shared/queries'
 import { dayClock, useZone } from '@/shared/time'
 
@@ -110,7 +111,7 @@ function Programmes() {
   const correct = useCan('metadata:correct')
   const query = { q: search.q, status: search.status, limit: 50 }
   const q = useInfiniteQuery({ queryKey: ['metadata', 'matches', query], queryFn: ({ pageParam, signal }) => api.get('/matches', { query: { ...query, cursor: pageParam }, signal }), ...cursorPaging, placeholderData: (old) => old })
-  const [open, setOpen] = React.useState<number>()
+  const { opened, open } = useOpened<number>()
   const ask = (patch: Partial<typeof search>) => void navigate({ search: (old) => ({ ...old, ...patch }), replace: true })
   const columns = React.useMemo<Column<Listing>[]>(
     () => [
@@ -121,7 +122,7 @@ function Programmes() {
         cell: (l) => (
           <span className="flex min-w-0 flex-col">
             {correct ? (
-              <button type="button" onClick={() => setOpen(l.id)} className="truncate text-left text-item leading-6 text-primary hover:underline">
+              <button type="button" onClick={() => open(l.id)} className="truncate text-left text-item leading-6 text-primary hover:underline">
                 {l.title}
               </button>
             ) : (
@@ -135,7 +136,7 @@ function Programmes() {
       { id: 'status', header: 'State', width: '9rem', cell: (l) => <MatchBadge state={l.status} /> },
       { id: 'next', header: 'On next', width: '11rem', from: 'lg', align: 'right', cell: (l) => (l.next_at ? dayClock(l.next_at, zone) : '–') },
     ],
-    [zone, correct],
+    [zone, correct, open],
   )
   return (
     <SettingsSection title="Programmes" description="Films and series. News and the like are not looked up." bare>
@@ -162,7 +163,7 @@ function Programmes() {
         }
         empty={<EmptyState icon={ScanSearch} title="No films or series yet" description="They appear once a television channel is collected." />}
       />
-      {open !== undefined && <MatchDialog listing={open} onClose={() => setOpen(undefined)} />}
+      {opened && <MatchDialog key={opened.key} listing={opened.value} onClose={opened.close} />}
     </SettingsSection>
   )
 }
