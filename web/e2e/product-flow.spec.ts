@@ -104,7 +104,7 @@ test('the timeline scrolls both ways and opens a programme', async ({ page }) =>
   const grid = page.getByRole('region', { name: 'Programme guide' })
   const first = grid.getByRole('link').first()
   await expect(first).toBeVisible()
-  const channel = grid.getByRole('region').first()
+  const channel = grid.getByRole('listitem').first()
   const before = (await channel.locator('div').first().boundingBox())!.x
   await grid.evaluate((e) => e.scrollBy(-600, 0))
   await expect.poll(async () => (await channel.locator('div').first().boundingBox())!.x).toBe(before)

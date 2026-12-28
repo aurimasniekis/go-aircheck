@@ -8,6 +8,12 @@ follow [Semantic Versioning](https://semver.org).
 ### Changed
 
 - The interface uses ts-x-ui 0.4.0.
+- **Guide → Timeline** is drawn by the timeline of ts-x-ui. The hours have the
+  day and the time zone above them, and the present time, or 19:00 on another
+  day, is a little further from the left edge. A very short programme is drawn
+  narrower and no longer covers the next one. On a keyboard, the arrow keys move
+  between programmes and Tab goes past the grid. On a slow phone, opening the
+  timeline and scrolling it sideways takes longer than before.
 
 ### Fixed
 
