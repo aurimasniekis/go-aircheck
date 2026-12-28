@@ -5,8 +5,9 @@ import { MultiSelect, TagsInput } from '@aurimasniekis/ts-x-ui/inputs'
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
 import { useCan } from '@aurimasniekis/ts-x-ui/permissions'
 import { BellRing, Plus, Trash2 } from 'lucide-react'
-import { api, type Schemas } from '@/api'
+import { api, queryClient, type Schemas } from '@/api'
 import { AiringRow, ChannelFilter, Rows, TrackName } from './broadcast'
+import { Conflict, isConflict, useOpened } from './opened'
 import type { Watchlist, WatchCondition, WatchRule } from './queries'
 import { dayClock, useZone } from './time'
 import { Toggle } from './toggle'
@@ -38,6 +39,8 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
     success: (saved: Watchlist) => `${saved.name} was saved.`,
     invalidate: [['watchlists']],
     silentErrors: true,
+    // Opening it again must find their version, also without live updates.
+    onError: (e) => void (isConflict(e) && queryClient.invalidateQueries({ queryKey: ['watchlists'] })),
     onSuccess: (saved: Watchlist) => {
       onSaved?.(saved)
       onClose()
@@ -75,7 +78,7 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
             save.mutate({ name, enabled, rule, slug: w?.slug })
           }}
         >
-          {save.error && !nameError && <Notice tone="danger">{errorMessage(save.error)}</Notice>}
+          {isConflict(save.error) ? <Conflict what="watchlist" /> : save.error && !nameError && <Notice tone="danger">{errorMessage(save.error)}</Notice>}
           <Field label="Name" required error={nameError}>
             {(p) => <Input {...p} value={name} maxLength={100} onChange={(e) => (setTouched(true), setName(e.target.value))} />}
           </Field>
@@ -142,14 +145,14 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
 /** WatchButton makes a watchlist for what a page shows. */
 export function WatchButton({ name, target, condition }: { name: string; target: WatchRule['target']; condition: WatchCondition }) {
   const manage = useCan('watchlists:manage')
-  const [open, setOpen] = React.useState(false)
+  const dialog = useOpened<true>()
   if (!manage) return null
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button onClick={() => dialog.open(true)}>
         <BellRing aria-hidden="true" /> Watch for it
       </Button>
-      {open && <WatchlistDialog start={{ name: name.slice(0, 100), rule: { target, match: 'all', conditions: [condition], channels: [], lead_minutes: target === 'television' ? [30] : [] } }} onClose={() => setOpen(false)} />}
+      {dialog.opened && <WatchlistDialog key={dialog.opened.key} start={{ name: name.slice(0, 100), rule: { target, match: 'all', conditions: [condition], channels: [], lead_minutes: target === 'television' ? [30] : [] } }} onClose={dialog.opened.close} />}
     </>
   )
 }

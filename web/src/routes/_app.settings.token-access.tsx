@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { Button, Dialog, EmptyState, Field, NativeSelect, NumberInput } from '@aurimasniekis/ts-x-ui'
 import { QueryBoundary, useAppMutation, useClient } from '@aurimasniekis/ts-x-ui/api'
 import { MultiSelect } from '@aurimasniekis/ts-x-ui/inputs'
@@ -8,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { ShieldHalf } from 'lucide-react'
 import { api, type Schemas } from '@/api'
+import { useOpened } from '@/shared/opened'
 import { channelsQuery, tokenLimitsQuery } from '@/shared/queries'
 
 type Limit = Schemas['ChannelsLimit']
@@ -17,17 +17,19 @@ function TokenAccess() {
   const limits = useQuery(tokenLimitsQuery)
   const tokens = useQuery(tokensQuery(useClient()))
   const channels = useQuery(channelsQuery({}))
-  const [editing, setEditing] = React.useState<Partial<Limit>>()
+  // A copy of the limit, or of the token a new one starts with: the lists behind the dialog may change.
+  const dialog = useOpened<Partial<Limit>>()
+  const editing = dialog.opened?.value
+  const setEditing = dialog.change
   const tokenName = (id: string) => tokens.data?.find((t) => t.id === id)?.name ?? id
   const channelName = (id: string) => channels.data?.items?.find((c) => c.id === id)?.name ?? id
   const save = useAppMutation({
     mutationFn: (l: Limit) => api.put('/token-limits/{token_id}', { path: { token_id: l.token_id }, body: { channels: l.channels, history_days: l.history_days } }),
     success: (_: unknown, l: Limit) => (l.channels?.length || l.history_days ? `The access of ${tokenName(l.token_id)} is limited.` : `${tokenName(l.token_id)} may read everything its permissions allow.`),
     invalidate: [['token-limits']],
-    onSuccess: () => setEditing(undefined),
   })
   const add = (
-    <Button size="sm" variant="primary" disabled={!tokens.data?.length} onClick={() => setEditing({})}>
+    <Button size="sm" variant="primary" disabled={!tokens.data?.length} onClick={() => dialog.open({ token_id: tokens.data?.[0]?.id })}>
       Limit a token
     </Button>
   )
@@ -44,7 +46,7 @@ function TokenAccess() {
                   description={[l.channels?.length ? l.channels.map(channelName).join(', ') : 'Every channel', l.history_days ? `the last ${l.history_days} days` : 'all of the history']}
                   actions={
                     <>
-                      <Button size="sm" onClick={() => setEditing(l)}>
+                      <Button size="sm" onClick={() => dialog.open(l)}>
                         Edit<span className="sr-only"> the limit of {tokenName(l.token_id)}</span>
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => save.mutate({ token_id: l.token_id, channels: [], history_days: 0 })}>
@@ -59,15 +61,15 @@ function TokenAccess() {
         </QueryBoundary>
       </SettingsSection>
       {editing && (
-        <Dialog open onOpenChange={(open) => !open && setEditing(undefined)}>
+        <Dialog key={dialog.opened!.key} open onOpenChange={(open) => !open && dialog.opened!.close()}>
           <Dialog.Content
             title={editing.token_id ? `Limit ${tokenName(editing.token_id)}` : 'Limit a token'}
             footer={
               <>
-                <Button variant="ghost" onClick={() => setEditing(undefined)}>
+                <Button variant="ghost" onClick={dialog.opened!.close}>
                   Cancel
                 </Button>
-                <Button variant="primary" loading={save.isPending} onClick={() => save.mutate({ token_id: editing.token_id ?? tokens.data?.[0]?.id ?? '', channels: editing.channels ?? [], history_days: editing.history_days ?? 0 })}>
+                <Button variant="primary" loading={save.isPending} onClick={() => save.mutate({ token_id: editing.token_id!, channels: editing.channels ?? [], history_days: editing.history_days ?? 0 }, { onSuccess: dialog.opened!.close })}>
                   Save
                 </Button>
               </>
@@ -76,7 +78,7 @@ function TokenAccess() {
             <div className="flex flex-col gap-(--space-form)">
               <Field label="Token">
                 {(p) => (
-                  <NativeSelect {...p} value={editing.token_id ?? tokens.data?.[0]?.id} onChange={(e) => setEditing({ ...editing, token_id: e.target.value })}>
+                  <NativeSelect {...p} value={editing.token_id} onChange={(e) => setEditing({ ...editing, token_id: e.target.value })}>
                     {tokens.data?.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}

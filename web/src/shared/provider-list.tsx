@@ -7,6 +7,7 @@ import { SettingsList, SettingsRow, SettingsSection } from '@aurimasniekis/ts-x-
 import { useQuery } from '@tanstack/react-query'
 import { Antenna, Clapperboard, MoreHorizontal, Plus } from 'lucide-react'
 import { api, queryClient, type Schemas } from '@/api'
+import { useOpened } from './opened'
 import { ProviderDialog } from './provider-dialog'
 import { providersQuery, providerTypesQuery, type Provider } from './queries'
 
@@ -28,7 +29,7 @@ export function ProviderList({ family }: { family: 'broadcast' | 'metadata' }) {
   const q = useQuery(providersQuery(family))
   const types = useQuery(providerTypesQuery)
   const offered = (types.data?.items ?? []).filter((t) => t.family === family)
-  const [dialog, setDialog] = React.useState<{ provider?: Provider; etag?: string }>()
+  const dialog = useOpened<{ provider?: Provider; etag?: string }>()
   const confirm = useConfirm()
   const invalidate = [['providers'], ['channels']]
   const test = useAppMutation({ mutationFn: (p: Provider) => api.post('/providers/{id}/test', { path: { id: p.id } }), success: (r: Schemas['SourcesTestResult'], p: Provider) => (r.ok ? `${p.name} works. It answered in ${r.latency_ms} ms.` : `${p.name} does not work: ${r.message}`), invalidate })
@@ -39,14 +40,16 @@ export function ProviderList({ family }: { family: 'broadcast' | 'metadata' }) {
   })
   const remove = useAppMutation({ mutationFn: (p: Provider) => api.delete('/providers/{id}', { path: { id: p.id } }), success: (_: unknown, p: Provider) => `${p.name} was removed.`, invalidate })
   const ask = async (p: Provider) => {
+    dialog.drop()
     if (await confirm({ title: `Remove ${p.name}?`, description: 'Its channels go with it, so this is refused while they have history. Turn the provider off instead to keep it.', tone: 'danger', confirmLabel: 'Remove' })) remove.mutate(p)
   }
-  const edit = async (p: Provider) => {
-    const { data, etag } = await queryClient.fetchQuery({ queryKey: ['providers', 'one', p.id], queryFn: () => api.getVersioned('/providers/{id}', { path: { id: p.id } }), staleTime: 0 })
-    setDialog({ provider: data, etag })
-  }
+  const edit = (p: Provider) =>
+    dialog.load(async () => {
+      const { data, etag } = await queryClient.fetchQuery({ queryKey: ['providers', 'one', p.id], queryFn: () => api.getVersioned('/providers/{id}', { path: { id: p.id } }), staleTime: 0 })
+      return { provider: data, etag }
+    })
   const add = manage && (
-    <Button size="sm" variant="primary" disabled={!offered.length} onClick={() => setDialog({})}>
+    <Button size="sm" variant="primary" disabled={!offered.length} onClick={() => dialog.open({})}>
       <Plus aria-hidden="true" /> Add a provider
     </Button>
   )
@@ -106,7 +109,7 @@ export function ProviderList({ family }: { family: 'broadcast' | 'metadata' }) {
                           </DropdownMenu.Trigger>
                           <DropdownMenu.Content>
                             <DropdownMenu.Item onSelect={() => test.mutate(p)}>Test the connection</DropdownMenu.Item>
-                            <DropdownMenu.Item onSelect={() => void edit(p)}>Edit</DropdownMenu.Item>
+                            <DropdownMenu.Item onSelect={() => edit(p)}>Edit</DropdownMenu.Item>
                             <DropdownMenu.Separator />
                             <DropdownMenu.Item destructive onSelect={() => void ask(p)}>
                               Remove
@@ -122,7 +125,7 @@ export function ProviderList({ family }: { family: 'broadcast' | 'metadata' }) {
           </SettingsList>
         )}
       </QueryBoundary>
-      {dialog && <ProviderDialog {...dialog} types={dialog.provider ? (types.data?.items ?? []) : offered} onClose={() => setDialog(undefined)} />}
+      {dialog.opened && <ProviderDialog key={dialog.opened.key} {...dialog.opened.value} types={dialog.opened.value.provider ? (types.data?.items ?? []) : offered} onClose={dialog.opened.close} />}
     </SettingsSection>
   )
 }

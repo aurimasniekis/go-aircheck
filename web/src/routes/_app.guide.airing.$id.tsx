@@ -5,11 +5,11 @@ import { NavLink } from '@aurimasniekis/ts-x-ui/navigation'
 import { useCan } from '@aurimasniekis/ts-x-ui/permissions'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import * as React from 'react'
 import { AiringMarks, AiringRow, categoryName, ChannelMark, episodeText, OnAir, Rows, useNow } from '@/shared/broadcast'
 import { changeItems } from '@/shared/changes'
 import { MatchDialog } from '@/shared/match-dialog'
 import { ImdbLink, MatchBadge, matchStates, Poster, RatingMark } from '@/shared/media'
+import { useOpened } from '@/shared/opened'
 import { airingQuery, mediaQuery } from '@/shared/queries'
 import { clock, dayClock, lengthOf, minutesText, useZone } from '@/shared/time'
 import { Credits } from '@/shared/credits'
@@ -21,7 +21,7 @@ function AiringPage() {
   const zone = useZone()
   const now = useNow()
   const correct = useCan('metadata:correct')
-  const [matching, setMatching] = React.useState(false)
+  const matching = useOpened<{ listing: number; airing: number }>()
   const q = useQuery(airingQuery(id))
   return (
     <QueryBoundary query={q} title="The programme could not be loaded">
@@ -66,7 +66,7 @@ function AiringPage() {
                   title="Which film or series"
                   footer={
                     correct && (
-                      <Button size="sm" onClick={() => setMatching(true)}>
+                      <Button size="sm" onClick={() => matching.open({ listing: a.listing_id, airing: a.id })}>
                         {a.media ? 'Correct it' : 'Look at it'}
                       </Button>
                     )
@@ -139,7 +139,7 @@ function AiringPage() {
               </Collapsible>
             )}
             <Credits of="program_schedule" />
-            {matching && <MatchDialog listing={a.listing_id} airing={a.id} onClose={() => setMatching(false)} />}
+            {matching.opened && <MatchDialog key={matching.opened.key} {...matching.opened.value} onClose={matching.opened.close} />}
             </div>
           </DetailLayout>
         )

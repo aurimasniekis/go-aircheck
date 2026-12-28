@@ -6,6 +6,7 @@ import { keepSecret, secretFields, type SecretValue } from '@aurimasniekis/ts-x-
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
 import { useStore } from '@tanstack/react-form'
 import { api, type Schemas } from '@/api'
+import { Conflict, isConflict } from './opened'
 import type { Provider, ProviderType } from './queries'
 
 interface Values {
@@ -54,7 +55,7 @@ export function ProviderDialog({ types, provider: p, etag, onClose, onSaved }: {
         <UnsavedChangesGuard when={dirty} />
         <form.AppForm>
           <form.FormRoot id="provider-form">
-            <form.FormErrors />
+            {isConflict(save.error) ? <Conflict what="provider" /> : <form.FormErrors />}
             {!p && (
               <Field label="Service">
                 {(props) => (

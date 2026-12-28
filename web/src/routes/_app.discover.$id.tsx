@@ -8,9 +8,10 @@ import { useCan } from '@aurimasniekis/ts-x-ui/permissions'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { UserRound } from 'lucide-react'
-import { api, type Schemas } from '@/api'
+import { api, queryClient, type Schemas } from '@/api'
 import { AiringRow, Rows, useNow } from '@/shared/broadcast'
 import { Artwork, ImdbLink, kindName, pages, Poster, RatingMark, sourceName } from '@/shared/media'
+import { Conflict, isConflict, useOpened } from '@/shared/opened'
 import { airingsQuery, mediaQuery, seasonQuery, type Media } from '@/shared/queries'
 import { minutesText } from '@/shared/time'
 import { WatchButton } from '@/shared/watchlist-dialog'
@@ -26,7 +27,7 @@ function MediaPage() {
   const q = useQuery(mediaQuery(id))
   const next = useQuery(airingsQuery({ media_id: id, from: minute, limit: 20 }))
   const past = useQuery(airingsQuery({ media_id: id, to: minute, order: 'latest', limit: 20 }))
-  const [editing, setEditing] = React.useState(false)
+  const editing = useOpened<{ media: Media; etag?: string }>()
   const refresh = useAppMutation({ mutationFn: () => api.post('/media/{id}/refresh', { path: { id } }), success: 'It is fetched again shortly.' })
   return (
     <QueryBoundary query={q} title="The title could not be loaded">
@@ -62,7 +63,7 @@ function MediaPage() {
                       <Button onClick={() => refresh.mutate()} loading={refresh.isPending}>
                         Fetch again
                       </Button>
-                      <Button onClick={() => setEditing(true)}>Correct</Button>
+                      <Button onClick={() => editing.open({ media: m, etag })}>Correct</Button>
                     </>
                     )}
                   </>
@@ -166,7 +167,7 @@ function MediaPage() {
               <Times query={past} none="It was not on while AirCheck was collecting." />
             </Page.Section>
             <Credits of="movies" />
-            {editing && <CorrectDialog media={m} etag={etag} onClose={() => setEditing(false)} />}
+            {editing.opened && <CorrectDialog key={editing.opened.key} {...editing.opened.value} onClose={editing.opened.close} />}
             </div>
           </DetailLayout>
         )
@@ -228,6 +229,8 @@ function CorrectDialog({ media: m, etag, onClose }: { media: Media; etag?: strin
     success: 'Your correction was saved.',
     invalidate: [['media'], ['schedule']],
     silentErrors: true,
+    // Opening it again must find their version, also without live updates.
+    onError: (e) => void (isConflict(e) && queryClient.invalidateQueries({ queryKey: ['media'] })),
   })
   const o = m.overrides
   const form = useAppForm({
@@ -253,7 +256,7 @@ function CorrectDialog({ media: m, etag, onClose }: { media: Media; etag?: strin
       >
         <form.AppForm>
           <form.FormRoot id="correct-form">
-            <form.FormErrors />
+            {isConflict(save.error) ? <Conflict what="title" /> : <form.FormErrors />}
             <form.AppField name="title">{(f) => <f.TextField label="Title" placeholder={m.title} maxLength={300} />}</form.AppField>
             <form.AppField name="year">{(f) => <f.NumberField label="Year" integer placeholder={String(m.year ?? '')} />}</form.AppField>
             <form.AppField name="overview">{(f) => <f.TextareaField label="Description" maxLength={5000} />}</form.AppField>

@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { Badge, Button, EmptyState, RelativeTime } from '@aurimasniekis/ts-x-ui'
 import { QueryBoundary } from '@aurimasniekis/ts-x-ui/api'
 import { ListLayout, Page } from '@aurimasniekis/ts-x-ui/layouts'
@@ -8,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { BellRing, Plus } from 'lucide-react'
 import { Rows } from '@/shared/broadcast'
+import { useOpened } from '@/shared/opened'
 import { watchlistsQuery, watchMatchesQuery } from '@/shared/queries'
 import { Matches } from '@/shared/watch-match'
 import { ruleText } from '@/shared/watchlist'
@@ -19,9 +19,9 @@ function Watchlists() {
   const manage = useCan('watchlists:manage')
   const q = useQuery(watchlistsQuery)
   const upcoming = useQuery(watchMatchesQuery({ upcoming: true, limit: 20 }))
-  const [creating, setCreating] = React.useState(false)
+  const creating = useOpened<true>()
   const create = manage && (
-    <Button variant="primary" onClick={() => setCreating(true)}>
+    <Button variant="primary" onClick={() => creating.open(true)}>
       <Plus aria-hidden="true" /> New watchlist
     </Button>
   )
@@ -62,7 +62,7 @@ function Watchlists() {
           </div>
         )}
       </QueryBoundary>
-      {creating && <WatchlistDialog onClose={() => setCreating(false)} />}
+      {creating.opened && <WatchlistDialog key={creating.opened.key} onClose={creating.opened.close} />}
     </ListLayout>
   )
 }

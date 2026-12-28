@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { Badge, Button, Card, KVList, RelativeTime, Text } from '@aurimasniekis/ts-x-ui'
 import { cursorPaging, flatPages, LoadMore, QueryBoundary } from '@aurimasniekis/ts-x-ui/api'
 import { DetailLayout, Page } from '@aurimasniekis/ts-x-ui/layouts'
@@ -6,7 +5,8 @@ import { useCan } from '@aurimasniekis/ts-x-ui/permissions'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { api } from '@/api'
-import { watchlistQuery, watchMatchesQuery } from '@/shared/queries'
+import { useOpened } from '@/shared/opened'
+import { watchlistQuery, watchMatchesQuery, type Watchlist } from '@/shared/queries'
 import { minutesText } from '@/shared/time'
 import { Matches } from '@/shared/watch-match'
 import { conditionText } from '@/shared/watchlist'
@@ -22,7 +22,7 @@ function WatchlistPage() {
   const q = useQuery(watchlistQuery(id))
   const upcoming = useQuery(watchMatchesQuery({ watchlist: id, upcoming: true, limit: 50 }))
   const all = useInfiniteQuery({ queryKey: ['watchlists', 'matches', id, 'all'], queryFn: ({ pageParam, signal }) => api.get('/watchlist-matches', { query: { watchlist: id, limit: 50, cursor: pageParam }, signal }), ...cursorPaging })
-  const [editing, setEditing] = React.useState(false)
+  const editing = useOpened<{ watchlist: Watchlist; etag?: string }>()
   const remove = useDeleteWatchlist()
   return (
     <QueryBoundary query={q} title="The watchlist could not be loaded">
@@ -37,7 +37,7 @@ function WatchlistPage() {
               actions={
                 manage && (
                   <>
-                    <Button onClick={() => setEditing(true)}>Edit</Button>
+                    <Button onClick={() => editing.open({ watchlist: w, etag })}>Edit</Button>
                     <Button variant="danger" onClick={() => void remove(w).then((gone) => void (gone && navigate({ to: '/watchlists' })))}>
                       Delete
                     </Button>
@@ -79,7 +79,7 @@ function WatchlistPage() {
               )}
             </QueryBoundary>
           </Page.Section>
-          {editing && <WatchlistDialog watchlist={w} etag={etag} onClose={() => setEditing(false)} />}
+          {editing.opened && <WatchlistDialog key={editing.opened.key} {...editing.opened.value} onClose={editing.opened.close} />}
           </div>
         </DetailLayout>
       )}

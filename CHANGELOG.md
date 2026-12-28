@@ -5,6 +5,18 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- The interface uses ts-x-ui 0.4.0.
+
+### Fixed
+
+- A dialog keeps the record it was opened for.
+- Saving no longer overwrites a change made meanwhile: the dialog says that
+  the record changed, and keeps what you typed.
+- Of several records asked for, only the last one opens. A record that cannot
+  be loaded is said.
+
 ## 0.1.4 - 2026-12-28
 
 ### Added
