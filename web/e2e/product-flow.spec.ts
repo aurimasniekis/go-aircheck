@@ -6,6 +6,17 @@ import { DEMO_ADMIN } from './server'
 // to things that no other one changes.
 test.beforeEach(({ page }) => signIn(page, DEMO_ADMIN))
 
+/** A picture of the page as it is, and one as wide as a phone. */
+const pictures = async (page: Page, name: string) => {
+  const size = page.viewportSize()!
+  await goodPage(page)
+  await picture(page, `flow-${name}`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await goodPage(page)
+  await picture(page, `flow-${name}-390`)
+  await page.setViewportSize(size)
+}
+
 test('a watchlist is tried, made, changed and deleted', async ({ page }) => {
   await page.goto('/watchlists')
   await page.getByRole('button', { name: 'New watchlist' }).click()
@@ -30,6 +41,47 @@ test('a watchlist is tried, made, changed and deleted', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click()
   await expect(page).toHaveURL(/\/watchlists$/)
   await expect(page.getByText('Every lighthouse was deleted')).toBeVisible()
+})
+
+test('a partly filled number keeps a watchlist from being tried or made', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (r) => r.method() !== 'GET' && r.url().includes('/api/v1/watchlists') && sent.push(r.url()))
+  await page.goto('/watchlists')
+  await page.getByRole('button', { name: 'New watchlist' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New watchlist' })
+  await dialog.getByRole('textbox', { name: /^Name/ }).fill('Half a number')
+  const quiet = dialog.getByRole('textbox', { name: 'Stay quiet for' })
+  const message = dialog.getByText('Complete the number, or clear it')
+
+  // A sign alone is no number yet. Nothing is said before something is sent.
+  await quiet.fill('-')
+  await expect(message).toHaveCount(0)
+  for (const send of ['Create', 'Try it']) {
+    await dialog.getByRole('button', { name: send }).click()
+    await expect(message).toBeVisible()
+    await expect(quiet).toBeFocused()
+    await quiet.blur()
+  }
+  await message.scrollIntoViewIfNeeded()
+  await pictures(page, 'watchlist-incomplete')
+  await quiet.press('Enter')
+  expect(sent).toEqual([])
+
+  await quiet.fill('')
+  await expect(message).toHaveCount(0)
+
+  // The value of a condition has no label above it to carry the message.
+  await dialog.getByRole('combobox', { name: 'Condition 1: what' }).selectOption('rating')
+  await dialog.getByRole('textbox', { name: 'Condition 1: value' }).fill('.')
+  await dialog.getByRole('button', { name: 'Try it' }).click()
+  await expect(message).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Condition 1: value' })).toBeFocused()
+  expect(sent).toEqual([])
+  await dialog.getByRole('textbox', { name: 'Condition 1: value' }).fill('7.5')
+  await expect(message).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Try it' }).click()
+  await expect(dialog.getByRole('region', { name: 'Result of the trial' })).toBeVisible()
+  expect(sent).toHaveLength(1)
 })
 
 test('films with few votes are left out', async ({ page }) => {
@@ -264,16 +316,6 @@ test.describe('token limits', () => {
   const own = async (page: Page) => (await (await page.request.get('/api/v1/auth/tokens')).json()) as { id: string; name: string }[]
   const put = async (page: Page, id: string, history_days: number) => expect(await page.request.put(`/api/v1/token-limits/${id}`, { headers: await csrf(page), data: { channels: [], history_days } })).toBeOK()
   const byId = (list: Limit[]) => [...list].sort((a, b) => a.token_id.localeCompare(b.token_id))
-  /** A picture of the page as it is, and one as wide as a phone. */
-  const pictures = async (page: Page, name: string) => {
-    const size = page.viewportSize()!
-    await goodPage(page)
-    await picture(page, `flow-${name}`)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await goodPage(page)
-    await picture(page, `flow-${name}-390`)
-    await page.setViewportSize(size)
-  }
   const add = (page: Page) => page.getByRole('button', { name: 'Limit a token' })
   const row = (page: Page, text: string) => page.getByRole('list', { name: 'Limits' }).getByRole('listitem').filter({ hasText: text })
 
@@ -316,6 +358,37 @@ test.describe('token limits', () => {
     await pictures(page, 'token-limits-all')
   })
 
+  test('a partly filled number of days is not saved, and Enter saves a whole one', async ({ page }) => {
+    const [free] = (await own(page)).filter((t) => !before.some((l) => l.token_id === t.id))
+    await page.goto('/settings/token-access')
+    await add(page).click()
+    const dialog = page.getByRole('dialog', { name: 'Limit a token' })
+    await dialog.getByRole('combobox', { name: 'Token' }).selectOption(free!.id)
+    const days = dialog.getByRole('textbox', { name: 'History' })
+    const message = dialog.getByText('Complete the number, or clear it')
+
+    await days.fill('-')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(message).toBeVisible()
+    await expect(days).toBeFocused()
+    await pictures(page, 'token-limit-incomplete')
+    await days.press('Enter')
+    await expect(message).toBeVisible()
+    expect(await limits(page)).toEqual(before)
+
+    // Emptied, it is an add with neither a channel nor days.
+    await days.fill('')
+    await expect(message).toHaveCount(0)
+    await days.press('Enter')
+    await expect(dialog.getByText('Without either there is no limit.')).toBeVisible()
+    expect(await limits(page)).toEqual(before)
+
+    await days.fill('7')
+    await days.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    expect(byId(await limits(page))).toEqual(byId([...before, { token_id: free!.id, channels: null, history_days: 7 }]))
+  })
+
   test('a token that is limited while the dialog is open is left as it is', async ({ page }) => {
     await page.goto('/settings/token-access')
     await add(page).click()
@@ -324,6 +397,8 @@ test.describe('token limits', () => {
     await dialog.getByRole('textbox', { name: 'History' }).fill('7')
     await put(page, id, 90)
     await expect(dialog.getByText('This token was limited or revoked meanwhile.')).toBeVisible()
+    // Enter saves in this dialog, but not a token that is taken.
+    await dialog.getByRole('textbox', { name: 'History' }).press('Enter')
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
     await expect(dialog.getByRole('combobox', { name: 'Token' })).toHaveValue(id)
   })

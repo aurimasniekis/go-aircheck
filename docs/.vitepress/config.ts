@@ -21,7 +21,7 @@ export default defineConfig({
       { text: 'Tour', link: '/tour' },
       { text: 'Install', link: '/installation' },
       { text: 'Reference', link: '/reference/api', activeMatch: '^/reference/' },
-      { text: '0.1.6', items: [{ text: 'Changelog', link: '/changelog' }, { text: 'Releases', link: `${repository}/releases` }, { text: 'Known limits', link: '/known-limits' }] },
+      { text: '0.1.7', items: [{ text: 'Changelog', link: '/changelog' }, { text: 'Releases', link: `${repository}/releases` }, { text: 'Known limits', link: '/known-limits' }] },
     ],
     sidebar: [
       {

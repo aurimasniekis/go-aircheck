@@ -17,7 +17,43 @@ what is stable and why. Everything is below `/api/v1`.
 | Lists | complete: `{items: []}`; paged: `{items: [], next_cursor?}` with `limit` and `cursor` |
 | Versions | `ETag` on resources that can be edited, `If-Match` on `PUT`; 412 when someone else was faster |
 | Secrets | never returned. `has_<secret>` says one is stored; leaving the field out keeps it; `clear_<secret>: true` removes it |
-| Live changes | SSE `GET /changes` (go-x `changefeed`): `position`, `change {seq,type,id,action}`, `gap`. A change is sent only if the caller's roles and, with a token, its scope allow it; the channel limit of a token does not filter changes, it limits only what the token reads. New roles count for every change made after them; a stream that is behind may still send changes made before a role was removed. The connection closes, with no last event: at once when its session is ended or replaced, by a sign-out, a new password, disabling or deleting the account, a two-factor reset, confirming your password or second factor again or turning two-factor sign-in on; within 30 s when its session expires, or its API token is revoked or expires or the token's owner is disabled; when the caller's roles cannot be read; and when the server shuts down. Reconnect then |
+| Live changes | SSE `GET /changes` (go-x `changefeed`): `position`, `change {seq,type,id,action}`, `gap`; `position` with `within` is in [Changes of the last seconds](#changes-of-the-last-seconds). A change, a replayed one too, is sent only if the caller's roles and, with a token, its scope allow it; the channel limit of a token does not filter changes, it limits only what the token reads. New roles count for every change made after them; a stream that is behind may still send changes made before a role was removed. The connection closes, with no last event: at once when its session is ended or replaced, by a sign-out, a new password, disabling or deleting the account, a two-factor reset, confirming your password or second factor again or turning two-factor sign-in on; within 30 s when its session expires, or its API token is revoked or expires or the token's owner is disabled; when the caller's roles cannot be read; and when the server shuts down. Reconnect then |
+
+## Changes of the last seconds
+
+`GET /changes?live=1` with no position starts at the newest change. It sends a
+`position` event first and then only what changes from there on. A page that
+read its data before it opened the stream adds `within=S`, a whole number of
+seconds: the stream then also replays the changes of the last S seconds. S is
+the time since the page's first request began, plus a margin.
+
+- `within` counts only with `live=1` and no position (`after` or
+  `Last-Event-ID`); otherwise it is ignored, whatever its value. When it counts,
+  a negative or malformed value gets 400. A value above 300 is not an error: the
+  replay is then not covered. A negative or malformed position always gets 400.
+  These answers are plain text.
+- When the replay is covered, the event is `position`, its id is `seq`, and its
+  data is `{"seq":N,"within":S,"latest":M}`. `seq` (N) is the position before the
+  first replayed change. `latest` (M) is the newest change when the stream read the
+  log. Changes after N up to M are replayed, later ones are live. N equals M when
+  nothing was replayed.
+- It is covered when S is at most 300, when at most 1000 changes were recorded
+  in that time, and when the log reaches back that far. Otherwise the data is
+  `{"seq":N}` with the newest N, and no `within` or `latest`. The stream goes on
+  live. No `gap` is sent for this. A client that sent `within` and finds none in
+  the data fetches its data again, after this event. It uses `seq` in place of
+  `latest`: every change that follows is new.
+- A replayed change passes the same filter as a live one. The caller's roles, and
+  with a token its scope, decide whether it is sent.
+- A change's time is when it was recorded, before its commit. The margin must cover
+  the longest write transaction.
+- The client keeps the first `latest`. A change with a higher `seq` is new to the
+  page, and one with a lower or equal `seq` may be a replay. It does not wait for
+  `latest` itself to arrive, because a filter can hide it. A reconnect sends no
+  `position`. Replayed changes may already be in the page's data; reading again the
+  resource a change names is harmless.
+- If the stream fails before its `position` event, a new stream needs a new `within`
+  value, because EventSource repeats the same URL.
 
 ## Endpoints
 

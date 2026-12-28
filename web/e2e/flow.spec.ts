@@ -182,3 +182,31 @@ base('the first administrator is made with the token from the log, and settings 
     await s.stop()
   }
 })
+
+// The live stream starts with the changes made while the page loaded, so
+// nothing has to be asked for twice to be sure of having them.
+test('a page load asks for everything once', async ({ page }, info) => {
+  // A server of its own: what other tests change would be asked for again.
+  const s = await startServer(`${info.project.name}-load-${info.workerIndex}`)
+  try {
+    await page.goto(`${s.url}/sign-in`)
+    await page.getByLabel('Username').fill(ADMIN.username)
+    await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+    for (const path of ['/', '/settings/channels']) {
+      const asked: string[] = []
+      const count = (r: import('@playwright/test').Request) => new URL(r.url()).pathname.startsWith('/api/') && asked.push(r.url().slice(s.url.length))
+      page.on('request', count)
+      await page.goto(s.url + path)
+      await expect.poll(() => asked.filter((u) => u.startsWith('/api/v1/changes?'))).toEqual([expect.stringMatching(/live=1&within=\d+$/)])
+      // Time for the position to arrive, and for anything it would start.
+      await page.waitForTimeout(2000)
+      page.off('request', count)
+      expect(asked.filter((u, i) => asked.indexOf(u) !== i), path).toEqual([])
+    }
+  } finally {
+    await page.goto('about:blank') // its open stream would complain
+    await s.stop()
+  }
+})
