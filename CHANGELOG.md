@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.7 - 2026-12-28
+
 ### Changed
 
 - The interface uses ts-x-ui 0.5.0.
@@ -12,8 +14,8 @@ follow [Semantic Versioning](https://semver.org).
   loaded, and loads again only what they affect.
 - A message that appears while a dialog is open is shown above it, at the top of
   the screen, and can be used there.
-- In a watchlist and in a token limit, a number that is only partly typed is not
-  sent; the field says to complete it or clear it.
+- A number that is only partly typed is not sent, in settings and in dialogs;
+  the field says to complete it or clear it.
 - **Settings → Token access**: Enter saves a limit.
 
 ## 0.1.6 - 2026-12-28
