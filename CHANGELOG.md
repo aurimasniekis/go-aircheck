@@ -18,6 +18,11 @@ follow [Semantic Versioning](https://semver.org).
   again.
 - Of several records asked for, only the last one opens. A record that cannot
   be loaded is said.
+- **Settings → Token access**: **Limit a token** offers only tokens without a
+  limit, and says so when every token has one. It asks for a channel or a number
+  of days before it adds a limit.
+- A limit is edited for its own token. The limit of a token that is not one of
+  yours, revoked or somebody else's, is marked and shows the token's ID.
 
 ## 0.1.4 - 2026-12-28
 

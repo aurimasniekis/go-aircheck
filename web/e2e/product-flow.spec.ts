@@ -257,3 +257,112 @@ test('a dialog that is open is not replaced by one that was asked for before', a
   await release(items[0]!.id)
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Add a provider')
 })
+
+test.describe('token limits', () => {
+  type Limit = { token_id: string; channels: string[] | null; history_days: number }
+  const limits = async (page: Page) => ((await (await page.request.get('/api/v1/token-limits')).json()) as { items: Limit[] }).items
+  const own = async (page: Page) => (await (await page.request.get('/api/v1/auth/tokens')).json()) as { id: string; name: string }[]
+  const put = async (page: Page, id: string, history_days: number) => expect(await page.request.put(`/api/v1/token-limits/${id}`, { headers: await csrf(page), data: { channels: [], history_days } })).toBeOK()
+  const byId = (list: Limit[]) => [...list].sort((a, b) => a.token_id.localeCompare(b.token_id))
+  /** A picture of the page as it is, and one as wide as a phone. */
+  const pictures = async (page: Page, name: string) => {
+    const size = page.viewportSize()!
+    await goodPage(page)
+    await picture(page, `flow-${name}`)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await goodPage(page)
+    await picture(page, `flow-${name}-390`)
+    await page.setViewportSize(size)
+  }
+  const add = (page: Page) => page.getByRole('button', { name: 'Limit a token' })
+  const row = (page: Page, text: string) => page.getByRole('list', { name: 'Limits' }).getByRole('listitem').filter({ hasText: text })
+
+  // Each test leaves the limits as it found them.
+  let before: Limit[]
+  test.beforeEach(async ({ page }) => {
+    before = await limits(page)
+  })
+  test.afterEach(async ({ page }) => {
+    const ids = before.map((l) => l.token_id)
+    for (const l of await limits(page)) if (!ids.includes(l.token_id)) await put(page, l.token_id, 0)
+  })
+
+  test('adding offers only tokens without a limit, and adds no empty one', async ({ page }) => {
+    const tokens = await own(page)
+    const free = tokens.filter((t) => !before.some((l) => l.token_id === t.id))
+    expect(free.length).toBeLessThan(tokens.length)
+    await page.goto('/settings/token-access')
+    await add(page).click()
+    const dialog = page.getByRole('dialog', { name: 'Limit a token' })
+    const choice = dialog.getByRole('combobox', { name: 'Token' })
+    await expect(choice.getByRole('option')).toHaveText(free.map((t) => t.name))
+
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog.getByText('Without either there is no limit.')).toBeVisible()
+    expect(await limits(page)).toEqual(before)
+    await pictures(page, 'token-limit-empty')
+
+    const chosen = free[1]!
+    await choice.selectOption(chosen.id)
+    await dialog.getByRole('textbox', { name: 'History' }).fill('7')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(byId(await limits(page))).toEqual(byId([...before, { token_id: chosen.id, channels: null, history_days: 7 }]))
+
+    // With every token limited there is nothing to add, and the page says so.
+    for (const t of free) await put(page, t.id, 3)
+    await expect(page.getByText('All your tokens are limited.')).toBeVisible()
+    await expect(add(page)).toBeDisabled()
+    await pictures(page, 'token-limits-all')
+  })
+
+  test('a token that is limited while the dialog is open is left as it is', async ({ page }) => {
+    await page.goto('/settings/token-access')
+    await add(page).click()
+    const dialog = page.getByRole('dialog', { name: 'Limit a token' })
+    const id = await dialog.getByRole('combobox', { name: 'Token' }).inputValue()
+    await dialog.getByRole('textbox', { name: 'History' }).fill('7')
+    await put(page, id, 90)
+    await expect(dialog.getByText('This token was limited or revoked meanwhile.')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(dialog.getByRole('combobox', { name: 'Token' })).toHaveValue(id)
+  })
+
+  test('the limit of a revoked token is shown and changed, and no other one', async ({ page }) => {
+    const made = await page.request.post('/api/v1/auth/tokens', { headers: await csrf(page), data: { name: 'Soon gone', permissions: [], expires_in: 3600 } })
+    const { id } = (await made.json()) as { id: string }
+    await put(page, id, 5)
+    expect(await page.request.delete(`/api/v1/auth/tokens/${id}`, { headers: await csrf(page) })).toBeOK()
+    const others = (await limits(page)).filter((l) => l.token_id !== id)
+
+    await page.goto('/settings/token-access')
+    await expect(row(page, id)).toContainText('not one of your tokens: revoked, or somebody else’s')
+    await expect(row(page, 'Kitchen radio')).not.toContainText('not one of your tokens')
+    await pictures(page, 'token-limits-revoked')
+    await row(page, id).getByRole('button', { name: /^Edit/ }).click()
+    const dialog = page.getByRole('dialog', { name: `Limit ${id}` })
+    await expect(dialog.getByRole('status', { name: 'Token' })).toHaveText(id)
+    await expect(dialog.getByRole('combobox', { name: 'Token' })).toHaveCount(0)
+    await dialog.getByRole('textbox', { name: 'History' }).fill('9')
+    await pictures(page, 'token-limit-revoked-edit')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(byId(await limits(page))).toEqual(byId([...others, { token_id: id, channels: null, history_days: 9 }]))
+  })
+
+  for (const [when, answer] of [
+    ['have not loaded', undefined],
+    ['could not be loaded', { status: 409, contentType: 'application/problem+json', body: '{"title":"Conflict","status":409}' }],
+  ] as const) {
+    test(`no token is offered while the limits ${when}`, async ({ page }) => {
+      await page.route(/\/api\/v1\/token-limits$/, (route) => (answer ? route.fulfill(answer) : undefined))
+      const tokens = page.waitForResponse(/\/api\/v1\/auth\/tokens$/)
+      await page.goto('/settings/token-access')
+      await (await tokens).finished()
+      if (answer) await expect(page.getByText('The limits could not be loaded')).toBeVisible()
+      await expect(add(page)).toBeDisabled()
+      await expect(page.getByText('All your tokens are limited.')).toHaveCount(0)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+  }
+})
