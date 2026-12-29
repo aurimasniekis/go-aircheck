@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Button, Collapsible, Dialog, NativeSelect, Field, Notice, Text } from '@aurimasniekis/ts-x-ui'
-import { useAppMutation } from '@aurimasniekis/ts-x-ui/api'
+import { ApiError, useAppMutation } from '@aurimasniekis/ts-x-ui/api'
 import { serverSubmit, useAppForm } from '@aurimasniekis/ts-x-ui/forms'
 import { keepSecret, secretFields, type SecretValue } from '@aurimasniekis/ts-x-ui/inputs'
 import { UnsavedChangesGuard } from '@aurimasniekis/ts-x-ui/navigation'
@@ -19,23 +19,36 @@ interface Values {
   enabled: boolean
 }
 
+/** The fields under "More". */
+const underMore = ['name', 'slug', 'endpoint', 'interval_seconds']
+
+const hasRegions = (t?: ProviderType) => !!t?.regions?.length
+const hasInterval = (t?: ProviderType) => t?.family === 'broadcast' && t.default_interval_seconds > 0
+
 /** ProviderDialog adds a provider of one of the types, or changes one. */
 export function ProviderDialog({ types, provider: p, etag, onClose, onSaved }: { types: readonly ProviderType[]; provider?: Provider; etag?: string; onClose: () => void; onSaved?: (p: Provider) => void }) {
   const [typeID, setTypeID] = React.useState(p?.type ?? types[0]?.id ?? '')
   const type = types.find((t) => t.id === typeID)
+  const [more, setMore] = React.useState(false)
   const save = useAppMutation({
     mutationFn: (body: Schemas['SourcesInput']) => (p ? api.put('/providers/{id}', { path: { id: p.id }, body, ifMatch: etag }) : api.post('/providers', { body })),
     success: (saved: Provider) => (p ? `${saved.name} was saved.` : `${saved.name} was added.`),
     invalidate: [['providers'], ['channels'], ['metadata']],
     silentErrors: true,
   })
+  // Only the fields that the service has: what the server says of another one belongs above the form.
+  const shown = ['name', 'slug', 'endpoint', ...(type && type.secret !== 'none' ? ['secret'] : []), ...(hasRegions(type) ? ['regions'] : []), ...(hasInterval(type) ? ['interval_seconds'] : [])]
   const form = useAppForm({
     defaultValues: { name: p?.name ?? '', slug: p?.slug ?? '', endpoint: p?.endpoint ?? '', secret: keepSecret, regions: p?.regions ?? [], interval_seconds: p?.interval_seconds || undefined, enabled: p?.enabled ?? true } as Values,
     ...serverSubmit(async ({ secret, interval_seconds, ...v }: Values) => {
-      const saved = await save.mutateAsync({ ...v, ...secretFields('secret', secret), type: typeID, description: p?.description ?? '', interval_seconds: interval_seconds ?? 0 })
+      const saved = await save.mutateAsync({ ...v, ...secretFields('secret', secret), type: typeID, description: p?.description ?? '', interval_seconds: interval_seconds ?? 0 }).catch((e: unknown) => {
+        // A closed part does not show its message, and its field cannot take the focus.
+        if (e instanceof ApiError && underMore.some((f) => shown.includes(f) && f in e.fieldErrors())) setMore(true)
+        throw e
+      })
       onSaved?.(saved)
       onClose()
-    }, ['name', 'slug', 'endpoint', 'secret', 'regions', 'interval_seconds']),
+    }, shown),
   })
   const dirty = useStore(form.store, (s) => !s.isDefaultValue && !s.isSubmitting && !s.isSubmitted)
   if (!type) return null
@@ -59,7 +72,11 @@ export function ProviderDialog({ types, provider: p, etag, onClose, onSaved }: {
             {!p && (
               <Field label="Service">
                 {(props) => (
-                  <NativeSelect {...props} value={typeID} onChange={(e) => (setTypeID(e.target.value), form.setFieldValue('regions', []))}>
+                  <NativeSelect {...props} value={typeID} onChange={(e) => {
+                    setTypeID(e.target.value)
+                    // Only what was chosen: ts-x-ui 0.6.0 throws when it sends a form that was given a value for a field it never showed.
+                    if (form.state.values.regions.length) form.setFieldValue('regions', [])
+                  }}>
                     {types.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
@@ -73,18 +90,18 @@ export function ProviderDialog({ types, provider: p, etag, onClose, onSaved }: {
             {type.secret !== 'none' && (
               <form.AppField name="secret">{(f) => <f.SecretField label={type.secret === 'required' ? 'API key' : 'API key (optional)'} stored={!!p?.has_secret} hint={type.secret_help} autoComplete="off" />}</form.AppField>
             )}
-            {!!type.regions?.length && (
+            {hasRegions(type) && (
               <form.AppField name="regions">
                 {(f) => <f.MultiSelectField label="Regions" hint="Whose channels to look for. None chosen: every region, which is a lot of channels." placeholder="Every region" options={(type.regions ?? []).map((r) => ({ value: r.id, label: r.name, description: r.timezone }))} />}
               </form.AppField>
             )}
             <form.AppField name="enabled">{(f) => <f.SwitchField label="Enabled" hint="One that is off is not asked. What it collected stays." />}</form.AppField>
-            <Collapsible title="More">
+            <Collapsible title="More" open={more} onOpenChange={setMore}>
               <div className="flex flex-col gap-(--space-form) pt-2">
                 <form.AppField name="name">{(f) => <f.TextField label="Name" placeholder={type.name} maxLength={100} />}</form.AppField>
                 <form.AppField name="slug">{(f) => <f.TextField label="Short name" placeholder={type.id.replaceAll('_', '-')} hint="For addresses, the API and Terraform" maxLength={60} />}</form.AppField>
                 <form.AppField name="endpoint">{(f) => <f.TextField label="Address" placeholder={type.default_endpoint} hint="Only when it is somewhere else than usual" inputMode="url" />}</form.AppField>
-                {type.family === 'broadcast' && type.default_interval_seconds > 0 && (
+                {hasInterval(type) && (
                   <form.AppField name="interval_seconds">{(f) => <f.NumberField label="Ask every" unit="seconds" integer placeholder={String(type.default_interval_seconds)} hint="Asking more often than usual can get you blocked" />}</form.AppField>
                 )}
               </div>

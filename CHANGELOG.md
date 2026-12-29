@@ -5,6 +5,30 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.8 - 2026-12-29
+
+### Changed
+
+- The interface uses ts-x-ui 0.6.0.
+- In a dialog or settings form that is refused, the first wrong field takes the
+  focus, unless you have moved on, and keeps its message until its value
+  changes.
+- After a refusal, Save asks the server again.
+- In the dialog of a provider, **More** opens when a field in it is refused. A
+  refusal of a field that the service does not have is said above the form.
+- With two-factor sign-in, signing in again in **Your session has ended** keeps
+  the page and a half-filled form, for the same user.
+- A table that could not be reloaded keeps its rows and says above them that
+  they may be out of date, with a button to try again.
+- **Guide → Timeline**: turning a phone and back leaves a moved timeline where
+  it was. A programme that runs at most 5 minutes into the next still shares its
+  line; its times stay as they are.
+- The audit log names a webhook by scheme and host.
+- The server log names Pulse by scheme and host.
+- The log names an MCP server by its scheme and host only.
+- Every server of a Pulse address list needs a scheme and takes no user or
+  password. A list that is already stored keeps working.
+
 ## 0.1.7 - 2026-12-28
 
 ### Added

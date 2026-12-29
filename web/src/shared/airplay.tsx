@@ -43,7 +43,7 @@ export function Airplay({ filter, title = 'Plays over time' }: { filter: StatsFi
       loading={q.isPending}
       busy={q.isPlaceholderData}
       error={q.error}
-      onRetry={() => void q.refetch()}
+      onRetry={() => q.refetch()}
       empty="Nothing was played in this time."
       note={points?.some((p) => p.partial) ? 'The first or last bar covers only a part of its time.' : undefined}
     />
@@ -65,7 +65,7 @@ export function WhenPlayed({ filter }: { filter: StatsFilter }) {
       loading={q.isPending}
       busy={q.isPlaceholderData}
       error={q.error}
-      onRetry={() => void q.refetch()}
+      onRetry={() => q.refetch()}
       format={(n) => `${n} plays`}
     />
   )

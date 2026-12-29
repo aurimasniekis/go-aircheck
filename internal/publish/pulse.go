@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -105,14 +107,37 @@ func (p *Pulse) ensure(ctx context.Context) (*pulse.Client, error) {
 	}
 	c, err := pulse.Connect(cfg.URL, opts...)
 	if err != nil {
+		err = withoutAddress(err)
 		p.setState(PulseError, err.Error())
 		p.conf = "" // try again next time
 		return nil, err
 	}
 	p.client = c
 	p.setState(PulseConnected, "")
-	p.log.Info("connected to Pulse", "url", cfg.URL)
+	p.log.Info("connected to Pulse", "url", serverOrigins(cfg.URL))
 	return c, nil
+}
+
+// withoutAddress replaces an error that quotes a server's address. The reason
+// inside it can quote a part of a password too, so none of it is kept.
+func withoutAddress(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return errors.New("the address could not be read; save it again, such as tls://pulse.example.com:4222")
+	}
+	return err
+}
+
+// serverOrigins is the scheme and host of every server of an address.
+func serverOrigins(address string) string {
+	servers := settings.PulseServers(address)
+	for i, s := range servers {
+		if !strings.Contains(s, "://") {
+			s = "nats://" + s // as the NATS client reads it
+		}
+		servers[i] = origin(s)
+	}
+	return strings.Join(servers, ",")
 }
 
 // Publish sends one outbox message (outbox.Publisher).
@@ -165,6 +190,9 @@ func (p *Pulse) Status(ctx context.Context) (PulseStatus, error) {
 	p.mu.Lock()
 	s := PulseStatus{State: p.state, Error: p.err, Since: p.since, URL: cfg.URL}
 	p.mu.Unlock()
+	if !settings.PulseURLOK(cfg.URL) {
+		s.URL = "" // an address that does not pass may hold a password
+	}
 	if !cfg.Enabled {
 		s.State, s.Error = PulseDisabled, ""
 	} else if s.State == PulseDisabled {

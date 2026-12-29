@@ -92,7 +92,7 @@ export function Playbacks({ filter, label = 'Playbacks', channel = true, track =
       rowId={(p) => String(p.id)}
       error={q.error}
       errorTitle="The playbacks could not be loaded"
-      onRetry={() => void q.refetch()}
+      onRetry={() => q.refetch()}
       busy={q.isPlaceholderData}
       loadMore={q}
       autoLoad

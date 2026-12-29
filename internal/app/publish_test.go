@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,6 +22,8 @@ import (
 	"github.com/aurimasniekis/go-aircheck/internal/apptest"
 	"github.com/aurimasniekis/go-aircheck/internal/config"
 	"github.com/aurimasniekis/go-aircheck/internal/publish"
+	"github.com/aurimasniekis/go-aircheck/internal/settings"
+	"github.com/aurimasniekis/go-aircheck/internal/store"
 )
 
 type received struct {
@@ -139,6 +142,136 @@ func TestWebhooks(t *testing.T) {
 	}
 	admin.Want(http.StatusNoContent, "DELETE", "/api/v1/webhooks/"+w.ID, nil, nil)
 	admin.Want(http.StatusNotFound, "GET", "/api/v1/webhooks/"+w.ID, nil, nil)
+}
+
+// auditedURLs is the url of every audit entry of an action on a webhook.
+func auditedURLs(admin *apptest.Client, action string) []string {
+	var log list[struct {
+		Details struct {
+			URL string `json:"url"`
+		} `json:"details"`
+	}]
+	admin.Want(http.StatusOK, "GET", "/api/v1/audit-events?action=webhook."+action, nil, &log)
+	var urls []string
+	for _, e := range log.Items {
+		urls = append(urls, e.Details.URL)
+	}
+	return urls
+}
+
+func TestWebhookAuditAddress(t *testing.T) {
+	s := apptest.New(t)
+	admin := s.Admin()
+	hook := map[string]any{"name": "Automation", "url": "https://hooks.example.com:8443/path-part?key=query-part#fragment-part", "enabled": true, "event_types": []string{}}
+	var w publish.Webhook
+	admin.Want(http.StatusCreated, "POST", "/api/v1/webhooks", hook, &w)
+	admin.Put(http.StatusOK, "/api/v1/webhooks/"+w.ID, hook, nil)
+	admin.Want(http.StatusOK, "POST", "/api/v1/webhooks/"+w.ID+"/rotate-secret", nil, nil)
+	admin.Want(http.StatusNoContent, "DELETE", "/api/v1/webhooks/"+w.ID, nil, nil)
+
+	for _, action := range []string{"create", "update", "rotate_secret", "delete"} {
+		if got := auditedURLs(admin, action); !slices.Equal(got, []string{"https://hooks.example.com:8443"}) {
+			t.Errorf("%s: %q", action, got)
+		}
+	}
+	var all json.RawMessage
+	admin.Want(http.StatusOK, "GET", "/api/v1/audit-events", nil, &all)
+	for _, part := range []string{"path-part", "query-part", "fragment-part"} {
+		if strings.Contains(string(all), part) {
+			t.Errorf("the audit log holds %s: %s", part, all)
+		}
+	}
+}
+
+func TestPulseLogAddress(t *testing.T) {
+	url, account := natsServer(t)
+	s, _ := apptest.Serve(t)
+	admin := s.Admin()
+	admin.Put(http.StatusOK, "/api/v1/settings/pulse", map[string]any{"enabled": true, "url": url + "/path-part?key=query-part", "prefix": "evt." + config.Name, "credentials": creds(t, account, "app")}, nil)
+	var st publish.PulseStatus
+	if admin.Want(http.StatusOK, "POST", "/api/v1/pulse/test", nil, &st); st.State != publish.PulseConnected {
+		t.Fatalf("connected: %+v", st)
+	}
+	if logs := s.Logs(); !strings.Contains(logs, `"url":"`+url+`"`) || strings.Contains(logs, "path-part") || strings.Contains(logs, "query-part") {
+		t.Errorf("logs: %s", logs)
+	}
+}
+
+// NATS reads a list at the commas, so each server is checked like a single one.
+func TestPulseServerList(t *testing.T) {
+	s := apptest.New(t)
+	admin := s.Admin()
+	put := func(want int, url string) {
+		t.Helper()
+		admin.Put(want, "/api/v1/settings/pulse", map[string]any{"enabled": false, "url": url, "prefix": "evt.test"}, nil)
+	}
+	for _, bad := range []string{
+		"nats://a:4222,nats://user:path-part@b:4222",
+		"nats://a:4222, nats://user@b:4222",
+		"nats://user:path-part@a:4222,nats://b:4222",
+		"nats://127.0.0.1:1,nats://user:pa/path-part@b:4222",
+		"nats://user:12/path-part@b",
+		"nats://user:12?path-part@b",
+		"nats://user:12#path-part@b",
+		"nats://a:4222,b:4222",
+		"nats://a:4222,https://b:4222",
+		"nats://a:4222,nats://",
+		",",
+	} {
+		put(http.StatusUnprocessableEntity, bad)
+	}
+	put(http.StatusOK, "nats://a:4222, tls://b:4222,")
+}
+
+// A stored list that does not pass the checks loads, and nothing of it but
+// schemes and hosts is logged or shown in the status.
+func TestPulseStoredList(t *testing.T) {
+	url, account := natsServer(t)
+	s, _ := apptest.Serve(t)
+	admin := s.Admin()
+	const path = "/api/v1/settings/pulse"
+	admin.Put(http.StatusOK, path, map[string]any{"enabled": true, "url": url, "prefix": "evt." + config.Name, "credentials": creds(t, account, "app")}, nil)
+	// The same section without its checks.
+	unchecked := settings.Define("pulse", "Pulse", func() settings.PulseValues { return settings.PulseValues{} }, nil, nil)
+	store1 := func(list string) {
+		t.Helper()
+		if _, err := unchecked.Put(store.System(t.Context(), "test"), s.Store, settings.PulseValues{Enabled: true, URL: list, Prefix: "evt." + config.Name}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := func(method, path string) (st publish.PulseStatus) {
+		t.Helper()
+		admin.Want(http.StatusOK, method, path, nil, &st)
+		if got, _ := json.Marshal(st); strings.Contains(string(got), "path-part") || strings.Contains(string(got), "invalid port") {
+			t.Errorf("status: %s", got)
+		}
+		return st
+	}
+
+	bad := "nats://127.0.0.1:1,nats://user:pa/path-part@b:4222"
+	store1(bad)
+	var got settings.PulseValues
+	if admin.Want(http.StatusOK, "GET", path, nil, &got); got.URL != bad {
+		t.Errorf("the stored address: %q", got.URL)
+	}
+	if st := status("POST", "/api/v1/pulse/test"); st.State != publish.PulseError || st.Error == "" {
+		t.Errorf("unreadable: %+v", st)
+	}
+	admin.Want(http.StatusCreated, "POST", "/api/v1/users", newUser("bob", "viewer"), nil)
+	for deadline := time.Now().Add(20 * time.Second); status("GET", "/api/v1/pulse/status").LastError == ""; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("no publish was tried")
+		}
+	}
+
+	store1(url + ",nats://user:path-part@127.0.0.1:1")
+	if st := status("POST", "/api/v1/pulse/test"); st.State != publish.PulseConnected {
+		t.Errorf("connected: %+v", st)
+	}
+	logs := s.Logs()
+	if !strings.Contains(logs, `"url":"`+url+`,nats://127.0.0.1:1"`) || strings.Contains(logs, "path-part") || strings.Contains(logs, "invalid port") {
+		t.Errorf("logs: %s", logs)
+	}
 }
 
 // natsServer starts NATS with JetStream as Pulse runs it: operator mode, users

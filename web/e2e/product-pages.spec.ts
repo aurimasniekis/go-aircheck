@@ -396,6 +396,26 @@ test('the days of the history are cleared', async ({ page }, info) => {
   await goodPage(page)
 })
 
+test('a table that could not be reloaded keeps its rows and says so once', async ({ page }, info) => {
+  await page.clock.install()
+  await page.goto('/radio/tracks')
+  const table = page.getByRole('main')
+  await expect(table.getByRole('link').first()).toBeVisible()
+  const tracks = /\/api\/v1\/tracks(\?|$)/
+  await page.route(tracks, (route) => route.fulfill({ status: 409, contentType: 'application/problem+json', body: '{"title":"Conflict","status":409}' }))
+  // Some minutes later the connection comes back, and the page loads it again.
+  await page.clock.fastForward('10:00')
+  await page.evaluate(() => ['offline', 'online'].forEach((type) => window.dispatchEvent(new Event(type))))
+  await expect(page.getByText('The tracks could not be loaded')).toHaveCount(1)
+  await expect(page.getByText('These rows may be out of date.')).toBeVisible()
+  await expect(table.getByRole('link').first()).toBeVisible()
+  await goodPage(page)
+  await picture(page, `table-reload-failed-${info.project.name}`)
+  await page.unroute(tracks)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('These rows may be out of date.')).toHaveCount(0)
+})
+
 test.describe('the guide timeline', () => {
   const grid = (page: Page) => page.getByRole('region', { name: 'Programme guide' })
   const place = (page: Page) => grid(page).evaluate((e) => ({ left: e.scrollLeft, top: e.scrollTop }))
@@ -599,6 +619,32 @@ test.describe('the guide timeline', () => {
     await page.clock.fastForward('30:00')
     await page.clock.runFor(100)
     expect(await place(page)).toEqual(moved)
+  })
+
+  test('turning a phone and back leaves a moved grid where it was', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'only a phone is turned')
+    await page.clock.install({ time: today('23:10:00') })
+    await open(page)
+    const upright = page.viewportSize()!
+    const turnAndBack = async () => {
+      // Lying, an hour is wider, so the same time is at another position.
+      await page.setViewportSize({ width: upright.height + 200, height: upright.width })
+      await expect.poll(() => left(page)).toBeGreaterThan(600)
+      await page.setViewportSize(upright)
+      await expect.poll(() => left(page)).toBeGreaterThanOrEqual(499)
+      await expect.poll(() => left(page)).toBeLessThanOrEqual(501)
+    }
+    await read(page, { left: 500, top: 0 })
+    await turnAndBack()
+    // Also the position that the page itself keeps over midnight.
+    await page.clock.fastForward('01:00:00')
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    await page.clock.runFor(100)
+    await expect.poll(() => left(page)).toBeGreaterThanOrEqual(499)
+    // For 150 ms a scroll of the grid's own still counts as the reader's.
+    await settle(page)
+    await page.clock.runFor(200)
+    await turnAndBack()
   })
 
   test('back returns to where the reader was', async ({ page }) => {

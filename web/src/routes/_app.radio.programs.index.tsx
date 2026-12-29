@@ -46,7 +46,7 @@ function Programs() {
         rowId={(p) => String(p.id)}
         error={q.error}
         errorTitle="The programmes could not be loaded"
-        onRetry={() => void q.refetch()}
+        onRetry={() => q.refetch()}
         defaultSort={{ id: 'last_at', desc: true }}
         toolbar={<DataTable.Search placeholder="Search programmes" />}
         empty={<EmptyState icon={Mic} title="No programmes yet" description="They appear here when a station names them." />}

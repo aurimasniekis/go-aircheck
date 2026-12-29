@@ -131,7 +131,7 @@ function Channels() {
         rowLabel={(c) => c.name}
         error={q.error}
         errorTitle="The channels could not be loaded"
-        onRetry={() => void q.refetch()}
+        onRetry={() => q.refetch()}
         search={search.q ?? ''}
         onSearchChange={(v) => ask({ q: v || undefined })}
         filters={{ type: search.type, enabled: search.enabled, tags: search.tag }}
