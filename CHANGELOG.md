@@ -17,8 +17,8 @@ follow [Semantic Versioning](https://semver.org).
 - A long webhook address no longer widens the webhook table; it is cut
   short.
 - A refused role is said at the Role field of the user dialog.
-- **Try again** shows that it is running, and the error stays in place during
-  the reload.
+- **Try again** shows that it is running where the error stays in place during the
+  reload.
 
 ### Fixed
 
