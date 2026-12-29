@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.9 - 2026-12-29
+
 ### Changed
 
 - The interface uses ts-x-ui 0.6.1.
@@ -12,6 +14,11 @@ follow [Semantic Versioning](https://semver.org).
   the regions and **Ask every**.
 - **More** in the dialog of a provider stays open while **Ask every** is only
   partly typed.
+- A long webhook address no longer widens the webhook table; it is cut
+  short.
+- A refused role is said at the Role field of the user dialog.
+- **Try again** shows that it is running, and the error stays in place during
+  the reload.
 
 ### Fixed
 

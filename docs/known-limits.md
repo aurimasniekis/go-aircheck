@@ -1,6 +1,6 @@
 # Known limits
 
-What version 0.1.8 does not do, or does only partly.
+What version 0.1.9 does not do, or does only partly.
 
 ## Sources
 
