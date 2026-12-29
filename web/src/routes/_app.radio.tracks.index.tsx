@@ -52,7 +52,7 @@ function Tracks() {
         rowId={(t) => String(t.id)}
         error={q.error}
         errorTitle="The tracks could not be loaded"
-        onRetry={() => void q.refetch()}
+        onRetry={() => q.refetch()}
         busy={q.isPlaceholderData}
         search={search.q ?? ''}
         onSearchChange={(v) => ask({ q: v || undefined })}

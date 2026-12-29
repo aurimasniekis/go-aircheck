@@ -5,6 +5,17 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- The interface uses ts-x-ui 0.6.0.
+- In a dialog or settings form that is refused, the first wrong field takes the
+  focus and keeps its message until its value changes.
+- A table that could not be reloaded keeps its rows and says above them that
+  they may be out of date, with a button to try again.
+- **Guide → Timeline**: turning a phone and back leaves a moved timeline where
+  it was. A programme that runs at most 5 minutes into the next still shares its
+  line; its times stay as they are.
+
 ## 0.1.7 - 2026-12-28
 
 ### Added

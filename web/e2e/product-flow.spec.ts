@@ -43,6 +43,26 @@ test('a watchlist is tried, made, changed and deleted', async ({ page }) => {
   await expect(page.getByText('Every lighthouse was deleted')).toBeVisible()
 })
 
+test('a refused watchlist name takes the focus and keeps its message until it changes', async ({ page }) => {
+  await page.route(/\/api\/v1\/watchlists$/, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Unprocessable Entity', status: 422, errors: [{ field: 'body.name', message: 'This name is not accepted' }] }) })
+      : route.fallback(),
+  )
+  await page.goto('/watchlists')
+  await page.getByRole('button', { name: 'New watchlist' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New watchlist' })
+  const name = dialog.getByRole('textbox', { name: /^Name/ })
+  await name.fill('Refused')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(name).toBeFocused()
+  await expect(dialog.getByText('This name is not accepted')).toHaveCount(1)
+  await name.blur()
+  await expect(dialog.getByText('This name is not accepted')).toBeVisible()
+  await name.fill('Refused no more')
+  await expect(dialog.getByText('This name is not accepted')).toHaveCount(0)
+})
+
 test('a partly filled number keeps a watchlist from being tried or made', async ({ page }) => {
   const sent: string[] = []
   page.on('request', (r) => r.method() !== 'GET' && r.url().includes('/api/v1/watchlists') && sent.push(r.url()))
@@ -62,7 +82,7 @@ test('a partly filled number keeps a watchlist from being tried or made', async 
     await expect(quiet).toBeFocused()
     await quiet.blur()
   }
-  await message.scrollIntoViewIfNeeded()
+  await expect(message).toBeInViewport()
   await pictures(page, 'watchlist-incomplete')
   await quiet.press('Enter')
   expect(sent).toEqual([])
@@ -341,6 +361,7 @@ test.describe('token limits', () => {
 
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByText('Without either there is no limit.')).toBeVisible()
+    await expect(dialog.locator('[aria-invalid="true"]')).toBeFocused()
     expect(await limits(page)).toEqual(before)
     await pictures(page, 'token-limit-empty')
 

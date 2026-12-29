@@ -59,7 +59,11 @@ export function ProviderDialog({ types, provider: p, etag, onClose, onSaved }: {
             {!p && (
               <Field label="Service">
                 {(props) => (
-                  <NativeSelect {...props} value={typeID} onChange={(e) => (setTypeID(e.target.value), form.setFieldValue('regions', []))}>
+                  <NativeSelect {...props} value={typeID} onChange={(e) => {
+                    setTypeID(e.target.value)
+                    // Only what was chosen: ts-x-ui 0.6.0 throws when it sends a form that was given a value for a field it never showed.
+                    if (form.state.values.regions.length) form.setFieldValue('regions', [])
+                  }}>
                     {types.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}

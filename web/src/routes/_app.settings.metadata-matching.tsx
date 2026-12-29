@@ -148,7 +148,7 @@ function Programmes() {
         rowId={(l) => String(l.id)}
         error={q.error}
         errorTitle="The programmes could not be loaded"
-        onRetry={() => void q.refetch()}
+        onRetry={() => q.refetch()}
         busy={q.isPlaceholderData}
         search={search.q ?? ''}
         onSearchChange={(v) => ask({ q: v || undefined })}

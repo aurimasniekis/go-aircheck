@@ -48,7 +48,12 @@ function TokenAccess() {
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!editing || taken || holdIncomplete(e.currentTarget)) return
-    if (nothing) return setEditing({ ...editing, tried: true })
+    if (nothing) {
+      const form = e.currentTarget
+      // As the library's forms do: the wrong field takes the focus, after its message is drawn.
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+      return setEditing({ ...editing, tried: true })
+    }
     save.mutate({ token_id: editing.token_id, channels: editing.channels ?? [], history_days: editing.history_days ?? 0 }, { onSuccess: dialog.opened!.close })
   }
   return (

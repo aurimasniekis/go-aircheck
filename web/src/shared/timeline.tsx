@@ -1,11 +1,11 @@
 import * as React from 'react'
 import { cn } from '@aurimasniekis/ts-x-ui'
-import { shortDate, TimelineView, type TimelineEvent } from '@aurimasniekis/ts-x-ui/calendar'
+import { TimelineView, type TimelineEvent } from '@aurimasniekis/ts-x-ui/calendar'
 import { useIsMobile } from '@aurimasniekis/ts-x-ui/hooks'
 import type { Schemas } from '@/api'
 import { categoryName, ChannelMark, episodeText, StateBadge } from './broadcast'
 import type { Airing } from './queries'
-import { clock, dayOf, zoneName } from './time'
+import { clock, dayOf } from './time'
 
 const looks: Partial<Record<Airing['category'], string>> = {
   movie: 'border-l-tint1',
@@ -20,47 +20,6 @@ const looks: Partial<Record<Airing['category'], string>> = {
 const tinted = 'bg-surface bg-linear-to-r from-accent-soft to-accent-soft'
 
 const about = (a: Airing) => [episodeText(a), a.category !== 'unknown' && categoryName(a.category)].filter(Boolean).join(' · ')
-
-/** A programme that runs this little into the next one of its channel is drawn as ending where that one starts. */
-const SLIGHT = 5 * 60_000
-
-/**
- * Where such programmes are drawn to end, by their id: at the first later start
- * that is in their last 5 minutes, whatever else is in between. Only the box is
- * shorter: the whole overlap would take a lane of its own, and on a phone there
- * is room for one. Programmes with the same start are left alone.
- */
-function drawnEnds(rows: Props['rows']) {
-  const ends = new Map<string, string>()
-  for (const r of rows) {
-    const list = (r.airings ?? []).map((a) => ({ a, from: Date.parse(a.start_at), to: Date.parse(a.end_at) })).sort((x, y) => x.from - y.from)
-    list.forEach((x, i) => {
-      // Sorted by start, so nothing after the programme's end needs a look.
-      for (let j = i + 1; j < list.length && list[j]!.from < x.to; j++) {
-        const next = list[j]!
-        if (next.from > x.from && x.to - next.from <= SLIGHT) {
-          ends.set(String(x.a.id), next.a.start_at)
-          break
-        }
-      }
-    })
-  }
-  return ends
-}
-
-/**
- * The times of a programme as the library writes them, for one whose box is
- * shorter than it is: the library knows only the box. `changes` is a day on
- * which the clocks change, where a time needs its zone.
- */
-function times(a: Airing, zone: string, changes: boolean) {
-  const [first, last] = [dayOf(a.start_at, zone), dayOf(Date.parse(a.end_at) - 1, zone)]
-  const at = (t: string) => {
-    const day = dayOf(t, zone)
-    return [first !== last && shortDate(day), first.slice(0, 4) !== last.slice(0, 4) && day.slice(0, 4), clock(t, zone), changes && zoneName(t, zone)].filter(Boolean).join(' ')
-  }
-  return `${at(a.start_at)} – ${at(a.end_at)}`
-}
 
 type Props = {
   rows: readonly Schemas['GuideRow'][]
@@ -97,8 +56,6 @@ const Day = React.memo(function Day({ rows, from, to, zone, on, scrollTo, opened
   const airings = React.useMemo(() => new Map(rows.flatMap((r) => r.airings ?? []).map((a) => [String(a.id), a])), [rows])
   // While another day loads, the rows are still those of the day before: they say nothing about this one.
   const lines = React.useMemo(() => rows.map((r) => ({ id: r.channel.id, title: r.channel.name, empty: busy ? undefined : 'No schedule for this day' })), [rows, busy])
-  const ends = React.useMemo(() => drawnEnds(rows), [rows])
-  const changes = to - from !== 86_400_000
   const events = React.useMemo(() => {
     const live = new Set(on.split(','))
     return rows.flatMap((r) =>
@@ -107,19 +64,13 @@ const Day = React.memo(function Day({ rows, from, to, zone, on, scrollTo, opened
         row: r.channel.id,
         title: a.title,
         start: a.start_at,
-        end: ends.get(String(a.id)) ?? a.end_at,
+        end: a.end_at,
         to: `/guide/airing/${a.id}`,
         className: cn('border border-l-2 border-subtle', looks[a.category] ?? 'border-l-strong', live.has(String(a.id)) ? tinted : 'bg-elevated'),
       })),
     )
-  }, [rows, ends, on])
-  const label = React.useCallback(
-    (e: TimelineEvent, own: string) => {
-      const a = airings.get(e.id)!
-      return [ends.has(e.id) ? `${a.title}, ${times(a, zone, changes)}` : own, about(a)].filter(Boolean).join(', ')
-    },
-    [airings, ends, zone, changes],
-  )
+  }, [rows, on])
+  const label = React.useCallback((e: TimelineEvent, own: string) => [own, about(airings.get(e.id)!)].filter(Boolean).join(', '), [airings])
   const range = React.useMemo(() => ({ from: new Date(from), to: new Date(to) }), [from, to])
 
   // Where a day starts: today goes with the clock until the reader moves it
@@ -149,6 +100,8 @@ const Day = React.memo(function Day({ rows, from, to, zone, on, scrollTo, opened
       timeZone={zone}
       hourWidth={mobile ? 180 : 240}
       rowHeight={64}
+      // Schedules often run a few minutes into the next programme, and a phone has room for one lane.
+      tolerance={5}
       busy={busy}
       eventLabel={label}
       maxHeight="none"
@@ -173,17 +126,16 @@ const Day = React.memo(function Day({ rows, from, to, zone, on, scrollTo, opened
           </span>
         )
       }}
-      renderEvent={(e, own, size) => <Programme airing={airings.get(e.id)!} zone={zone} own={own} when={ends.has(e.id) ? times(airings.get(e.id)!, zone, changes) : undefined} {...size} />}
+      renderEvent={(e, own, size) => <Programme airing={airings.get(e.id)!} zone={zone} own={own} {...size} />}
     />
   )
 })
 
-function Programme({ airing: a, zone, own, when, width, height }: { airing: Airing; zone: string; own: React.ReactNode; when?: string; width: number; height: number }) {
+function Programme({ airing: a, zone, own, width, height }: { airing: Airing; zone: string; own: React.ReactNode; width: number; height: number }) {
   // A lane of half the height has room for the title only, and a narrow box for nothing else.
   const more = height >= 40 && width > 60
   // The times of one that leaves its day need dates, so the library writes those.
-  // What it writes ends where the box does, so a shortened one has its own.
-  if (!when && dayOf(a.start_at, zone) !== dayOf(Date.parse(a.end_at) - 1, zone))
+  if (dayOf(a.start_at, zone) !== dayOf(Date.parse(a.end_at) - 1, zone))
     return (
       <span className="flex min-w-0 flex-col">
         {own}
@@ -193,7 +145,7 @@ function Programme({ airing: a, zone, own, when, width, height }: { airing: Airi
   return (
     <span className="flex min-w-0 flex-col">
       <span className="truncate text-meta text-primary">{a.title}</span>{' '}
-      {more && <span className="truncate text-micro text-secondary">{[when ?? `${clock(a.start_at, zone)} – ${clock(a.end_at, zone)}`, about(a)].filter(Boolean).join(' · ')}</span>}
+      {more && <span className="truncate text-micro text-secondary">{[`${clock(a.start_at, zone)} – ${clock(a.end_at, zone)}`, about(a)].filter(Boolean).join(' · ')}</span>}
     </span>
   )
 }

@@ -53,7 +53,7 @@ function Artists() {
         rowId={(a) => String(a.id)}
         error={q.error}
         errorTitle="The artists could not be loaded"
-        onRetry={() => void q.refetch()}
+        onRetry={() => q.refetch()}
         busy={q.isPlaceholderData}
         search={search.q ?? ''}
         onSearchChange={(v) => ask({ q: v || undefined })}

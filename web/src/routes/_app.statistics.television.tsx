@@ -74,14 +74,14 @@ function TelevisionStatistics() {
         </Notice>
       )}
       <Card className="p-4 lg:col-span-2">
-        <BarChart title="Kinds of programmes" orientation="horizontal" height={280} data={d && (d.categories ?? []).map((c) => ({ key: c.category, label: categoryName(c.category), value: Math.round(c.hours * 10) / 10 }))} format={hoursText} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="Nothing was scheduled in this time." />
+        <BarChart title="Kinds of programmes" orientation="horizontal" height={280} data={d && (d.categories ?? []).map((c) => ({ key: c.category, label: categoryName(c.category), value: Math.round(c.hours * 10) / 10 }))} format={hoursText} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => q.refetch()} empty="Nothing was scheduled in this time." />
       </Card>
       <Card className="p-4 lg:col-span-2">
-        <BarChart title="Films and series by hour" description={`How many start in each hour, in ${zone}`} height={280} labelEvery={6} data={d && (d.hourly ?? []).map((v, h) => ({ key: String(h), label: String(h).padStart(2, '0'), title: `${String(h).padStart(2, '0')}:00`, value: v }))} format={formatCount} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="Nothing was scheduled in this time." />
+        <BarChart title="Films and series by hour" description={`How many start in each hour, in ${zone}`} height={280} labelEvery={6} data={d && (d.hourly ?? []).map((v, h) => ({ key: String(h), label: String(h).padStart(2, '0'), title: `${String(h).padStart(2, '0')}:00`, value: v }))} format={formatCount} loading={q.isPending} busy={q.isPlaceholderData} error={q.error} onRetry={() => q.refetch()} empty="Nothing was scheduled in this time." />
       </Card>
       <div className="lg:col-span-2">
         <Page.Section title="Channels">
-          <DataTable label="Channels" columns={columns} rows={d && (d.channels ?? [])} rowId={(c) => c.channel.id} defaultSort={{ id: 'hours', desc: true }} error={q.error} onRetry={() => void q.refetch()} empty={<EmptyState icon={Tv} title="Nothing was scheduled in this time" />} />
+          <DataTable label="Channels" columns={columns} rows={d && (d.channels ?? [])} rowId={(c) => c.channel.id} defaultSort={{ id: 'hours', desc: true }} error={q.error} onRetry={() => q.refetch()} empty={<EmptyState icon={Tv} title="Nothing was scheduled in this time" />} />
         </Page.Section>
       </div>
       <Page.Section title="Most repeated">
