@@ -647,6 +647,27 @@ test.describe('the guide timeline', () => {
     await turnAndBack()
   })
 
+  test('a phone turned late in the day goes on following the clock', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'only a phone is turned')
+    await page.clock.install({ time: today('22:00:00') })
+    await open(page)
+    const upright = page.viewportSize()!
+    await expect.poll(() => shows(page, 22, 'phone')).toBe(true)
+    // Lying, the view is wide and the day ends before the present time gets to its place.
+    await page.setViewportSize({ width: upright.height + 200, height: upright.width })
+    await expect.poll(() => grid(page).evaluate((e) => e.scrollWidth - e.clientWidth - e.scrollLeft)).toBeLessThanOrEqual(1)
+    await settle(page)
+    await page.clock.runFor(200)
+    await page.setViewportSize(upright)
+    await expect.poll(() => shows(page, 22, 'phone')).toBe(true)
+    // Midnight, where the page has its own say about the position, and then the new day.
+    await page.clock.fastForward('02:00:00')
+    await expect.poll(() => left(page)).toBe(0)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    await page.clock.fastForward('01:30:00')
+    await expect.poll(() => shows(page, 1.5, 'phone')).toBe(true)
+  })
+
   test('back returns to where the reader was', async ({ page }) => {
     await open(page)
     await page.getByRole('button', { name: 'Day after' }).click()

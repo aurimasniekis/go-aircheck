@@ -8,6 +8,16 @@ follow [Semantic Versioning](https://semver.org).
 ### Changed
 
 - The interface uses ts-x-ui 0.6.1.
+- In the dialog of a new provider, a change of the service clears the API key,
+  the regions and **Ask every**.
+- **More** in the dialog of a provider stays open while **Ask every** is only
+  partly typed.
+
+### Fixed
+
+- A refused name in the watchlist dialog leaves the focus where it is when you
+  have typed on since Save, also in the field you sent it from.
+- **Guide → Timeline**: a phone turned late in the day keeps following the clock.
 
 ## 0.1.8 - 2026-12-29
 
