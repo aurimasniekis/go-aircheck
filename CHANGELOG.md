@@ -5,6 +5,10 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- The interface uses ts-x-ui 0.6.1.
+
 ## 0.1.8 - 2026-12-29
 
 ### Changed
