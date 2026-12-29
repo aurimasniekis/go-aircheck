@@ -29,6 +29,7 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
   const [touched, setTouched] = React.useState(false)
   const form = React.useRef<HTMLFormElement>(null)
   const nameInput = React.useRef<HTMLInputElement>(null)
+  const sentFrom = React.useRef<Element | null>(null)
   const change = (patch: Partial<WatchRule>) => {
     setTouched(true)
     setRule((r) => ({ ...r, ...patch }))
@@ -45,7 +46,9 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
     onError: (e) => {
       if (isConflict(e)) void queryClient.invalidateQueries({ queryKey: ['watchlists'] })
       // As the library's forms do: the refused field takes the focus, unless the reader went on. After its message is drawn.
-      if (e instanceof ApiError && e.fieldErrors().name && !form.current?.contains(document.activeElement)) requestAnimationFrame(() => nameInput.current?.focus())
+      // The send button loses the focus to the body while it is busy.
+      const at = document.activeElement
+      if (e instanceof ApiError && e.fieldErrors().name && (at === sentFrom.current || at === document.body)) requestAnimationFrame(() => nameInput.current?.focus())
     },
     onSuccess: (saved: Watchlist) => {
       onSaved?.(saved)
@@ -85,6 +88,7 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
           onSubmit={(e) => {
             e.preventDefault()
             if (holdIncomplete(e.currentTarget) || !e.currentTarget.reportValidity()) return
+            sentFrom.current = document.activeElement
             save.mutate({ name, enabled, rule, slug: w?.slug })
           }}
         >

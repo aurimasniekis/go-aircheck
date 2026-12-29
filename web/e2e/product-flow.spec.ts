@@ -63,6 +63,93 @@ test('a refused watchlist name takes the focus and keeps its message until it ch
   await expect(dialog.getByText('This name is not accepted')).toHaveCount(0)
 })
 
+test('a refused watchlist name takes the focus only from a reader who has not gone on', async ({ page }) => {
+  let answer: (() => void) | undefined
+  await page.route(/\/api\/v1\/watchlists$/, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await new Promise<void>((release) => (answer = release))
+    await route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Unprocessable Entity', status: 422, errors: [{ field: 'body.name', message: 'This name is not accepted' }] }) })
+  })
+  await page.goto('/watchlists')
+  await page.getByRole('button', { name: 'New watchlist' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New watchlist' })
+  const name = dialog.getByRole('textbox', { name: /^Name/ })
+  const quiet = dialog.getByRole('textbox', { name: 'Stay quiet for' })
+  const message = dialog.getByText('This name is not accepted')
+  const refuse = async () => {
+    await expect.poll(() => !!answer).toBe(true)
+    answer!()
+    answer = undefined
+    await expect(message).toBeVisible()
+    // The focus would move in the frame after the message is drawn.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  }
+
+  // On to Cancel, then to another field, while the answer is awaited.
+  for (const next of [dialog.getByRole('button', { name: 'Cancel' }), quiet]) {
+    await name.fill(`Refused ${await next.evaluate((e) => e.tagName)}`)
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    await next.focus()
+    await refuse()
+    await expect(next).toBeFocused()
+  }
+
+  // Sent with Enter from another field, which the reader has not left.
+  await name.fill('Refused again')
+  await quiet.press('Enter')
+  await refuse()
+  await expect(name).toBeFocused()
+})
+
+test('a refused field under More is shown and takes the focus', async ({ page }) => {
+  await page.route(/\/api\/v1\/providers$/, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Unprocessable Entity', status: 422, errors: [{ field: 'body.slug', message: 'This short name is taken' }] }) })
+      : route.fallback(),
+  )
+  await page.goto('/settings/providers')
+  await page.getByRole('button', { name: 'Add a provider' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a provider' })
+  const more = dialog.getByRole('button', { name: 'More' })
+  const slug = dialog.getByRole('textbox', { name: 'Short name' })
+  await expect(slug).toHaveCount(0)
+  // A second time after the reader closed it again.
+  for (let send = 0; send < 2; send++) {
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(slug).toBeFocused()
+    await expect(dialog.getByText('This short name is taken')).toBeInViewport()
+    await more.click()
+    await expect(slug).toHaveCount(0)
+  }
+})
+
+test('a refusal of a field that the service does not show is said above the form', async ({ page }) => {
+  const { items: types } = (await (await page.request.get('/api/v1/provider-types')).json()) as { items: { id: string; name: string; family: string; default_interval_seconds: number; regions?: unknown[] }[] }
+  const first = types.filter((t) => t.family === 'broadcast')[0]!
+  const other = types.find((t) => t.family === 'broadcast' && !!t.regions?.length !== !!first.regions?.length)!
+  const hidden = first.regions?.length ? other : first
+  await page.route(/\/api\/v1\/providers$/, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Unprocessable Entity', status: 422, errors: [{ field: 'body.regions', message: 'This region is not known' }] }) })
+      : route.fallback(),
+  )
+  await page.goto('/settings/providers')
+  await page.getByRole('button', { name: 'Add a provider' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a provider' })
+  const service = dialog.getByRole('combobox', { name: 'Service' })
+  const add = dialog.getByRole('button', { name: 'Add', exact: true })
+
+  // A change of the service changes where it is said.
+  const shown = first.regions?.length ? first : other
+  await service.selectOption(shown.id)
+  await add.click()
+  await expect(dialog.getByText('This region is not known')).toBeVisible()
+  await expect(dialog.getByText('regions: This region is not known')).toHaveCount(0)
+  await service.selectOption(hidden.id)
+  await add.click()
+  await expect(dialog.getByText('regions: This region is not known')).toBeVisible()
+})
+
 test('a partly filled number keeps a watchlist from being tried or made', async ({ page }) => {
   const sent: string[] = []
   page.on('request', (r) => r.method() !== 'GET' && r.url().includes('/api/v1/watchlists') && sent.push(r.url()))
