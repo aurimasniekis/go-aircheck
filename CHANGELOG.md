@@ -15,6 +15,10 @@ follow [Semantic Versioning](https://semver.org).
 - **Guide → Timeline**: turning a phone and back leaves a moved timeline where
   it was. A programme that runs at most 5 minutes into the next still shares its
   line; its times stay as they are.
+- The audit log names a webhook by scheme and host.
+- The server log names Pulse by scheme and host.
+- Every server of a Pulse address list needs a scheme and takes no user or
+  password. A list that is already stored keeps working.
 
 ## 0.1.7 - 2026-12-28
 

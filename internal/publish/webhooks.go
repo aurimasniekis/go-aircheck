@@ -230,7 +230,7 @@ func taken(err error, name string) error {
 
 func (w *Webhooks) record(ctx context.Context, tx *sqlitedb.Tx, action string, h Webhook) error {
 	return w.st.Record(ctx, tx, store.Change{Kind: "webhook", Action: action, ID: h.ID, Name: h.Name, Version: h.Version,
-		Details: map[string]any{"url": redactURL(h.URL), "enabled": h.Enabled, "event_types": h.EventTypes}})
+		Details: map[string]any{"url": origin(h.URL), "enabled": h.Enabled, "event_types": h.EventTypes}})
 }
 
 // Create adds a webhook and returns its signing secret, shown only now.
@@ -264,15 +264,14 @@ func (w *Webhooks) Create(ctx context.Context, in WebhookInput) (h Webhook, secr
 	return h, secret, err
 }
 
-// redactURL keeps the origin and path of a URL for the audit log, not its
-// query, which may hold a token.
-func redactURL(s string) string {
+// origin is the scheme and host (with port) of an address, for the audit and
+// server logs: any other part of it may hold a token.
+func origin(s string) string {
 	u, err := url.Parse(s)
 	if err != nil {
 		return ""
 	}
-	u.RawQuery, u.Fragment, u.User = "", "", nil
-	return u.String()
+	return (&url.URL{Scheme: u.Scheme, Host: u.Host}).String()
 }
 
 // Update changes a webhook that check, which may be nil, accepts.
