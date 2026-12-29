@@ -641,6 +641,9 @@ test.describe('the guide timeline', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
     await page.clock.runFor(100)
     await expect.poll(() => left(page)).toBeGreaterThanOrEqual(499)
+    // For 150 ms a scroll of the grid's own still counts as the reader's.
+    await settle(page)
+    await page.clock.runFor(200)
     await turnAndBack()
   })
 
