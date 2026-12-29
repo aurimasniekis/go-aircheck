@@ -111,7 +111,7 @@ func (p *Pulse) ensure(ctx context.Context) (*pulse.Client, error) {
 	}
 	p.client = c
 	p.setState(PulseConnected, "")
-	p.log.Info("connected to Pulse", "url", cfg.URL)
+	p.log.Info("connected to Pulse", "url", origin(cfg.URL))
 	return c, nil
 }
 

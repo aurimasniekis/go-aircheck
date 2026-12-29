@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -139,6 +140,59 @@ func TestWebhooks(t *testing.T) {
 	}
 	admin.Want(http.StatusNoContent, "DELETE", "/api/v1/webhooks/"+w.ID, nil, nil)
 	admin.Want(http.StatusNotFound, "GET", "/api/v1/webhooks/"+w.ID, nil, nil)
+}
+
+// auditedURLs is the url of every audit entry of an action on a webhook.
+func auditedURLs(admin *apptest.Client, action string) []string {
+	var log list[struct {
+		Details struct {
+			URL string `json:"url"`
+		} `json:"details"`
+	}]
+	admin.Want(http.StatusOK, "GET", "/api/v1/audit-events?action=webhook."+action, nil, &log)
+	var urls []string
+	for _, e := range log.Items {
+		urls = append(urls, e.Details.URL)
+	}
+	return urls
+}
+
+func TestWebhookAuditAddress(t *testing.T) {
+	s := apptest.New(t)
+	admin := s.Admin()
+	hook := map[string]any{"name": "Automation", "url": "https://hooks.example.com:8443/path-part?key=query-part#fragment-part", "enabled": true, "event_types": []string{}}
+	var w publish.Webhook
+	admin.Want(http.StatusCreated, "POST", "/api/v1/webhooks", hook, &w)
+	admin.Put(http.StatusOK, "/api/v1/webhooks/"+w.ID, hook, nil)
+	admin.Want(http.StatusOK, "POST", "/api/v1/webhooks/"+w.ID+"/rotate-secret", nil, nil)
+	admin.Want(http.StatusNoContent, "DELETE", "/api/v1/webhooks/"+w.ID, nil, nil)
+
+	for _, action := range []string{"create", "update", "rotate_secret", "delete"} {
+		if got := auditedURLs(admin, action); !slices.Equal(got, []string{"https://hooks.example.com:8443"}) {
+			t.Errorf("%s: %q", action, got)
+		}
+	}
+	var all json.RawMessage
+	admin.Want(http.StatusOK, "GET", "/api/v1/audit-events", nil, &all)
+	for _, part := range []string{"path-part", "query-part", "fragment-part"} {
+		if strings.Contains(string(all), part) {
+			t.Errorf("the audit log holds %s: %s", part, all)
+		}
+	}
+}
+
+func TestPulseLogAddress(t *testing.T) {
+	url, account := natsServer(t)
+	s, _ := apptest.Serve(t)
+	admin := s.Admin()
+	admin.Put(http.StatusOK, "/api/v1/settings/pulse", map[string]any{"enabled": true, "url": url + "/path-part?key=query-part", "prefix": "evt." + config.Name, "credentials": creds(t, account, "app")}, nil)
+	var st publish.PulseStatus
+	if admin.Want(http.StatusOK, "POST", "/api/v1/pulse/test", nil, &st); st.State != publish.PulseConnected {
+		t.Fatalf("connected: %+v", st)
+	}
+	if logs := s.Logs(); !strings.Contains(logs, `"url":"`+url+`"`) || strings.Contains(logs, "path-part") || strings.Contains(logs, "query-part") {
+		t.Errorf("logs: %s", logs)
+	}
 }
 
 // natsServer starts NATS with JetStream as Pulse runs it: operator mode, users

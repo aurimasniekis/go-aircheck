@@ -5,6 +5,11 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Changed
+
+- The audit log names a webhook by scheme and host.
+- The server log names Pulse by scheme and host.
+
 ## 0.1.7 - 2026-12-28
 
 ### Added
