@@ -90,9 +90,8 @@ var Pulse = Define("pulse", "Pulse", func() PulseValues { return PulseValues{Pre
 	func(s *PulseValues, v *apperr.Validation) {
 		s.URL = strings.TrimSpace(s.URL)
 		if s.URL != "" || s.Enabled {
-			u, err := url.Parse(s.URL)
-			v.Check(err == nil && (u.Scheme == "nats" || u.Scheme == "tls" || u.Scheme == "ws" || u.Scheme == "wss") && u.Host != "" && u.User == nil,
-				"url", "must be a URL such as tls://pulse.example.com:4222, without a password")
+			v.Check(PulseURLOK(s.URL), "url",
+				"must be a URL such as tls://pulse.example.com:4222, or several with commas, without a password")
 		}
 		v.Check(s.Prefix != "" && !strings.ContainsAny(s.Prefix, " \t*>") && !strings.Contains("."+s.Prefix+".", ".."),
 			"prefix", "must be a subject without wildcards, such as evt.%s", config.Name)
@@ -105,6 +104,30 @@ var Pulse = Define("pulse", "Pulse", func() PulseValues { return PulseValues{Pre
 	func(s *PulseValues) []Secret {
 		return []Secret{{"credentials", &s.Credentials, &s.ClearCredentials, &s.HasCredentials}}
 	})
+
+// PulseServers splits an address into its servers, as the NATS client does.
+func PulseServers(address string) []string {
+	var servers []string
+	for s := range strings.SplitSeq(address, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			servers = append(servers, s)
+		}
+	}
+	return servers
+}
+
+// PulseURLOK says whether address may be stored: every server of it has a
+// scheme and a host, and no user or password.
+func PulseURLOK(address string) bool {
+	servers := PulseServers(address)
+	for _, s := range servers {
+		u, err := url.Parse(s)
+		if err != nil || (u.Scheme != "nats" && u.Scheme != "tls" && u.Scheme != "ws" && u.Scheme != "wss") || u.Host == "" || u.User != nil {
+			return false
+		}
+	}
+	return len(servers) > 0
+}
 
 // credsProblem says what is wrong with a .creds file for Pulse, or "".
 func credsProblem(creds string) string {
