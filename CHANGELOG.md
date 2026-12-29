@@ -10,7 +10,7 @@ follow [Semantic Versioning](https://semver.org).
 - The audit log names a webhook by scheme and host.
 - The server log names Pulse by scheme and host.
 - Every server of a Pulse address list needs a scheme and takes no user or
-  password.
+  password. A list that is already stored keeps working.
 
 ## 0.1.7 - 2026-12-28
 

@@ -117,12 +117,13 @@ func PulseServers(address string) []string {
 }
 
 // PulseURLOK says whether address may be stored: every server of it has a
-// scheme and a host, and no user or password.
+// scheme and a host, and no "@". A server takes no "@", because it separates
+// a user from the host, so a user or password never reaches a stored address.
 func PulseURLOK(address string) bool {
 	servers := PulseServers(address)
 	for _, s := range servers {
 		u, err := url.Parse(s)
-		if err != nil || (u.Scheme != "nats" && u.Scheme != "tls" && u.Scheme != "ws" && u.Scheme != "wss") || u.Host == "" || u.User != nil {
+		if err != nil || (u.Scheme != "nats" && u.Scheme != "tls" && u.Scheme != "ws" && u.Scheme != "wss") || u.Host == "" || strings.Contains(s, "@") {
 			return false
 		}
 	}
