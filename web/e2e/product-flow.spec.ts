@@ -99,6 +99,74 @@ test('a refused watchlist name takes the focus only from a reader who has not go
   await quiet.press('Enter')
   await refuse()
   await expect(name).toBeFocused()
+
+  // The same, but the reader types on there.
+  await name.fill('Refused once more')
+  await quiet.press('Enter')
+  await quiet.pressSequentially('15')
+  await refuse()
+  await expect(quiet).toBeFocused()
+  await expect(quiet).toHaveValue('15')
+})
+
+test('what was entered for one service is not sent for the next one', async ({ page }) => {
+  const sent: Record<string, unknown>[] = []
+  await page.route(/\/api\/v1\/providers$/, (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    sent.push(route.request().postDataJSON() as Record<string, unknown>)
+    return route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Conflict', status: 409, detail: 'Not this time' }) })
+  })
+  await page.goto('/settings/providers')
+  await page.getByRole('button', { name: 'Add a provider' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a provider' })
+  const service = dialog.getByRole('combobox', { name: 'Service' })
+  const add = dialog.getByRole('button', { name: 'Add', exact: true })
+  const key = dialog.getByLabel('API key (optional)', { exact: true })
+  const every = dialog.getByRole('textbox', { name: 'Ask every' })
+
+  await service.selectOption('power_hit_radio')
+  await dialog.getByRole('button', { name: 'More' }).click()
+  await every.fill('600')
+  await service.selectOption('tv24')
+  await add.click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({ type: 'tv24', interval_seconds: 0 })
+
+  await key.fill('a-key-of-tv24')
+  await service.selectOption('power_hit_radio')
+  await expect(every).toHaveValue('')
+  await add.click()
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1]).toMatchObject({ type: 'power_hit_radio', interval_seconds: 0 })
+  expect(sent[1]).not.toHaveProperty('secret')
+  await service.selectOption('tv24')
+  await expect(key).toHaveValue('')
+})
+
+test('More stays open while a number under it is only partly typed', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/api/v1/providers') && sent.push(r.url()))
+  await page.goto('/settings/providers')
+  await page.getByRole('button', { name: 'Add a provider' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a provider' })
+  await dialog.getByRole('combobox', { name: 'Service' }).selectOption('power_hit_radio')
+  const more = dialog.getByRole('button', { name: 'More' })
+  const every = dialog.getByRole('textbox', { name: 'Ask every' })
+  await more.click()
+  // A whole number first, then a sign alone in its place.
+  await every.fill('600')
+  await every.fill('-')
+  await more.click()
+  await expect(every).toHaveValue('-')
+  await expect(every).toBeFocused()
+  await expect(dialog.getByText('Complete the number, or clear it')).toBeVisible()
+  await goodPage(page)
+  await picture(page, 'flow-provider-incomplete')
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  expect(sent).toEqual([])
+  await every.fill('900')
+  await more.click()
+  await expect(every).toHaveCount(0)
 })
 
 test('a refused field under More is shown and takes the focus', async ({ page }) => {

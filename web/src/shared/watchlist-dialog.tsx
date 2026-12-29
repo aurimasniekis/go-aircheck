@@ -91,6 +91,8 @@ export function WatchlistDialog({ watchlist: w, start, etag, onClose, onSaved }:
             sentFrom.current = document.activeElement
             save.mutate({ name, enabled, rule, slug: w?.slug })
           }}
+          // A reader who types after a send has gone on, also in the field it was sent from.
+          onInput={() => (sentFrom.current = null)}
         >
           {isConflict(save.error) ? <Conflict what="watchlist" /> : save.error && !nameError && <Notice tone="danger">{errorMessage(save.error)}</Notice>}
           <Field label="Name" required error={nameError}>

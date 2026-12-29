@@ -5,6 +5,25 @@ follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.1.9 - 2026-12-29
+
+### Changed
+
+- The interface uses ts-x-ui 0.6.1.
+- In the dialog of a new provider, a change of the service clears the API key,
+  the regions and **Ask every**.
+- **More** in the dialog of a provider stays open while **Ask every** is only
+  partly typed.
+- A long webhook address no longer widens the webhook table; it is cut
+  short.
+- A refused role is said at the Role field of the user dialog.
+
+### Fixed
+
+- A refused name in the watchlist dialog leaves the focus where it is when you
+  have typed on since Save, also in the field you sent it from.
+- **Guide → Timeline**: a phone turned late in the day keeps following the clock.
+
 ## 0.1.8 - 2026-12-29
 
 ### Changed
